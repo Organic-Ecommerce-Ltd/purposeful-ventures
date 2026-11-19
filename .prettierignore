@@ -1,0 +1,13 @@
+# Generated, or not ours
+sanity.types.ts
+schema.json
+package-lock.json
+build
+.react-router
+.sanity
+.netlify
+.seed
+node_modules
+
+# Prose is formatted by hand (tables, line breaks)
+*.md

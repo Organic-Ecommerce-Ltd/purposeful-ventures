@@ -1,0 +1,368 @@
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme {
+  --font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  /* High contrast on purpose: near-black ink, warm paper, one loud accent. */
+  --color-ink: #0b0b0c;
+  --color-paper: #f5f2ec;
+  --color-accent: #d8ff3e;
+  --color-blue: #2d3bff;
+  --color-coral: #ff5b3a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+/*
+ * Editorial treatment for Portable Text (see app/components/RichText.tsx).
+ * Layered on top of @tailwindcss/typography's `.prose`, and deliberately unlayered so it
+ * wins over the plugin. Everything follows `currentColor`, so light and dark sections
+ * need no `prose-invert`.
+ */
+.prose-editorial {
+  --tw-prose-body: currentColor;
+  --tw-prose-headings: currentColor;
+  --tw-prose-lead: currentColor;
+  --tw-prose-links: currentColor;
+  --tw-prose-bold: currentColor;
+  --tw-prose-counters: currentColor;
+  --tw-prose-bullets: currentColor;
+  --tw-prose-hr: currentColor;
+  --tw-prose-quotes: currentColor;
+  --tw-prose-code: currentColor;
+}
+
+/* Emphasis inside headings switches to a lowercase italic serif: the "mixed" headline look. */
+.prose-editorial :is(h1, h2, h3) em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -0.015em;
+}
+
+.prose-editorial h1 em {
+  font-size: 1.06em;
+}
+
+/* Readable measure for running text; headings stay full width. */
+.prose-editorial > :is(p, ul) {
+  max-width: 46rem;
+}
+
+/* The paragraph right after a hero headline reads as an intro. */
+.rt-lead > p:first-of-type {
+  max-width: 40ch;
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* Bullets: small accent squares. */
+.prose-editorial ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.prose-editorial ul > li {
+  position: relative;
+  margin: 0.55em 0;
+  padding-left: 1.6em;
+}
+
+.prose-editorial ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.6em;
+  height: 0.6em;
+  background: var(--color-accent);
+  border: 1px solid currentColor;
+}
+
+/* Numbered lists become numbered process steps: 01, 02, 03. */
+.prose-editorial ol {
+  max-width: 60rem;
+  margin: 2.5rem 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.prose-editorial ol > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: clamp(3.5rem, 8vw, 6rem) 1fr;
+  align-items: baseline;
+  margin: 0;
+  padding: 1.1rem 0;
+  border-top: 1px solid color-mix(in oklab, currentColor 35%, transparent);
+  font-size: 1.15em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.prose-editorial ol > li:last-child {
+  border-bottom: 1px solid color-mix(in oklab, currentColor 35%, transparent);
+}
+
+.prose-editorial ol > li::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--font-serif);
+  font-size: 1.6em;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/*
+ * Rich text features (see app/components/RichText.tsx). Colours are tone-aware: wrap a dark section in
+ * `data-tone="dark"` and text colours switch to lighter variants, so they stay legible on either.
+ */
+.prose-editorial {
+  --rt-blue: #2d3bff;
+  --rt-coral: #d8431f;
+  --rt-muted: color-mix(in oklab, currentColor 55%, transparent);
+}
+
+[data-tone='dark'] .prose-editorial,
+[data-tone='dark'].prose-editorial {
+  --rt-blue: #9fa8ff;
+  --rt-coral: #ff9a82;
+}
+
+/* Marker-pen backgrounds (also the Highlight mark). Defined before the text colours so a run with
+   both keeps its chosen text colour. */
+.rt-bg {
+  padding: 0.04em 0.28em;
+  border-radius: 0.15em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.rt-bg-accent {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+.rt-bg-blue {
+  background: var(--color-blue);
+  color: #fff;
+}
+.rt-bg-coral {
+  background: var(--color-coral);
+  color: var(--color-ink);
+}
+.rt-bg-ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+[data-tone='dark'] .rt-bg-ink {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Text colours. "Accent" is lime: it pops as text on dark, and as a marker underline on light, where lime
+   text would be unreadable. */
+.rt-text-blue {
+  color: var(--rt-blue);
+}
+.rt-text-coral {
+  color: var(--rt-coral);
+}
+.rt-text-muted {
+  color: var(--rt-muted);
+}
+.rt-text-accent {
+  color: var(--color-ink);
+  background-image: linear-gradient(transparent 58%, var(--color-accent) 58%);
+}
+[data-tone='dark'] .rt-text-accent {
+  color: var(--color-accent);
+  background-image: none;
+}
+
+/* Typographic marks. */
+.rt-serif {
+  font-family: var(--font-serif);
+  font-size: 1.08em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.rt-caps {
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.rt-code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.25em;
+  background: color-mix(in oklab, currentColor 12%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+.prose-editorial code::before,
+.prose-editorial code::after {
+  content: none;
+}
+
+/* Links in running text: underlined (the default), or bold. How they look is the text's choice; where they
+   go is the link's (see app/components/SmartLink.tsx). */
+.rt-link {
+  /* The typography plugin makes links medium weight: an underlined link keeps the text's own weight. */
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+.rt-link:hover {
+  text-decoration-color: var(--color-accent);
+}
+.rt-link-bold {
+  font-weight: 700;
+  text-decoration-line: none;
+}
+.rt-link-bold:hover {
+  text-decoration-line: underline;
+}
+
+/* Buttons (app/components/Buttons.tsx): in rich text, and in any block with buttons. */
+.rt-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.7em 1.4em;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.rt-button-primary {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.rt-button-primary:hover {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+.rt-button-secondary {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+.rt-button-secondary:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.rt-button-outline {
+  border-color: currentColor;
+  color: inherit;
+}
+.rt-button-outline:hover {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+[data-tone='dark'] .rt-button-primary {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+[data-tone='dark'] .rt-button-primary:hover {
+  background: var(--color-paper);
+}
+[data-tone='dark'] .rt-button-secondary {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+[data-tone='dark'] .rt-button-secondary:hover {
+  background: var(--color-accent);
+}
+
+/* Callouts. */
+.rt-callout {
+  --callout: currentColor;
+  margin: 2.5rem 0;
+  padding: 1.25rem 1.5rem;
+  border-left: 0.35rem solid var(--callout);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: color-mix(in oklab, var(--callout) 12%, transparent);
+}
+.rt-callout[data-callout='info'] {
+  --callout: var(--rt-blue);
+}
+.rt-callout[data-callout='tip'] {
+  --callout: var(--color-accent);
+}
+.rt-callout[data-callout='warning'] {
+  --callout: var(--rt-coral);
+}
+/* A plain note takes the text colour (the default above), so it stands out least. */
+.rt-callout[data-callout='note'] {
+  --callout: currentColor;
+}
+
+/* Dividers. */
+.rt-divider[data-style='line'] {
+  margin: 3rem 0;
+  border-top: 1px solid color-mix(in oklab, currentColor 35%, transparent);
+}
+.rt-divider[data-style='dots'] {
+  margin: 3rem 0;
+  text-align: center;
+  line-height: 1;
+}
+.rt-divider[data-style='dots']::before {
+  content: '•••';
+  letter-spacing: 0.6em;
+  opacity: 0.6;
+}
+.rt-divider[data-style='space'] {
+  height: 4rem;
+}
+
+/* Checklists replace the accent-square bullet with a tick. */
+.prose-editorial ul[data-list='check'] > li::before {
+  top: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  content: '✓';
+  font-weight: 800;
+}

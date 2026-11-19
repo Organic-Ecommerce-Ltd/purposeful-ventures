@@ -1,0 +1,230 @@
+Wed Nov 11 08:12:03 GMT 2026
+
+######## ?: 6 findings
+[1] (high/robustness/measured/small) One malformed document stops search for everyone: 7 of 25 bad shapes throw out of toSearchRecords
+    file: app/lib/search/records.ts
+    impact: On a cold server instance every visitor gets 'search isn't available' (503), and every keystroke re-downloads the whole dataset. Warm instances freeze, so nothing published afterwards becomes searchable until someone finds and fixes the document. This repo already writes content outside the Studio's validation (migrations/unify-links rewrites rich text, scripts/seed.mjs writes through the API), an
+    fix: Make extraction total, per document. In records.ts: `const asArray = (v: unknown) => (Array.isArray(v) ? v : [])` in richTextToText (callout.body included), skip non-object items, read span text as `isItem(child) ? asString(child.text) : ''`, and the title as `asString(document.title).trim() || 'Untitled'`. Wrap each document in toSearchRecords in try/catch, logging its _id and leaving out only that document. The prototype probes/extraction/records-fixed.ts does this: fix-prototype.test.ts gives 0 throws in 25 cases, the healthy page indexed in all 25, and the bad document kept (its title at l
+[2] (medium/gap/measured/small) Visible text missing from the index: image captions (rich text and the post hero image) and button labels
+    file: app/lib/search/records.ts
+    impact: A visitor who searches for words they read in a caption (often the names of people, schools and places in news photos) or on a button finds nothing. That breaks the spec's 'nothing hidden away'. docs/search.md says images and buttons aren't searched, but captions are visible text.
+    fix: In richTextToText add `imageWithAlt: caption, then alt` (alt is optional: it is attribute text, but it describes the image) and `buttonGroup: each button's label` (owner's call: a label like 'Get in touch' in a global CTA adds little, but it counts only as body text). In SEARCH_QUERY add `"mainImage": mainImage{alt, caption}`, and put it at the start of the post's body text. Update 'What isn't searched' in docs/search.md. Measured with the prototype: 92 of 92 markers indexed. On the live documents no word is lost; '/' gains 'river nice', and '/style-guide' gains 'primary secondary outline'.
+[3] (medium/bug/measured/small) Global blocks lose their place: their text goes after every local block, so passages join the end of a page to its top
+    file: app/lib/sanity/queries.ts
+    impact: For any page with a global block above its own content (a banner, an intro), a result's passage shows text in an order the page doesn't have, often joining two unrelated sentences. This is separate from the known headings-before-body issue in snippets, and it adds to it. (On today's live content the only global block is not affected.)
+    fix: Fetch the page builder as one array in page order: `"blocks": pageBuilder[]{ _type == "reference" => {"global": true, ...@->block[0]}, _type != "reference" => @ }` (or its text-only form in records-fixed.ts). In toSearchRecords, take each block in turn, moving a global block's headings into body as now. A deleted, draft-only or unchosen global block comes back as {global: true} with no _type, and the BLOCK_TEXT lookup skips it (ordered-nulls.test.ts). TypeGen types this shape with 0 unknown types, the {global: true} case included.
+[4] (low/robustness/measured/small) richTextToText takes unknown[], so TypeScript can't flag the rich text objects it drops (3 of 7 today); TypeGen's `title: string` isn't what runtime returns
+    file: app/lib/search/records.ts
+    impact: A rich text object added later (a table, an accordion, a quote card) ships unsearchable with no warning. That is how captions slipped through.
+    fix: Replace the switch with a map typed over the generated union, as records-fixed.ts does: `const RICH_TEXT_TEXT = {block, callout, pullQuote, video, imageWithAlt, buttonGroup, divider: () => {}} satisfies Record<RichText[number]['_type'], (item, text) => void>`. Removing an entry fails tsc with "Property 'divider' is missing" (measured). Treat TypeGen's field types as describing valid content only, and keep the runtime guards from the malformed-data fix.
+[5] (low/performance/measured/small) The index query carries about twice the bytes of its text; projecting text only halves the payload but saves little time
+    file: app/lib/sanity/queries.ts
+    impact: Visitors don't see it today. Each rebuild (up to one a minute per warm instance while searches keep arriving) downloads about 1.1 MB of gzip at 1,000 docs where about 0.65 MB would do, and holds about 40 MB of transient heap. Both grow linearly with news.
+    fix: Make this change as part of the ordering and caption rewrite, not on its own: project only text fields per type. records-fixed.ts FIXED_QUERY measures 4,768 B/doc at 1,000 docs (0.54 of today's) while also carrying captions, alt text and labels, with 0 unknown types in TypeGen. Using `"text": pt::text(@)` per block saves about another 10%, but then records.ts reads `text` instead of children. Keep the query short enough for a GET, so it stays cacheable on the CDN.
+[6] (low/test-gap/measured/small) Tests miss each problem found here, and the test harness's published perspective returns release versions
+    file: tests/searchRecords.test.ts
+    impact: Each problem above passes CI. A future test using Content Releases would see duplicate results that production never has.
+    fix: Port the coverage, order and malformed cases from fix-prototype.test.ts to tests/searchRecords.test.ts. In memorySource's published perspective, also leave out `versions.` ids: `!doc._id.startsWith('drafts.') && !doc._id.startsWith('versions.')`.
+
+######## ?: 7 findings
+[7] (high/bug/measured/small) A hung Sanity request keeps search down for up to 5 minutes after Sanity recovers
+    file: app/lib/search/service.server.ts
+    impact: Rare trigger, long tail. If Sanity (or the network) accepts the connection and then stalls, a cold function instance answers 503 to every search, and /search shows 'isn't available'. That lasts up to 5 minutes after Sanity is healthy again, because every retry waits on the dead request. Warm instances serve the old index, logging one failure per 8 s. If the stall hits every query, every page also 
+    fix: One line in app/lib/sanity/content.server.ts: setServerClient(client.withConfig({token: serverEnv.readToken, timeout: 10_000})). This bounds every Sanity request, the root loader included, and a timed-out request was not retried. For search, also load the records with the server client directly, aborted at the load timeout, so a stalled request is never shared with the next attempt: toSearchRecords(await serverClient.fetch(SEARCH_QUERY, {}, {perspective: 'published', useCdn: true, stega: false, signal: AbortSignal.timeout(8_000)})). Test: a loader that never settles, then a healthy one, and th
+[8] (high/bug/measured/small) One malformed document stops every cold instance from ever building an index
+    file: app/lib/search/records.ts
+    impact: Content Lake doesn't enforce the schema. A document written by a script in migrations/, an import, or under an older schema can hold a shape TypeGen calls impossible. Once one exists, every instance started after it (every deploy, every scale-out) answers 503 to every search. The dialog and /search both say search isn't available, until someone finds and fixes the document. Warm instances keep an 
+    fix: Build records one document at a time inside toSearchRecords: wrap the flatMap callback in try/catch, and on a throw log the document's _id and leave it out. toSearchRecordsSafely in probes/resilience/fixed/service.ts is the tested shape. Add a records test with one malformed document among good ones.
+[9] (medium/robustness/measured/medium) No backoff after a failed load: every search re-asks Sanity and logs again, and on a cold instance waits out its own timeout
+    file: app/lib/search/service.server.ts
+    impact: During an outage or with a bad document, Sanity requests, CDN bandwidth and error logs scale with search traffic instead of time. That holds on every instance, at 3.6 MB a time at 1,000 documents, while Sanity may itself be struggling. On a cold instance, every typing pause in the dialog waits up to 8 s for its 'isn't available'. A Sanity that is merely slower than 8 s never yields an index, altho
+    fix: Adopt the shape in probes/resilience/fixed/service.ts:
+- After a failed load, pause (10 s, doubling to 2 min) and answer from the old index meanwhile; with no index, fail at once with the last error.
+- A cold search waits at most waitMs while the load carries on, and the index is kept when it lands.
+- Hand the cold-path load to waitUntil too.
+- Start loads with Promise.resolve().then(loadRecords), so a synchronous throw counts as a failed load.
+- Log once per failure, with how many in a row.
+[10] (medium/gap/measured/small) On a quiet instance, the first search can miss a change published long ago
+    file: app/lib/search/service.server.ts
+    impact: docs/search.md says a published change is searchable within about a minute. On a low-traffic site spread over several instances, many searches are the first on their instance in over a minute, and they show content as old as the gap. The typical case: an editor publishes a post and searches for it; the first search doesn't find it, the second does. This is worse than the known 'up to about 2 minut
+    fix: Bound the staleness. When the index is older than a hard limit (e.g. 10 minutes), wait for the rebuild up to about 1.5 s before falling back to the old index, and keep stale-while-revalidate inside that limit. Or correct the docs: 'within about a minute of the previous search on that server'.
+[11] (low/robustness/measured/small) A reply of an unexpected shape takes down the whole page, not just search
+    file: app/lib/search/requests.ts
+    impact: Latent: today's server always sends snippets. But a tab still running the previous deploy's JavaScript gets the new deploy's /api/search replies. Any future change to the reply's shape then turns 'open search and type' into a full-page error on whatever page the visitor was reading.
+    fix: Check the reply in requests.ts before showing it: if (!Array.isArray(response?.results) || response.results.some((r) => !Array.isArray(r?.snippet))), treat it as unavailable. Optionally, wrap the dialog's results in a small error boundary that shows the 'isn't available' line.
+[12] (low/bug/measured/small) Root cause of the lost typing on reopen: SiteHeader's pathname effect closes a dialog opened after the navigation started
+    file: app/components/SiteHeader.tsx
+    impact: Anyone who opens search again before the result they picked has loaded loses the dialog and what they typed. The window is that page's load time: about 0.1 s on a fast connection, seconds on a slow phone.
+    fix: Ignore the commit of a navigation that was already pending when search opened. In SiteHeader: const navigation = useNavigation(); const keepOpenFor = useRef<string>(). In the search button's onClick: keepOpenFor.current = navigation.location?.pathname. In the effect: setOpenKey(null); setMobileOpen(false); if (keepOpenFor.current === pathname) keepOpenFor.current = undefined; else setSearchOpen(false). Back and Forward with the dialog open still close it.
+[13] (low/gap/measured/small) After 'Try again shortly' the dialog can't try again, and a stalled request leaves the previous words' results up indefinitely
+    file: app/lib/search/requests.ts
+    impact: After one failed request (a cold instance, a network blip), results-as-you-type stays dead until the visitor changes their words. The message says to try again, but the same words do nothing. On a stalled connection, the dialog shows the previous words' results forever with no message, and Enter picks one of them.
+    fix: In createSearchRequests:
+- Remember that the latest query failed, and let update() ask again when the words are unchanged but the last answer was 'unavailable'.
+- Optionally, retry once by itself after about 3 s.
+- Bound each request with fetch(url, {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])}), so a timeout reports 'unavailable' and clears `previous`.
+
+######## ?: 9 findings
+[14] (high/bug/measured/medium) A one-letter or common word in the query takes the passage and lights up unrelated words
+    file: app/lib/search/snippet.ts
+    impact: Natural queries that contain a stop word, a possessive or a contraction show the opening of the page with a scatter of unrelated highlighted words, instead of the place where the distinctive words are. The reader can't see why the result matched.
+    fix: (1) In snippet(), open the passage at the window that holds the most distinct query terms, each weighted by its length, so 'the' can't outweigh 'acceleration'. This is a sliding window over the matches: bestOpening in probes/snippets/fixed/snippet.ts, lines 109-144. It maps each matched word back to the word typed through result.queryTerms (termSources, lines 146-159). (2) In searchOptions, drop one-letter query terms with processTerm: t => (t.length > 1 || /\p{N}/u.test(t) ? t : null), and prefix-match only the last term or terms of 3+ letters: prefix: (term, i, terms) => i === terms.length -
+[15] (medium/bug/measured/small) Highlights don't follow what the index matched: words glued to a symbol or emoji are missed, and fuzzy matches light up other words
+    file: app/lib/search/snippet.ts
+    impact: A result found by a ® or ™ brand name, a £ amount, '11+', or a word with an emoji attached shows a passage without that word, often just the summary. Meanwhile 'events' highlights 'Eventually'.
+    fix: Split the passage into words exactly as the index does, and highlight a word only when its processed form is one of result.terms. Export one tokenizer regex from index.server.ts and pass it to MiniSearch's tokenize option: split on /[\n\r\p{Z}\p{P}]+/u, and match words in the snippet with /[^\n\r\p{Z}\p{P}]+/gu. Then build const matched = new Set(result.terms) and test matched.has(normalizeTerm(word)) (probes/snippets/fixed/snippet.ts, TOKEN at line 16 and the lookups at lines 51 and 94). Measured: 'Purposeful [Ventures®] backs founders in education.'; 'We are ready to [launch🚀] next week…'; '
+[16] (medium/bug/measured/medium) Passages put every heading before the body (and global blocks last), so most read as a list of headings
+    file: app/lib/search/index.server.ts
+    impact: For most broad queries the passage is a string of headings, not the sentence where the word appears.
+    fix: Add a passage string to SearchRecord, built in document order in toSearchRecords: each block's headings and paragraphs as they come, and global blocks where they are placed. Keep headings and body for ranking, and build snippets from passage. GROQ that keeps the order (checked with groq-js in order.test.ts): "blocks": pageBuilder[]{_type == "reference" => @->block[0]{..., "fromGlobalBlock": true}, _type != "reference" => @}. Then route fromGlobalBlock blocks to body when ranking, as now. In the fallback for a title-only match with no summary, use snippet(record.body, []). Measured with a passa
+[17] (medium/bug/measured/small) A match more than 40 characters into a URL or other unbroken run is cut out of its own passage
+    file: app/lib/search/snippet.ts
+    impact: A result found by a word in a pasted link, which is common in news posts, shows a passage that doesn't contain the word, or an empty '……'.
+    fix: Never move start past the match: look for a space only between start and the match. const space = flat.slice(start, first.start).search(/\s/); start = space === -1 ? first.start : start + space + 1. Also keep end at or after the match's end (probes/snippets/fixed/snippet.ts, lines 61-77). Measured: '…[provision]-in-england-final.pdf After that, the review looks at teacher recruitment, …' and '…[maths]-tail-tail-tail-…'.
+[18] (low/bug/measured/small) The dialog's 2-line clamp never applies; with it working, 1 result in 10 would hide its only highlight
+    file: app/components/SearchDialog.tsx
+    impact: On phones, each result's passage takes 3-4 lines, so fewer results fit on screen than the markup intends. If the clamp is fixed as written, about 10% of results lose their highlight.
+    fix: Decide what is intended. For 2 lines, drop 'block' (line-clamp-2 sets display itself), and also stop shifting the window back at the end of the text, so the match stays about 40 characters in: delete snippet.ts:31 and accept a shorter passage. With that change (probes/snippets/fixed/snippet.ts), the Podcast passage becomes '…Episode 02: Telling a school’s story on [film] Episode 01: What families really ask'. If 3-4 lines are what the owner wants, delete line-clamp-2 so the markup says what it does.
+[19] (low/bug/measured/small) Headings, list items and paragraphs run together with no break
+    file: app/lib/search/snippet.ts
+    impact: Passages read as nonsense sentences wherever a heading or list item meets the next line.
+    fix: When flattening, end a line that has no closing punctuation with a full stop: text.replace(/([\p{L}\p{N}])[^\S\n]*\n\s*/gu, '$1. ').replace(/\s+/g, ' ').trim(). Checked with node: 'What you get. Every founder gets. A mentor. A grant of up to £50k. …' and 'Film the ordinary. This is placeholder content…'. Lines that already end in '?' or '.' are left alone.
+[20] (low/bug/measured/small) Words of 8+ letters allow 2 typos, so a different word is highlighted as the match (learning -> meaning, warning, clearing)
+    file: app/lib/search/index.server.ts
+    impact: A search for 'learning' shows results with 'meaning' highlighted as if it were the same word.
+    fix: Set searchOptions.maxFuzzy: 1 in createSearchIndex. The spec's typo examples keep working.
+[21] (low/bug/measured/small) The summary passage shows the same sentence twice when the SEO description repeats the excerpt
+    file: app/lib/search/records.ts
+    impact: When an editor copies the excerpt into the SEO description, which is common, the result shows a duplicated sentence.
+    fix: Remove the duplicate before joining: summary: join([...new Set([asString(document.seoDescription).trim(), asString(document.excerpt).trim()])]).
+[22] (low/performance/measured/small) On long documents, snippets are almost all of a search's time (they scan every word of every result, against every term)
+    file: app/lib/search/snippet.ts
+    impact: Not noticeable at launch. One long page (a report or policy) in the results adds about 2 ms per result on every keystroke in the dialog.
+    fix: This comes with the tokenizer fix in finding 2: look words up in a Set (O(1) per word), use toLowerCase for ASCII words and NFD only for the rest, stop scanning once the window is settled, and use result.match to skip fields where no term matched. Measured with probes/snippets/fixed: 60 x 10k words, q='maths', page of 20 takes 1.1 ms instead of 42 ms.
+
+######## ?: 5 findings
+[23] (medium/bug/measured/small) Search can answer from an index of any age: after a quiet spell, the first search misses content published since the last one
+    file: app/lib/search/service.server.ts:60
+    impact: An editor publishes a post and searches for it to check: it isn't there. A visitor's first search after a quiet spell misses recent news. Each instance heals itself on its next search, so the symptom is intermittent and hard to report.
+    fix: Bound the staleness. Keep serving stale between maxAgeMs and a new maxStaleMs (say 5 minutes); past maxStaleMs, wait for the rebuild up to a short deadline, then fall back to the old index:
+  const age = now() - builtAt
+  if (age > maxAgeMs) {
+    const rebuilding = build().catch((error) => { console.error('Search: rebuilding the index failed', error); return undefined })
+    waitUntil?.(rebuilding)
+    if (age > maxStaleMs) return (await Promise.race([rebuilding, delay(1500)])) ?? index
+  }
+  return index
+(build() already shares a rebuild in progress.) With the change check from the next find
+[24] (medium/performance/measured/small) Every rebuild reloads and re-indexes the whole corpus, even when nothing has changed
+    file: app/lib/search/service.server.ts:47
+    impact: In every minute with a search, each function instance re-downloads everything (about 2.6 MB at 1,000 documents) and spends a second or more of billed CPU, even when nothing changed. Meanwhile that visitor's following requests can land on cold instances. Busy periods multiply Sanity bandwidth.
+    fix: Before reloading, ask for a stamp through loadPublishedContent:
+  {'searchable': count(*[_type in ['page','post'] && defined(slug.current)]), 'globalBlocks': count(*[_type == 'globalBlock']), 'updatedAt': *[_type in ['page','post','globalBlock']] | order(_updatedAt desc)[0]._updatedAt}
+(GROQ needs double quotes; they are shown single here.) Keep the stamp with the index. If it hasn't changed, set builtAt = now() and skip the reload; if it has, reload as now. Keep the type list in step with SEARCH_QUERY, with a test that they agree. Combined with the staleness bound, a stale search then waits a
+[25] (medium/performance/measured/medium) The first search on a new function instance waits for a full build: under a second at launch, but well past the docs' 'about a second' at 1,000+ documents
+    file: app/lib/search/service.server.ts:102
+    impact: A search that lands on a fresh instance waits for the full build. That happens after each deploy and each scale-out, and on any instance that has served pages but no search yet. The dialog shows its loading state, and /search's time to first byte includes the build. At 1,000+ documents that is several seconds, and one person's typing can hit several cold instances in turn.
+    fix: Now: correct docs/search.md:38 to say the wait grows with content. Before about 1,000 documents: when an instance rebuilds, have it save JSON.stringify(index.miniSearch) and the records to Netlify Blobs under the change-check stamp from the previous finding. A cold instance fetches the stamp (about 37 ms), loads the blob when the stamp matches (loadJSON is 4-8x faster than building), and builds only when it differs. Don't add a warm-up on dialog open.
+[26] (medium/performance/measured/small) One crafted query can cost 0.5 s of CPU at 1,000 documents and 3 s at 3,000: every one-letter term is prefix-expanded, repeated terms aren't merged, and long words allow up to 6 typos
+    file: app/lib/search/index.server.ts:32
+    impact: Anyone can make the site's function burn about 0.5-3 s of billed CPU per request, each holding an instance, which slows real visitors at scale. Normal searches aren't affected.
+    fix: In createSearchIndex's searchOptions:
+- prefix: (term, i, terms) => term.length > 1 || i === terms.length - 1
+- maxFuzzy: 2. Words up to 12 letters behave exactly as now, since round(0.2 x 12) is 2.
+In searchIndex, search the deduplicated, capped terms instead of the raw query, and keep the raw query for display:
+  [...new Set(MiniSearch.getDefault('tokenize')(query).map(normalizeTerm).filter(Boolean))].slice(0, 10).join(' ')
+Add a test that 50 one-letter terms on a synthetic 1,000-document index stay within a budget (for example 20 ms). This is the earlier review's 'many one-letter terms' ite
+[27] (low/gap/measured/small) No client cache of recent replies: searching the same words again re-asks the server. A small cache saves about 274 ms per repeated query; useful, not a big win
+    file: app/lib/search/requests.ts:58
+    impact: Searching again, or backing out of a refinement, waits about 274 ms per query for results the browser has already seen. Small, but it is felt on the common search, visit, search-again path.
+    fix: Add a module-level cache in requests.ts, shared across dialog opens: a Map from normalised query to {response, at}, at most about 30 entries, with a 60 s TTL to match s-maxage so freshness is no worse. In update(), on a hit: set latest, cancel any pending request, and call onChange({status: 'done', query, response}) immediately, with no debounce and no fetch. Store only ok replies. Test it in tests/searchRequests.test.ts. Leave the 150 ms debounce as it is.
+
+######## ?: 7 findings
+[28] (high/bug/measured/small) No singular/plural matching: 'open days', 'stories', 'policies', 'teams', 'charity' vs 'charities' miss the obvious documents
+    file: app/lib/search/index.server.ts
+    impact: A visitor who types the other number of the word on the page (the most common mismatch there is) gets 'No results' or the wrong pages, on today's real content as well as at scale.
+    fix: Fold plurals in processTerm: Harman's S-stemmer (ies->y unless eies/aies; (ch|sh|x|ss)es -> drop 'es'; es->e unless aes/ees/oes; s->'' unless us/ss) for words of 4+ letters, with exceptions news/series/species. At index time return [asTyped, folded] (MiniSearch indexes an array; field length counts tokens before processTerm, so BM25 is unchanged). Give searchOptions its own processTerm that returns only the folded form. In snippet.ts, a word matches when its raw OR folded form starts with a matched term. Measured: plural cases 22/22, one-word recall 85% -> 100%, 'Communities' page #1, live 'op
+[29] (high/bug/measured/small) Stop words are required words: natural questions return nothing or the wrong pages
+    file: app/lib/search/index.server.ts
+    impact: A visitor who phrases a question gets 'No results' or unrelated pages, even when a page's title answers it.
+    fix: Drop stop words from the AND when the query has other words. Keep them when the query is only stop words, and keep short words written in capitals as acronyms (IT, US). Measured: stop-word category recall 86% -> 100%; navigation MRR +0.04 (0.90 -> 0.94 at 250 docs, 0.85 -> 0.89 at 1000); the 4 live questions -> the right page at #1; over-highlighting of 'a', 'to', 'the' gone.
+[30] (medium/bug/measured/medium) Typo tolerance misses the commonest typos (swapped letters, short words) and over-matches long words
+    file: app/lib/search/index.server.ts
+    impact: Common slips find nothing, while correct long words come back with padded totals and unrelated near-words.
+    fix: Search in two tiers. First exact plus prefix, with no fuzzy. Only if that finds nothing, add typo matches after it: fuzzy as now, plus adjacent-swap variants of words of 4+ letters as OR alternatives, skipping variants that are stop words. Without that guard, 'form' pulls in every 'from': on real content 'form' went 0 -> 7 junk results, and hand-made 3 relevant + 5 junk in the top 8. Measured: typo recall 73% -> 100%, dead ends 6 -> 0; 'trustees' 74 -> 26 results (precision 100%); the 5 live typos -> right page #1. Correct the docs' description of typo tolerance.
+[31] (medium/bug/measured/medium) Tokenizer: R&D and Q&A match nearly everything, £ sticks to numbers, possessive 's and compounds miss
+    file: app/lib/search/index.server.ts
+    impact: Acronyms with '&', money and possessive school names, which this sector types a lot, either flood the results with noise or find nothing.
+    fix: Give MiniSearch its own tokenize, for index and query. Drop possessive 's; join X&Y of up to 3 letters (R&D -> rd); split on \s, \p{P} and \p{S} (so £5 -> 5); normalise with NFKD and strip \p{Cf}. At index time, also index hyphen/slash compounds joined (multiyear, coinvest), thousands without commas (150000) and CamelCase parts (Ed, Tech). Match one-letter terms exactly unless the word is last. Measured: punctuation recall 71% -> 100%, precision 77% -> 96%; R&D 248 -> 2 results, Q&A 69 -> 10, '2m' 0 -> 50/50, 'St Marys' 0 -> 54/54, 'ed tech' 74/75; live R&D/Q&A -> 0 (correct, no such content).
+[32] (low/gap/measured/medium) Ranking ignores word adjacency and exact titles (needed once plurals fold)
+    file: app/lib/search/index.server.ts
+    impact: A visitor who types a page's exact name, or a set phrase, can see an organisation or a passing mention above it.
+    fix: Within the exact-and-prefix tier, order results this way: first those whose title is the query (same processed words, key precomputed per record); then those whose text has the query's words adjacent and in order (precompute each record's processed word string at build; check includes(' ' + words.join(' '))); then the rest by score. Algolia ranks proximity above attribute for the same reason. Measured: phrase docs 137/137 at both sizes; known items 31/31 pages and 76/76 posts (250), 22/22 and 152/152 (1000); navigation MRR 0.94 at both sizes; top-8 precision 99-100%. Cost in the unoptimised pr
+[33] (low/robustness/measured/small) Ties are broken by the order Sanity returns documents; SEARCH_QUERY has no order()
+    file: app/lib/sanity/queries.ts
+    impact: Occasional duplicated or missing results across /search pages, and an order that changes for no visible reason.
+    fix: Add '| order(_id asc)' to SEARCH_QUERY, or sort found by score desc, then id, in searchIndex. Better for 1,000+ news posts: add the publish date to the record and break ties newest first.
+[34] (low/test-gap/measured/small) The shipped tests can't tell good matching from bad: none cover plurals, stop words, symbols or swapped letters
+    file: tests/searchIndex.test.ts
+    impact: Fixing the findings above, or retuning later, has no safety net against regressions.
+    fix: Add regression cases: charity/charities and 'open days'; questions ('what is beacon'); R&D, Q&A, £5m, St Mary's; 'shcool'; 'form' must not find 'from'; 'trustees' must not return 'trusts' when trustees exist; typing 'families' letter by letter never loses results. Optionally keep the corpus harness (probes/ranking/corpus.ts, evaluate.ts) as a quality test with thresholds: recall >= 95%, dead ends <= 1, known-item #1 = 100%.
+
+######## ?: 14 findings
+[35] (high/bug/measured/small) Search reopened while a page change is still loading snaps shut, and the typed words are lost, when the new page commits (root cause of the reopen race)
+    file: app/components/SiteHeader.tsx
+    impact: On a cold function or a slow network, a visitor chooses a result and nothing visible happens, because the dialog closes and nothing shows that the next page is loading. They reopen search and type. When the page arrives, the dialog vanishes and their words are gone. Back and Forward with the dialog open do the same: it stays open over the old page, accepts typing, then shuts.
+    fix: In SiteHeader, close things when a navigation starts, not when it commits: `const navigation = useNavigation(); const leaving = navigation.state === 'idle' ? null : navigation.location.key; useEffect(() => { if (!leaving) return; setOpenKey(null); setMobileOpen(false); setSearchOpen(false) }, [leaving])`. As a bonus, the dropdowns and mobile menu close at the click rather than after the data. Verified with this effect keyed on the navigation.location object (patches served over CDP; .key is equivalent): race.mjs FIX=1 lost 0 of 10; nav.mjs FIX=1 passes mobile, Back and Forward; fixcheck.mjs 3 
+[36] (medium/performance/measured/small) Results don't appear while you type at an average pace: each keystroke cancels the request in flight, so only a pause gets an answer
+    file: app/lib/search/requests.ts
+    impact: The spec's 'results appear as the visitor types' becomes 'results appear once the visitor stops'. Typing feels laggy, which the spec lists as an anti-goal, and each cancelled request still runs a function on the server.
+    fix: In createSearchRequests, update() only clears the timer (it still cancels everything below 2 characters and on dispose). ask() aborts the previous request when it sends a new one, and records `asked = query`. A reply is used when `query === asked`: as {status:'done'} when it is also the latest typed, otherwise as {status:'loading', query: latest, previous: response}. With one request in flight, always the newest sent, replies can't arrive out of order. Verified by astype.mjs PATCH=1. Update tests/searchRequests.test.ts to match.
+[37] (medium/gap/measured/small) Nothing on screen says a search is running: the dialog's first search, and a new search on /search, show nothing until the reply arrives
+    file: app/components/SearchDialog.tsx
+    impact: On a cold function the visitor sees an empty box, or old results under new words, for a second or more, with no sign that anything is happening. That invites retyping and resubmitting, and on Netlify each retry is more cold work.
+    fix: Dialog: render <p>Searching…</p> when state.status === 'loading' && !results.length, made visible after about 300 ms (a CSS animation-delay) so a warm reply never flashes it. /search: `const navigation = useNavigation(); const searching = navigation.state !== 'idle' && navigation.location.pathname === '/search'`, then set aria-busy={searching} on the results and show 'Searching…' above them. These are text and state only, not a redesign. Verified for the dialog in dialogfix.mjs.
+[38] (medium/bug/measured/small) Enter pressed within 150 ms of typing more goes to the previously highlighted result, not to a search for the new words
+    file: app/components/SearchDialog.tsx
+    impact: A visitor who arrows to a result, then refines the words and presses Enter quickly, lands on a page they had moved away from.
+    fix: In the input's onChange, call setActive(-1) next to setQuery(event.target.value).
+[39] (medium/bug/measured/small) Selecting the words with the mouse and letting go over the results or the backdrop closes the dialog and discards them
+    file: app/components/SearchDialog.tsx
+    impact: Selecting text to retype it is a common slip with a mouse or trackpad. It closes search and loses the words.
+    fix: Add `const pressedOnBackdrop = useRef(false)` and `onPointerDown={(e) => { pressedOnBackdrop.current = e.target === e.currentTarget }}`, then `onClick={(e) => { if (e.target === e.currentTarget && pressedOnBackdrop.current) onClose(); pressedOnBackdrop.current = false }}`.
+[40] (medium/bug/measured/small) ArrowDown moves the highlight out of sight: with 8 results, options 5 to 8 are never scrolled into view (and aria-controls names a missing list)
+    file: app/components/SearchDialog.tsx
+    impact: Keyboard users can't see which result Enter will open once they pass the fourth. The dialog is capped at 80vh, so it's worse on a laptop or phone.
+    fix: `useEffect(() => { if (active >= 0) document.getElementById(`search-dialog-result-${active}`)?.scrollIntoView({block: 'nearest'}) }, [active])`. Always render <ul id="search-dialog-results" role="listbox">, empty when there are no results.
+[41] (medium/performance/reasoned/small) On a cold start, an average typist starts about 8 overlapping requests, and on Netlify each can land on its own cold function instance
+    file: app/lib/search/requests.ts
+    impact: The first search after a deploy or an idle spell, which is most visits on a low-traffic site, can trigger several cold starts and full-content Sanity fetches. The visitor waits for the last query's own cold start rather than reusing the instance the first request warmed.
+    fix: Single flight until the first reply: in createSearchRequests, while a request is in flight and no reply has arrived yet (`inFlight && !previous`), don't send. Remember `latest`, and send it once that reply settles. Together with the cancel-on-send change, a visitor then never has more than one request in flight.
+[42] (low/bug/measured/small) Cmd/Ctrl/Shift-click on a result closes the dialog here and drops the words; Cmd-click on the glass opens the dialog instead of a new tab (middle-click is fine)
+    file: app/components/SearchDialog.tsx
+    impact: Opening several results in new tabs, a common way to compare them, loses the search after the first one, and the glass can't be opened in a new tab.
+    fix: In the onClick of both result Links, the 'See all' Link and the glass, return early when `e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0`. Add onMouseDown={(e) => e.preventDefault()} on the result links so focus stays in the box.
+[43] (low/bug/measured/small) Enter that confirms an IME candidate (Japanese, Chinese, Korean) submits the search
+    file: app/components/SearchDialog.tsx
+    impact: IME users can't finish composing a word: the first confirming Enter searches the half-composed text.
+    fix: At the top of the input's onKeyDown: `if (event.nativeEvent.isComposing || event.keyCode === 229) return`.
+[44] (low/bug/measured/small) /search: a page beyond the last lists nothing and offers no way back (with one page of results there is no pager at all); one letter says 'No results'
+    file: app/routes/search.tsx
+    impact: A stale or edited link (or a page number from before content shrank) shows a count but no results. One letter is blamed on the visitor's words rather than its length.
+    fix: In the loader, when response.total > 0 and page > pages, redirect to searchHref(query, type, pages). Parse page with /^[1-9]\d{0,3}$/. When 0 < query.length < MIN_QUERY_LENGTH, say 'Type at least 2 letters to search' on the page and in the dialog.
+[45] (low/bug/measured/small) /search: words typed in the box but not sent stay there after a filter is chosen, above results for the old words
+    file: app/routes/search.tsx
+    impact: The box and the results disagree, and pressing Search next silently searches different words.
+    fix: Key the input on the address (`const location = useLocation()`, then key={location.key}) so it always shows what the results are for. Alternatively, make the filters submit buttons in the form (<button name="type" value="post">), so a filter applies to the words in the box.
+[46] (low/performance/measured/small) Backspacing re-asks queries already answered, and nothing can reuse a reply
+    file: app/lib/search/requests.ts
+    impact: Each correction waits a full round trip for results that were just shown, and each costs a function invocation.
+    fix: Keep a small Map in createSearchRequests, keyed by the normalised, lowercased query, holding the last 20 or so replies. Answer from it instantly with no request, and don't ask when returning to the query already on screen.
+[47] (low/bug/measured/small) Choosing the page you are already on with Enter adds a duplicate history entry (a click doesn't)
+    file: app/components/SearchDialog.tsx
+    impact: Back appears to do nothing once, because it returns to the same page.
+    fix: In go(): `navigate(href, {replace: href === location.pathname + location.search})`, with location from useLocation().
+[48] (low/bug/measured/small) With words in the box, the first Escape only clears them (Chrome and Safari); a second Escape closes the dialog
+    file: app/components/SearchDialog.tsx
+    impact: Escape behaves differently by browser, and in most browsers it takes two presses.
+    fix: In the input's onKeyDown: `else if (event.key === 'Escape') { event.preventDefault(); onClose() }`.
+
+keys sample: ['type']

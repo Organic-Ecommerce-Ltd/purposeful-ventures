@@ -1,0 +1,82 @@
+// Proposed changes to app/lib/search/index.server.ts (a probe: not wired into the app). Differences from the
+// original are marked CHANGED.
+import MiniSearch, {type SearchResult as MiniSearchResult} from 'minisearch'
+import {SEARCH_TYPE_LABELS, type SearchRecord, type SearchResult, type SearchType} from '../../../app/lib/search/types'
+import {normalizeTerm, snippet, termSources} from './snippet'
+
+export interface SearchIndex {
+  miniSearch: MiniSearch<SearchRecord>
+  records: Map<string, SearchRecord>
+}
+
+const processTerm = (term: string) => {
+  const normalized = normalizeTerm(term)
+  return /[\p{L}\p{N}]/u.test(normalized) ? normalized : null
+}
+
+// CHANGED: a single letter in a search ("a level", or the "s" of "children's") is left out: with prefix
+// matching it would match, and highlight, nearly every word. Numbers stay ("year 7").
+const processQueryTerm = (term: string) => {
+  const processed = processTerm(term)
+  return processed && (processed.length > 1 || /\p{N}/u.test(processed)) ? processed : null
+}
+
+export function createSearchIndex(records: SearchRecord[]): SearchIndex {
+  const miniSearch = new MiniSearch<SearchRecord>({
+    fields: ['title', 'headings', 'summary', 'body'],
+    storeFields: ['type'],
+    processTerm,
+    searchOptions: {
+      processTerm: processQueryTerm,
+      boost: {title: 4, headings: 2, summary: 1.5},
+      // CHANGED: a word matches from its start when it is the last one (still being typed) or 3+ letters
+      // long, so "we" in "what we do" no longer matches "website".
+      prefix: (term, i, terms) => i === terms.length - 1 || term.length >= 3,
+      fuzzy: (term) => (term.length >= 6 ? 0.2 : false),
+      combineWith: 'AND',
+    },
+  })
+  miniSearch.addAll(records)
+  return {miniSearch, records: new Map(records.map((record) => [record.id, record]))}
+}
+
+/**
+ * CHANGED: MiniSearch says which fields each word matched in, so the passage comes from the right place
+ * without scanning text that can't match: the text in document order (`passage`, headings among the body)
+ * when the words were found there, else the summary, else the opening of the body.
+ */
+function resultSnippet(record: SearchRecord & {passage?: string}, result: MiniSearchResult) {
+  const sources = termSources(result.terms, result.queryTerms)
+  // The matched words found in these fields, and the word searched for that each came from.
+  const foundIn = (...fields: string[]) =>
+    new Map([...sources].filter(([term]) => result.match[term]?.some((field) => fields.includes(field))))
+  const content = foundIn('headings', 'body')
+  if (content.size) {
+    const parts = snippet(record.passage ?? `${record.headings}\n${record.body}`, content)
+    if (parts.some((part) => part.match)) return parts
+  }
+  return record.summary ? snippet(record.summary, foundIn('summary')) : snippet(record.body, new Map())
+}
+
+export function searchIndex(
+  index: SearchIndex,
+  query: string,
+  {type = null, limit = 20, offset = 0}: {type?: SearchType | null; limit?: number; offset?: number} = {},
+): {total: number; results: SearchResult[]} {
+  const found = index.miniSearch.search(query, type ? {filter: (result) => result.type === type} : {})
+  const results = found.slice(offset, offset + limit).flatMap((result): SearchResult[] => {
+    const record = index.records.get(String(result.id))
+    if (!record) return []
+    return [
+      {
+        id: record.id,
+        type: record.type,
+        typeLabel: SEARCH_TYPE_LABELS[record.type],
+        title: record.title,
+        href: record.href,
+        snippet: resultSnippet(record, result),
+      },
+    ]
+  })
+  return {total: found.length, results}
+}

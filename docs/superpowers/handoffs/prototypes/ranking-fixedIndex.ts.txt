@@ -1,0 +1,288 @@
+import MiniSearch, {type Query, type SearchResult as MiniResult} from 'minisearch'
+import {snippet} from '../../app/lib/search/snippet'
+import {SEARCH_TYPE_LABELS, type SearchRecord, type SearchResult, type SearchType} from '../../app/lib/search/types'
+
+/**
+ * A candidate for index.server.ts, to measure the proposed fixes. Each fix can be switched off, so the effect
+ * of each is measured on its own. Not app code: a probe.
+ */
+
+export interface Fixes {
+  /** Leave out "the", "of", "how" and the like, unless the query is nothing but those. */
+  stopWords?: boolean
+  /** "charities" and "charity", "funds" and "fund", "studies" and "study" are the same word. */
+  plurals?: boolean
+  /** Possessive 's, R&D and Q&A, £5 and 50%, hyphenated and CamelCase compounds, ligatures. */
+  tokens?: boolean
+  /** Typo matches only fill in when there are fewer than a dialog's worth of exact and prefix matches, after them. */
+  typoFillIn?: boolean
+  /** Swapped neighbouring letters count as one typo ("chairty", "teahcer"). Needs typoFillIn. */
+  transpositions?: boolean
+  /** One-letter words match exactly, except the last word (still being typed). */
+  shortExact?: boolean
+  /** Don't split CamelCase names ("MathsPath" stays one word). Added by the resumed run. */
+  noCamel?: boolean
+  /** A result whose title is the query (same words, as the index compares them) comes first. Added by the resumed run. */
+  titleExact?: boolean
+  /** Ties broken by id, so the order never depends on the order Sanity returned the records. Added by the resumed run. */
+  stableTies?: boolean
+  /** Highlighting compares words as the index does (folded plurals, joined R&D), not raw startsWith. Added by the resumed run. */
+  foldSnippet?: boolean
+  /** Index each plural as typed and folded ("families" and "family"), so a half-typed plural ("familie") still matches. Resumed run. */
+  pluralsBoth?: boolean
+  /** Multiply the score of results that contain the query's words in order, as typed. Resumed run. */
+  phraseBoost?: number
+  /** Typo matches fill in when exact and prefix matches number fewer than this (default 8; 1 = only when there are none). Resumed run. */
+  fillInBelow?: number
+  /** Swapped-letter variants that are stop words don't count ("form" is not a typo of "from"). Resumed run. */
+  swapSkipsStopWords?: boolean
+}
+
+export const ALL_FIXES: Fixes = {stopWords: true, plurals: true, tokens: true, typoFillIn: true, transpositions: true, shortExact: true}
+
+const STOP_WORDS = new Set(
+  'a an and are as at be but by can do does for from had has have how i if in into is it its me my of on or our so than that the their them then there these they this to us was we were what when where which who why will with you your'.split(
+    ' ',
+  ),
+)
+
+const normalize = (term: string) => term.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase()
+const normalizeShipped = (term: string) => term.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Harman's S-stemmer, the classic light plural folding (1991), for words of four letters or more. */
+const PLURAL_EXCEPTIONS = new Set(['news', 'series', 'species'])
+/** Off by default, so the first run's numbers reproduce; the gap probe turns it on. */
+export let FOLD_ES = false
+export const setFoldEs = (on: boolean) => {
+  FOLD_ES = on
+}
+export function singular(word: string) {
+  if (word.length < 4 || PLURAL_EXCEPTIONS.has(word) || !/\p{L}$/u.test(word)) return word
+  if (word.endsWith('ies') && !word.endsWith('eies') && !word.endsWith('aies') && word.length > 4)
+    return `${word.slice(0, -3)}y`
+  // Resumed run: "approaches", "classes", "boxes", "wishes" lose the whole "es" (Harman alone gives "approache").
+  if (FOLD_ES && /(?:ch|sh|x|ss)es$/.test(word)) return word.slice(0, -2)
+  if (word.endsWith('es') && !word.endsWith('aes') && !word.endsWith('ees') && !word.endsWith('oes'))
+    return word.slice(0, -1)
+  if (word.endsWith('s') && !word.endsWith('us') && !word.endsWith('ss')) return word.slice(0, -1)
+  return word
+}
+
+const SHIPPED_SPLIT = /[\n\r\p{Z}\p{P}]+/u
+
+/** Words of `text`. At index time, compounds are also indexed whole ("multi-year" as "multiyear" too). */
+function tokenize(text: string, forIndex: boolean, camelCase = true): string[] {
+  const prepared = text
+    // Possessives: "St Mary's" is St Mary, "children’s" is children.
+    .replace(/(\p{L})['’ʼ]s(?![\p{L}\p{N}])/gu, '$1')
+    // R&D, Q&A, M&S: one word.
+    .replace(/(?<![\p{L}\p{N}])(\p{L}{1,3})&(\p{L}{1,3})(?![\p{L}\p{N}])/gu, '$1$2')
+  const words: string[] = []
+  for (const chunk of prepared.split(/[\s\p{Z}]+/u)) {
+    // Punctuation and symbols separate words: "£5" is 5, "50%" is 50, "and/or" is two words.
+    const parts = chunk.split(/[\p{P}\p{S}]+/u).filter(Boolean)
+    words.push(...parts)
+    if (!forIndex) continue
+    // Hyphenated and slashed compounds, whole: "multi-year" also as "multiyear", "co-invest" as "coinvest".
+    const core = chunk.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '')
+    if (parts.length > 1 && /^[\p{L}\p{N}]+(?:[-‐‑–][\p{L}\p{N}]+)+$/u.test(core)) words.push(parts.join(''))
+    // Thousands: "150,000" also as "150000".
+    if (/^\d{1,3}(?:,\d{3})+$/.test(core)) words.push(core.replace(/,/g, ''))
+    // CamelCase names, in parts: "EdTech" also as "ed" and "tech", "MathsPath" as "maths" and "path".
+    for (const part of camelCase ? parts : []) {
+      const camel = part.split(/(?<=\p{Ll})(?=\p{Lu})/u)
+      if (camel.length > 1) words.push(...camel)
+    }
+  }
+  return words
+}
+
+export interface FixedIndex {
+  miniSearch: MiniSearch<SearchRecord>
+  records: Map<string, SearchRecord>
+  fixes: Fixes
+  processQueryTerm: (term: string) => string | null
+  /** Each record's words, processed as a query is, with spaces around: for phrase checks. */
+  phraseText: Map<string, string>
+}
+
+export function createFixedIndex(records: SearchRecord[], fixes: Fixes = ALL_FIXES): FixedIndex {
+  const processTerm = (term: string) => {
+    const normalized = fixes.tokens ? normalize(term) : normalizeShipped(term)
+    if (!/[\p{L}\p{N}]/u.test(normalized)) return null
+    return fixes.plurals ? singular(normalized) : normalized
+  }
+  const processIndexTerm = (term: string): string | string[] | null => {
+    const processed = processTerm(term)
+    if (!processed || !fixes.pluralsBoth) return processed
+    const normalized = fixes.tokens ? normalize(term) : normalizeShipped(term)
+    return normalized === processed ? processed : [normalized, processed]
+  }
+  const miniSearch = new MiniSearch<SearchRecord>({
+    fields: ['title', 'headings', 'summary', 'body'],
+    storeFields: ['type'],
+    tokenize: fixes.tokens ? (text) => tokenize(text, true, !fixes.noCamel) : (text) => text.split(SHIPPED_SPLIT),
+    processTerm: processIndexTerm,
+    searchOptions: {
+      processTerm,
+      tokenize: fixes.tokens ? (text) => tokenize(text, false) : (text) => text.split(SHIPPED_SPLIT),
+      boost: {title: 4, headings: 2, summary: 1.5},
+      prefix: true,
+      fuzzy: (term) => (term.length >= 6 ? 0.2 : false),
+      combineWith: 'AND',
+    },
+  })
+  miniSearch.addAll(records)
+  const splitQuery = (text: string) => (fixes.tokens ? tokenize(text, false) : text.split(SHIPPED_SPLIT)).filter(Boolean)
+  const phraseText = new Map<string, string>()
+  if (fixes.phraseBoost) {
+    for (const r of records) {
+      const words = splitQuery([r.title, r.headings, r.summary, r.body].join('\n')).map(processTerm).filter(Boolean)
+      phraseText.set(r.id, ` ${words.join(' ')} `)
+    }
+  }
+  return {miniSearch, records: new Map(records.map((r) => [r.id, r])), fixes, processQueryTerm: processTerm, phraseText}
+}
+
+/** Every way to swap two neighbouring letters of `term`. */
+function transpositions(term: string) {
+  const variants = new Set<string>()
+  for (let i = 0; i < term.length - 1; i++) {
+    if (term[i] === term[i + 1]) continue
+    variants.add(term.slice(0, i) + term[i + 1] + term[i] + term.slice(i + 2))
+  }
+  return [...variants]
+}
+
+/** The query's words, as the index compares them, with stop words left out when other words remain. */
+function queryTerms(index: FixedIndex, query: string) {
+  const tokens = (index.fixes.tokens ? tokenize(query, false) : query.split(SHIPPED_SPLIT)).filter(Boolean)
+  const terms = tokens.flatMap((token) => {
+    const term = index.processQueryTerm(token)
+    // Written in capitals ("IT", "WHO"), a short word is an acronym, not a stop word.
+    const acronym = token.length > 1 && token === token.toUpperCase() && /\p{Lu}/u.test(token)
+    return term ? [{term, stop: !acronym && STOP_WORDS.has(normalize(token))}] : []
+  })
+  if (!index.fixes.stopWords || terms.every((t) => t.stop)) return terms.map((t) => t.term)
+  return terms.filter((t) => !t.stop).map((t) => t.term)
+}
+
+const FILL_IN_BELOW = 8
+
+export function searchFixed(
+  index: FixedIndex,
+  query: string,
+  {type = null, limit = 20, offset = 0}: {type?: SearchType | null; limit?: number; offset?: number} = {},
+): {total: number; results: SearchResult[]} {
+  const terms = queryTerms(index, query)
+  if (!terms.length) return {total: 0, results: []}
+  const filter = type ? (result: MiniResult) => result.type === type : undefined
+  const fuzzy = (term: string) => (term.length >= 6 ? 0.2 : false)
+  const last = terms.length - 1
+  const prefix = (term: string, i: number) => !index.fixes.shortExact || term.length > 1 || i === last
+
+  // The query as MiniSearch reads it: every word must match. Words are already processed, so they are passed
+  // as one-word sub-queries (MiniSearch processes them again; processing is idempotent).
+  const tree = (withTypos: boolean): Query => ({
+    combineWith: 'AND',
+    queries: terms.map((term, i) => {
+      const alternatives: Query[] = [
+        {queries: [term], combineWith: 'OR', prefix: prefix(term, i), fuzzy: withTypos ? fuzzy(term) : false} as unknown as Query,
+      ]
+      if (withTypos && index.fixes.transpositions && term.length >= 4) {
+        const swaps = transpositions(term).filter((t) => !index.fixes.swapSkipsStopWords || !STOP_WORDS.has(t))
+        if (swaps.length) alternatives.push({queries: swaps, combineWith: 'OR', prefix: true, fuzzy: false} as unknown as Query)
+      }
+      return {combineWith: 'OR', queries: alternatives} as unknown as Query
+    }),
+  })
+
+  // Within a tier (exact and prefix matches, then typo matches): phrase boost, then score, ties by id.
+  const tokens = (index.fixes.tokens ? tokenize(query, false) : query.split(SHIPPED_SPLIT)).filter(Boolean)
+  const phrase = tokens.length > 1 ? ` ${tokens.map(index.processQueryTerm).filter(Boolean).join(' ')}` : ''
+  const rank = (list: MiniResult[]) => {
+    if (!index.fixes.phraseBoost && !index.fixes.stableTies) return list
+    const scored = list.map((r) => ({
+      r,
+      score: phrase && index.fixes.phraseBoost && index.phraseText.get(String(r.id))?.includes(phrase) ? r.score * index.fixes.phraseBoost : r.score,
+    }))
+    scored.sort((a, b) => b.score - a.score || (index.fixes.stableTies ? String(a.r.id).localeCompare(String(b.r.id)) : 0))
+    return scored.map(({r}) => r)
+  }
+
+  let found: MiniResult[]
+  if (index.fixes.typoFillIn) {
+    const exact = rank(index.miniSearch.search(tree(false), {filter}))
+    found = exact
+    if (exact.length < (index.fixes.fillInBelow ?? FILL_IN_BELOW)) {
+      const seen = new Set(exact.map((r) => r.id))
+      found = [...exact, ...rank(index.miniSearch.search(tree(true), {filter}).filter((r) => !seen.has(r.id)))]
+    }
+  } else {
+    found = rank(index.miniSearch.search(tree(true), {filter}))
+  }
+
+  if (index.fixes.titleExact) {
+    const key = (text: string) => queryTerms(index, text).join(' ')
+    const wanted = terms.join(' ')
+    const exact = found.filter((r) => key(index.records.get(String(r.id))?.title ?? '') === wanted)
+    if (exact.length) found = [...exact, ...found.filter((r) => !exact.includes(r))]
+  }
+  const results = found.slice(offset, offset + limit).flatMap((result): SearchResult[] => {
+    const record = index.records.get(String(result.id))
+    if (!record) return []
+    return [
+      {
+        id: record.id,
+        type: record.type,
+        typeLabel: SEARCH_TYPE_LABELS[record.type],
+        title: record.title,
+        href: record.href,
+        snippet: index.fixes.foldSnippet
+          ? foldedSnippet(`${record.headings}\n${record.body}`, result.terms, index.processQueryTerm)
+          : snippet(`${record.headings}\n${record.body}`, result.terms),
+      },
+    ]
+  })
+  return {total: found.length, results}
+}
+
+/** The shipped snippet(), except that a word matches when its processed form starts with a matched index term. */
+export function foldedSnippet(text: string, terms: string[], process: (word: string) => string | null, maxLength = 160) {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  const wanted = terms.filter(Boolean)
+  const isMatch = (word: string) => {
+    const processed = process(word)
+    const raw = word.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase()
+    return processed !== null && wanted.some((term) => processed.startsWith(term) || raw.startsWith(term))
+  }
+  const words = [...flat.matchAll(/[\p{L}\p{N}]+/gu)].map((found) => ({
+    start: found.index,
+    end: found.index + found[0].length,
+    match: isMatch(found[0]),
+  }))
+  const first = words.find((word) => word.match)
+  let start = first ? Math.max(0, first.start - Math.floor(maxLength / 4)) : 0
+  let end = Math.min(flat.length, start + maxLength)
+  if (end === flat.length) start = Math.max(0, end - maxLength)
+  if (start > 0) start = flat.indexOf(' ', start) + 1 || start
+  if (end < flat.length) end = flat.lastIndexOf(' ', end) > start ? flat.lastIndexOf(' ', end) : end
+  const parts: Array<{text: string; match: boolean}> = []
+  const push = (part: string, match: boolean) => {
+    if (!part) return
+    const last = parts.at(-1)
+    if (last && !last.match && !match) last.text += part
+    else parts.push({text: part, match})
+  }
+  push(start > 0 ? '…' : '', false)
+  let cursor = start
+  for (const word of words) {
+    if (!word.match || word.start < start || word.end > end) continue
+    push(flat.slice(cursor, word.start), false)
+    push(flat.slice(word.start, word.end), true)
+    cursor = word.end
+  }
+  push(flat.slice(cursor, end), false)
+  push(end < flat.length ? '…' : '', false)
+  return parts
+}

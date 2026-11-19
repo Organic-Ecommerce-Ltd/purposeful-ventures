@@ -1,0 +1,88 @@
+{
+  "findings": [
+    {
+      "title": "One malformed document stops search for everyone: 7 of 25 bad shapes throw out of toSearchRecords",
+      "kind": "robustness",
+      "severity": "high",
+      "file": "app/lib/search/records.ts",
+      "evidenceType": "measured",
+      "evidence": "malformed.test.ts (re-run, run-malformed.log): 25 bad shapes, each next to a healthy page, through the real SEARCH_QUERY on groq-js. 7 throw and nothing at all is indexed: textBlock.content, post.body or callout.body stored as one block object or a number -> '(value ?? []) is not iterable' (records.ts:35; `?? []` only covers null); a null inside block.children -> 'Cannot read properties of null (reading 'text')' (spanText, records.ts:26); title stored as a number or an object -> 'document.title?.trim is not a function' (records.ts:99). The other 18 are dropped silently (textBlock.content as a string gives an empty body, with no log). Through the real service (malformed-service.test.ts, 250-doc corpus plus 1 bad page): cold instance, 5 searches -> 5 throws and 5 full Sanity queries; warm instance: the old index keeps answering ('mission' 250 results), but a page published alongside the bad one is found after 1, 2, 3 minutes: 0, 0, 0 (4 failed rebuilds).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/extraction/malformed.test.ts probes/extraction/malformed-service.test.ts",
+      "userImpact": "On a cold server instance every visitor gets 'search isn't available' (503), and every keystroke re-downloads the whole dataset. Warm instances freeze, so nothing published afterwards becomes searchable until someone finds and fixes the document. This repo already writes content outside the Studio's validation (migrations/unify-links rewrites rich text, scripts/seed.mjs writes through the API), and a schema change leaves old data in the old shape.",
+      "proposedFix": "Make extraction total, per document. In records.ts: `const asArray = (v: unknown) => (Array.isArray(v) ? v : [])` in richTextToText (callout.body included), skip non-object items, read span text as `isItem(child) ? asString(child.text) : ''`, and the title as `asString(document.title).trim() || 'Untitled'`. Wrap each document in toSearchRecords in try/catch, logging its _id and leaving out only that document. The prototype probes/extraction/records-fixed.ts does this: fix-prototype.test.ts gives 0 throws in 25 cases, the healthy page indexed in all 25, and the bad document kept (its title at least) in 24. Add the 7 throwing shapes to tests/searchRecords.test.ts.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Visible text missing from the index: image captions (rich text and the post hero image) and button labels",
+      "kind": "gap",
+      "severity": "medium",
+      "file": "app/lib/search/records.ts",
+      "evidenceType": "measured",
+      "evidence": "coverage.test.ts puts a marker word in every piece of text the schema allows, in a post body, a page text block and a global block. All block text, callout, pull quote and video markers are found. MISSING in all three places: the imageWithAlt caption and alt, and both button labels. A post's mainImage alt and caption are also MISSING: SEARCH_QUERY doesn't fetch mainImage, though blog.$slug.tsx shows its caption under the hero (SanityImage defaults to image.caption). Live: the home page renders <figcaption class=\"mt-3 text-sm opacity-70\">river</figcaption>, and GET http://localhost:5177/api/search?q=river returns total 0. visible.mjs (server-rendered <main> against the record, all 16 live pages) finds exactly these unsearchable: 'river' on /, and 'primary secondary outline' on /style-guide (button labels; q='primary button' returns total 0). The rest is page chrome (breadcrumbs, dates).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/extraction/coverage.test.ts && node probes/extraction/visible.mjs && curl -s 'http://localhost:5177/api/search?q=river'",
+      "userImpact": "A visitor who searches for words they read in a caption (often the names of people, schools and places in news photos) or on a button finds nothing. That breaks the spec's 'nothing hidden away'. docs/search.md says images and buttons aren't searched, but captions are visible text.",
+      "proposedFix": "In richTextToText add `imageWithAlt: caption, then alt` (alt is optional: it is attribute text, but it describes the image) and `buttonGroup: each button's label` (owner's call: a label like 'Get in touch' in a global CTA adds little, but it counts only as body text). In SEARCH_QUERY add `\"mainImage\": mainImage{alt, caption}`, and put it at the start of the post's body text. Update 'What isn't searched' in docs/search.md. Measured with the prototype: 92 of 92 markers indexed. On the live documents no word is lost; '/' gains 'river nice', and '/style-guide' gains 'primary secondary outline'.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Global blocks lose their place: their text goes after every local block, so passages join the end of a page to its top",
+      "kind": "bug",
+      "severity": "medium",
+      "file": "app/lib/sanity/queries.ts",
+      "evidenceType": "measured",
+      "evidence": "SEARCH_QUERY (queries.ts:119-120) fetches local blocks (`pageBuilder[_type != \"reference\"]`) and global ones (`pageBuilder[_type == \"reference\"]->block[0]`) as two arrays, and records.ts:85-91 joins them locals first. structure.test.ts: a page of [global 'Intro, placed FIRST', local SECOND, local THIRD] has the body 'Local block placed SECOND / Local block placed THIRD / Intro from a global block, placed FIRST on the page'. stega-order.test.ts, with a banner global block at the top and a footnote at the end, searching 'partnership' gives the passage '…about our story. A [partnership] footnote at the very end. Our [partnership] with schools opens this page, in a banner at the top.' With the prototype's single array in page order (fix-prototype.test.ts): 'Our [partnership] with schools opens this page, in a banner at the top. Some history, much further down…'. Ranking isn't affected, because MiniSearch's scores don't use positions; only passages are.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/extraction/structure.test.ts probes/extraction/stega-order.test.ts probes/extraction/fix-prototype.test.ts",
+      "userImpact": "For any page with a global block above its own content (a banner, an intro), a result's passage shows text in an order the page doesn't have, often joining two unrelated sentences. This is separate from the known headings-before-body issue in snippets, and it adds to it. (On today's live content the only global block is not affected.)",
+      "proposedFix": "Fetch the page builder as one array in page order: `\"blocks\": pageBuilder[]{ _type == \"reference\" => {\"global\": true, ...@->block[0]}, _type != \"reference\" => @ }` (or its text-only form in records-fixed.ts). In toSearchRecords, take each block in turn, moving a global block's headings into body as now. A deleted, draft-only or unchosen global block comes back as {global: true} with no _type, and the BLOCK_TEXT lookup skips it (ordered-nulls.test.ts). TypeGen types this shape with 0 unknown types, the {global: true} case included.",
+      "fixCost": "small"
+    },
+    {
+      "title": "richTextToText takes unknown[], so TypeScript can't flag the rich text objects it drops (3 of 7 today); TypeGen's `title: string` isn't what runtime returns",
+      "kind": "robustness",
+      "severity": "low",
+      "file": "app/lib/search/records.ts",
+      "evidenceType": "measured",
+      "evidence": "types-probe.ts with tsc: Exclude<RichText[number]['_type'], the switch's cases> = 'divider' | 'buttonGroup' | 'imageWithAlt'. The switch (records.ts:36-53) handles only block, callout, pullQuote and video, and nothing fails when richText.ts gains an object. docs/search.md's 'TypeScript asks for one' holds only for page builder blocks (BLOCK_TEXT, checked by the test 'has text for every block type'). Also, `npm run typegen` uses --enforce-required-fields, so SEARCH_QUERY_RESULT types title as `string`. Runtime gives null for an untitled document (malformed probe: 'title missing' becomes 'Untitled'), or whatever an API write stored. tsc: \"Type 'null' is not assignable to type 'string'\". Otherwise TypeGen matches runtime. groq-js and Sanity return byte-identical SEARCH_QUERY results on the live dataset (40,099 B each). The sanity.types.ts key matches the current SEARCH_QUERY text exactly (651 chars). app/, tests/ and sanity/ type-check with zero errors (all 54 tsc errors are under probes/).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext --target es2022 probes/extraction/types-probe.ts",
+      "userImpact": "A rich text object added later (a table, an accordion, a quote card) ships unsearchable with no warning. That is how captions slipped through.",
+      "proposedFix": "Replace the switch with a map typed over the generated union, as records-fixed.ts does: `const RICH_TEXT_TEXT = {block, callout, pullQuote, video, imageWithAlt, buttonGroup, divider: () => {}} satisfies Record<RichText[number]['_type'], (item, text) => void>`. Removing an entry fails tsc with \"Property 'divider' is missing\" (measured). Treat TypeGen's field types as describing valid content only, and keep the runtime guards from the malformed-data fix.",
+      "fixCost": "small"
+    },
+    {
+      "title": "The index query carries about twice the bytes of its text; projecting text only halves the payload but saves little time",
+      "kind": "performance",
+      "severity": "low",
+      "file": "app/lib/sanity/queries.ts",
+      "evidenceType": "measured",
+      "evidence": "SEARCH_QUERY fetches body and blocks raw: every _key, span _type, marks, markDefs, image asset/hotspot/crop and button link. Live dataset: 40,099 B for 16 docs (2,508 B/doc at 103 words/doc); anatomy.mjs shows 53% of it is non-text. On a synthetic corpus shaped like Studio content (payload.test.ts, about 350 indexed words/doc; 25 B/word raw, the same as live), at 1,000 docs: raw 8,644 KB (8,852 B/doc), gzip 1,100 KB; text-only projection 4,523 KB (4,632 B/doc), gzip 685 KB; pt::text 4,023 KB (4,023 B/doc), gzip 637 KB. All three give identical records (compact.test.ts; compact-live.test.ts on live Sanity). Live gzip: 7,106 / 4,514 / 4,263 B. Transient heap per rebuild (parse plus the stegaClean copy, heap.mjs): 39.7 MB raw against 13.7 MB with pt::text. CPU per rebuild at 1,000 docs: parse 27 + stegaClean 46 + records 4 + MiniSearch 170 = 248 ms, of which text-only saves 46 ms. Node's fetch (get-it 9) sends 'Accept-Encoding: gzip, deflate', so the wire carries the gzip size.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/extraction/payload.test.ts probes/extraction/compact.test.ts && node --expose-gc probes/extraction/heap.mjs probes/extraction/payload-1000x300-raw.json",
+      "userImpact": "Visitors don't see it today. Each rebuild (up to one a minute per warm instance while searches keep arriving) downloads about 1.1 MB of gzip at 1,000 docs where about 0.65 MB would do, and holds about 40 MB of transient heap. Both grow linearly with news.",
+      "proposedFix": "Make this change as part of the ordering and caption rewrite, not on its own: project only text fields per type. records-fixed.ts FIXED_QUERY measures 4,768 B/doc at 1,000 docs (0.54 of today's) while also carrying captions, alt text and labels, with 0 unknown types in TypeGen. Using `\"text\": pt::text(@)` per block saves about another 10%, but then records.ts reads `text` instead of children. Keep the query short enough for a GET, so it stays cacheable on the CDN.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Tests miss each problem found here, and the test harness's published perspective returns release versions",
+      "kind": "test-gap",
+      "severity": "low",
+      "file": "tests/searchRecords.test.ts",
+      "evidenceType": "measured",
+      "evidence": "tests/searchRecords.test.ts has no case for image captions, button labels, a post's main image, a global block placed before local blocks, or any malformed shape beyond a missing global block (grep finds no caption, alt, button, order or malformed). memorySource's published perspective filters out only `drafts.` ids (tests/support/memorySource.ts:49). In stega-order.test.ts a `versions.rSpring.p` document becomes a record of its own, [\"versions.rSpring.p\",\"/p\",\"release words\"], next to [\"p\",\"/p\",\"published words\"]. Sanity's published perspective never returns versions (from Sanity's docs; not run against a dataset with releases).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/extraction/stega-order.test.ts",
+      "userImpact": "Each problem above passes CI. A future test using Content Releases would see duplicate results that production never has.",
+      "proposedFix": "Port the coverage, order and malformed cases from fix-prototype.test.ts to tests/searchRecords.test.ts. In memorySource's published perspective, also leave out `versions.` ids: `!doc._id.startsWith('drafts.') && !doc._id.startsWith('versions.')`.",
+      "fixCost": "small"
+    }
+  ],
+  "checkedAndFine": [
+    "Every block text style, list and mark is indexed in a post body, a page text block and a global block (coverage.test.ts): normal, lead, small, h1-h4 (to headings; to body in a global block), blockquote, bullet/number/check/nested lists, bold, italic, links, colour, code.",
+    "Rich text objects: callout title (headings) and body including bullets and links, pull quote quote/attribution/role, and video title (rendered visibly in VideoEmbed) and caption are all indexed. A divider has no text.",
+    "Global blocks: several on one page are all indexed. The same one placed twice is indexed twice, matching what is rendered. A draft-only, deleted or unchosen reference resolves to null and is skipped, as visitors see nothing there. A newer draft doesn't replace the published text. A release version isn't used. A global block holding two blocks gives only block[0], matching PageBuilder. An empty or non-array block is skipped. Live: q=yoyo (text found only in the live global block) returns /portfolio, the page it is placed on.",
+    "Addresses: pages without slug.current are left out (the same filter as SITEMAP_QUERY). Home is '/' and the blog page is '/blog'. An orphan whose parent was deleted or unpublished gets '/lost', which PAGE_QUERY resolves the same way. The Studio prevents empty slugs, pages under the blog page and over-deep pages (slug.ts required + SLUG_SEGMENT, IS_BLOG_PAGE, MAX_PAGE_DEPTH), so the odd hrefs the probe made from such data ('/' for an empty slug, '/blog/home') can't come from editors.",
+    "Drafts never reach records. Stega: with a source that stega-encodes every string (stega 'always'), the records are identical to clean ones. Live /api/search responses for 'yoyo' and 'school' contain 0 stega characters.",
+    "Harness fidelity: groq-js and real Sanity return byte-identical SEARCH_QUERY results on the live dataset (40,099 B each), so harness-based search tests are trustworthy for this query.",
+    "pt::text gives exactly the same records as records.ts's span join (1,000 synthetic docs, and live Sanity), so either flattening works.",
+    "TypeGen: the sanity.types.ts key matches the current SEARCH_QUERY text exactly, so loadPublished(SEARCH_QUERY) is typed. app/, tests/ and sanity/ type-check with zero errors. The proposed text-only ordered query also types cleanly (256 types, 0 unknown, 0 empty unions).",
+    "Unknown or removed page builder block types and unknown rich text objects are skipped without error. toSearchRecords takes 4.3 ms at 1,000 docs, so extraction cost doesn't matter. MiniSearch indexing (170 ms) dominates a rebuild.",
+    "Transfer is compressed: Node's fetch, which get-it 9 uses, sends Accept-Encoding gzip, deflate, so a rebuild at 1,000 docs moves about 1.1 MB, not the 8.6 MB raw."
+  ]
+}

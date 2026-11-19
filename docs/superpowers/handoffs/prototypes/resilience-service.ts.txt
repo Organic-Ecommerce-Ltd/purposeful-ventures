@@ -1,0 +1,119 @@
+/**
+ * PROPOSED fix, for probes only (not wired into the app): createSearchService with
+ *  - the wait timed out, not the work: a cold search waits at most `waitMs`; the load carries on (bounded by
+ *    `loadTimeoutMs`) and its index is kept when it lands, and never more than one load runs at a time;
+ *  - a pause after a failed load (doubling, capped), during which searches use the old index, or, with none,
+ *    fail at once instead of each waiting out another timeout;
+ *  - the background load handed to waitUntil on the cold path too;
+ *  - a loader that throws synchronously treated like any failed load.
+ */
+import {createSearchIndex, searchIndex, type SearchIndex} from '../../../app/lib/search/index.server'
+import {MIN_QUERY_LENGTH} from '../../../app/lib/search/params'
+import {toSearchRecords} from '../../../app/lib/search/records'
+import type {SearchRecord, SearchResponse, SearchType} from '../../../app/lib/search/types'
+
+export interface SearchService {
+  search(params: {
+    query: string
+    type: SearchType | null
+    limit: number
+    offset?: number
+    waitUntil?: (promise: Promise<unknown>) => void
+  }): Promise<SearchResponse>
+}
+
+export function createSearchService({
+  loadRecords,
+  maxAgeMs = 60_000,
+  waitMs = 8_000,
+  loadTimeoutMs = 25_000,
+  retryAfterMs = 10_000,
+  maxRetryAfterMs = 120_000,
+  now = Date.now,
+}: {
+  loadRecords: () => Promise<SearchRecord[]>
+  maxAgeMs?: number
+  /** How long a search waits for a first index. */
+  waitMs?: number
+  /** A load that takes longer counts as failed, so a hung one can't block the next forever. */
+  loadTimeoutMs?: number
+  /** The pause after a failed load before the next; it doubles with each failure in a row, up to the max. */
+  retryAfterMs?: number
+  maxRetryAfterMs?: number
+  now?: () => number
+}): SearchService {
+  let index: SearchIndex | undefined
+  let builtAt = 0
+  let building: Promise<SearchIndex> | undefined
+  let failures = 0
+  let retryAt = 0
+  let lastError: unknown
+
+  const build = () => {
+    building ??= withTimeout(
+      Promise.resolve().then(loadRecords),
+      loadTimeoutMs,
+      `Search: loading the index took over ${loadTimeoutMs} ms`,
+    )
+      .then(
+        (records) => {
+          index = createSearchIndex(records)
+          builtAt = now()
+          failures = 0
+          lastError = undefined
+          return index
+        },
+        (error: unknown) => {
+          failures++
+          lastError = error
+          const pause = Math.min(retryAfterMs * 2 ** (failures - 1), maxRetryAfterMs)
+          retryAt = now() + pause
+          console.error(`Search: loading the index failed (${failures} in a row), next try in ${pause / 1000} s`, error)
+          throw error
+        },
+      )
+      .finally(() => {
+        building = undefined
+      })
+    return building
+  }
+
+  async function currentIndex(waitUntil?: (promise: Promise<unknown>) => void) {
+    const due = !index || now() - builtAt > maxAgeMs
+    if (due && !building && now() >= retryAt) {
+      // Already logged in build(); this copy never rejects.
+      const loading = build().catch(() => {})
+      waitUntil?.(loading)
+    }
+    if (index) return index
+    if (!building) throw lastError ?? new Error('Search: there is no index yet')
+    return withTimeout(building, waitMs, `Search: no index after waiting ${waitMs} ms`)
+  }
+
+  return {
+    async search({query, type, limit, offset = 0, waitUntil}) {
+      if (query.length < MIN_QUERY_LENGTH) return {query, type, total: 0, results: []}
+      return {query, type, ...searchIndex(await currentIndex(waitUntil), query, {type, limit, offset})}
+    },
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+/** PROPOSED: toSearchRecords, one document at a time, so one that can't be read is left out, not fatal. */
+export function toSearchRecordsSafely(documents: Parameters<typeof toSearchRecords>[0]): SearchRecord[] {
+  return (Array.isArray(documents) ? documents : []).flatMap((document) => {
+    try {
+      return toSearchRecords([document])
+    } catch (error) {
+      console.error(`Search: left out ${String(document?._id)}, which couldn't be read`, error)
+      return []
+    }
+  })
+}

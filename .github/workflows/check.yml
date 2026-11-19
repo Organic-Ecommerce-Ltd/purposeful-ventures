@@ -1,0 +1,39 @@
+# Runs on every pull request and every push to main: the same checks as a Netlify deploy, plus one Netlify
+# can't do (it doesn't have git): that the generated schema and types were committed up to date.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Placeholders: nothing here talks to Sanity. Extracting the schema and building the Studio only
+      # need values that look right.
+      SANITY_PROJECT_ID: ci-placeholder
+      SANITY_DATASET: production
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Typecheck and tests
+        run: npm run check
+      - name: Formatting
+        run: npm run format:check
+      - name: Generated schema and types are committed up to date
+        run: |
+          npm run typegen
+          git diff --exit-code -- schema.json sanity.types.ts || {
+            echo "::error::schema.json or sanity.types.ts is out of date. Run npm run typegen and commit the result."
+            exit 1
+          }
+      - name: Build
+        run: npm run build
+      - name: Visitors never download Sanity's client
+        run: npm run check:bundle

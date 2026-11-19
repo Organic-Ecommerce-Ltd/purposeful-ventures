@@ -1,0 +1,126 @@
+/**
+ * PROBE: a prototype of the proposed fix, for measuring it (app/ is not touched). One query in page order,
+ * text fields only (captions, alt text, button labels and a post's main image included), and a
+ * toSearchRecords that can't be thrown by one malformed document.
+ */
+import type {RichText} from '../../sanity.types'
+import {DOCUMENT_HREF_GROQ} from '../../sanity/pagePaths'
+import {isSearchType, type SearchRecord} from '../../app/lib/search/types'
+
+/** Rich text, text only: blocks keep their style and their spans' text; objects keep their text fields. */
+const searchRichText = /* groq */ `{
+  _type,
+  _type == "block" => { style, "children": children[]{ text } },
+  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },
+  _type == "pullQuote" => { quote, attribution, role },
+  _type == "video" => { title, caption },
+  _type == "imageWithAlt" => { alt, caption },
+  _type == "buttonGroup" => { "buttons": buttons[]{ label } }
+}`
+const searchBlock = /* groq */ `{
+  _type,
+  _type == "textBlock" => { "content": content[] ${searchRichText} }
+}`
+
+/** In page order: a global block sits where it is placed, marked `global`. */
+export const FIXED_QUERY = /* groq */ `
+  *[_type in ["page", "post"] && defined(slug.current)]{
+    _id,
+    _type,
+    title,
+    "href": ${DOCUMENT_HREF_GROQ},
+    excerpt,
+    "seoDescription": seo.description,
+    "mainImage": mainImage{ alt, caption },
+    "body": body[] ${searchRichText},
+    "blocks": pageBuilder[]{
+      _type == "reference" => { "global": true, ...@->block[0] ${searchBlock} },
+      _type != "reference" => ${searchBlock}
+    }
+  }
+`
+
+interface Text {
+  headings: string[]
+  body: string[]
+}
+type Item = {[field: string]: unknown}
+const isItem = (value: unknown): value is Item => typeof value === 'object' && value !== null && !Array.isArray(value)
+const asString = (value: unknown) => (typeof value === 'string' ? value : '')
+const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+const HEADING_STYLES = new Set(['h1', 'h2', 'h3', 'h4'])
+const spanText = (block: Item) => asArray(block.children).map((child) => (isItem(child) ? asString(child.text) : '')).join('')
+
+type Member = RichText[number]['_type']
+/**
+ * One entry per rich text member TypeGen knows: a new object in richText.ts fails the type check until it
+ * says what its text is (divider: none).
+ */
+const RICH_TEXT_TEXT = {
+  block: (item, text) => void (HEADING_STYLES.has(asString(item.style)) ? text.headings : text.body).push(spanText(item)),
+  callout: (item, text) => {
+    text.headings.push(asString(item.title))
+    const inner = richTextToText(item.body)
+    text.headings.push(...inner.headings)
+    text.body.push(...inner.body)
+  },
+  pullQuote: (item, text) => void text.body.push(asString(item.quote), asString(item.attribution), asString(item.role)),
+  video: (item, text) => void text.body.push(asString(item.title), asString(item.caption)),
+  imageWithAlt: (item, text) => void text.body.push(asString(item.caption), asString(item.alt)),
+  buttonGroup: (item, text) => void text.body.push(...asArray(item.buttons).map((b) => (isItem(b) ? asString(b.label) : ''))),
+  divider: () => {},
+} satisfies Record<Member, (item: Item, text: Text) => void>
+
+export function richTextToText(value: unknown): Text {
+  const text: Text = {headings: [], body: []}
+  for (const item of asArray(value)) {
+    if (!isItem(item)) continue
+    const toText = RICH_TEXT_TEXT[asString(item._type) as Member] as ((item: Item, text: Text) => void) | undefined
+    toText?.(item, text)
+  }
+  return text
+}
+
+const join = (parts: string[]) =>
+  parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join('\n')
+
+export function toSearchRecordsFixed(documents: unknown): SearchRecord[] {
+  return asArray(documents).flatMap((document): SearchRecord[] => {
+    if (!isItem(document)) return []
+    const id = asString(document._id)
+    const type = document._type
+    const href = asString(document.href)
+    if (!id || !href || !isSearchType(type)) return []
+    try {
+      const parts: Text[] = []
+      if (type === 'page') {
+        for (const block of asArray(document.blocks)) {
+          if (!isItem(block) || block._type !== 'textBlock') continue
+          const text = richTextToText(block.content)
+          // Global blocks count as body text, headings included, as now.
+          parts.push(block.global ? {headings: [], body: [...text.headings, ...text.body]} : text)
+        }
+      } else {
+        const image = isItem(document.mainImage) ? document.mainImage : {}
+        parts.push({headings: [], body: [asString(image.caption), asString(image.alt)]}, richTextToText(document.body))
+      }
+      return [
+        {
+          id,
+          type,
+          title: asString(document.title).trim() || 'Untitled',
+          href,
+          headings: join(parts.flatMap((part) => part.headings)),
+          summary: join([asString(document.seoDescription), asString(document.excerpt)]),
+          body: join(parts.flatMap((part) => part.body)),
+        },
+      ]
+    } catch (error) {
+      console.error(`Search: left out ${id}, its content couldn't be read.`, error)
+      return []
+    }
+  })
+}

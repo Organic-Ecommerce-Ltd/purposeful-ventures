@@ -1,0 +1,103 @@
+{
+  "findings": [
+    {
+      "title": "No singular/plural matching: 'open days', 'stories', 'policies', 'teams', 'charity' vs 'charities' miss the obvious documents",
+      "kind": "bug",
+      "severity": "high",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "Live dev server :5177, real content: 'open days' -> 1 result (Podcast) and misses 'Five questions every open day should answer', which is #1 for 'open day'; 'stories' -> 2 results against 8 for 'story', missing 'Notes from the studio: telling a school's story on film'; 'admissions tools' -> 0 (post '...an admissions tool'); 'policies' -> 0 (Privacy policy page); 'films' 2 against 'film' 6 (out/live-plurals.txt). Synthetic 250 docs (out/per-query.txt): 'teams' 0 results though 107 docs mention a team; 'family' finds 85 of 245 (35%); 'opportunity' 19/128 (15%); 'policies' 13/81 (16%); 'charity' 39/86 (45%); 'funds' 47/134 (35%); one-word recall 85%. Hand-made: 6/22 plural cases behave as a visitor expects. The page titled 'Communities' ranks #9 (250 docs) and #56 (1000 docs) for 'community'. Cause: prefix covers trustee->trustees but nothing maps -y to -ies, or a plural query to text that only has the singular; fuzzy is off at 5 letters or fewer, and 2 edits can't bridge y->ies.",
+      "repro": "node /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv/probes/ranking/live/live-queries.mjs 'open day' 'open days' 'story' 'stories' 'policy' 'policies'; synthetic: cd the clone && npx vitest run probes/ranking/perQuery.test.ts --testTimeout=600000 (then read probes/ranking/out/per-query.txt)",
+      "userImpact": "A visitor who types the other number of the word on the page (the most common mismatch there is) gets 'No results' or the wrong pages, on today's real content as well as at scale.",
+      "proposedFix": "Fold plurals in processTerm: Harman's S-stemmer (ies->y unless eies/aies; (ch|sh|x|ss)es -> drop 'es'; es->e unless aes/ees/oes; s->'' unless us/ss) for words of 4+ letters, with exceptions news/series/species. At index time return [asTyped, folded] (MiniSearch indexes an array; field length counts tokens before processTerm, so BM25 is unchanged). Give searchOptions its own processTerm that returns only the folded form. In snippet.ts, a word matches when its raw OR folded form starts with a matched term. Measured: plural cases 22/22, one-word recall 85% -> 100%, 'Communities' page #1, live 'open days'/'stories'/'admissions tools'/'policies' -> target #1. Both parts matter: folding only (without indexing the typed form) made 3 keystrokes lose all results against shipped ('familie', 'studi', 'studie'); with both forms indexed, 0. Without the folded highlighter, 541 of 1,427 plural-query results highlight nothing (3 with it). Ship it together with the phrase tier (finding 'Ranking ignores word adjacency and exact titles'): folding alone dropped 'family foundations' from 7 to 0 phrase documents in the top 8.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Stop words are required words: natural questions return nothing or the wrong pages",
+      "kind": "bug",
+      "severity": "high",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "Live, real content: 'how to tell a school's story' -> [Lantern, The Tech] and misses the post titled '...telling a school's story on film'; 'what is beacon' -> 0 (while 'beacon' -> the Beacon page, #1); 'how do I contact you' -> 0; 'how to film a school' -> 0 (out/live-stopwords.txt). Synthetic 250 docs: 'what is venture philanthropy' finds 13 of 60 (15%); 'who are the trustees' gives 45 results, 27% relevant, recall 46%; 'how we fund' 60%. Navigation: 'who are your trustees' doesn't find the trustees page; 'what is your theory of change' -> 0 results. combineWith 'AND' makes how/what/is/who/the required, and each is also prefix-matched: live, 'telling a school's story' highlights 'adverts', 'at', 'a' (out/live-highlight.txt).",
+      "repro": "node /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv/probes/ranking/live/live-queries.mjs 'what is beacon' 'beacon' 'how do I contact you' \"how to tell a school's story\"",
+      "userImpact": "A visitor who phrases a question gets 'No results' or unrelated pages, even when a page's title answers it.",
+      "proposedFix": "Drop stop words from the AND when the query has other words. Keep them when the query is only stop words, and keep short words written in capitals as acronyms (IT, US). Measured: stop-word category recall 86% -> 100%; navigation MRR +0.04 (0.90 -> 0.94 at 250 docs, 0.85 -> 0.89 at 1000); the 4 live questions -> the right page at #1; over-highlighting of 'a', 'to', 'the' gone.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Typo tolerance misses the commonest typos (swapped letters, short words) and over-matches long words",
+      "kind": "bug",
+      "severity": "medium",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "In MiniSearch an adjacent swap is 2 edits, but round(0.2 x length) allows 1 at 6-7 letters: 'chairty', 'teahcer', 'shcool', 'phoincs' -> 0 results (the corpus has 86/174/223/80 relevant docs). Live: 'webiste', 'podcats', 'privcay', 'contcat', 'shcool website' -> 0 each (out/live-typos.txt). Words of 5 letters or fewer get no tolerance ('mahts', 'grnat' -> 0). Typo recall 73%, 6 of 22 typo queries dead ends. Meanwhile 8-12 letters allow 2 edits and 13+ allow 3, mixed into every search even when exact matches abound: 'trustees' -> 74 results, 26 of which mention trustees (precision 35%: trusts, trusted); hand-made, 11 of 13 near-words match (police for policy, leading for reading, coaching/reaching for teaching, impart for impact, evident for evidence). A typo-only result ranks above exact ones in 8/54 one-word queries (250 docs) and 11/54 (1000): for 'evidence', #15 has only 'evident', above 149 docs with 'evidence', on /search page 1. The index.server.ts comment and docs/search.md promise 'a small typo... in words of six letters or more'.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/ranking/ranking.test.ts probes/ranking/behaviour.test.ts --testTimeout=600000 (then read probes/ranking/out/ranking.txt and behaviour.txt); live: live-queries.mjs webiste podcats privcay contcat",
+      "userImpact": "Common slips find nothing, while correct long words come back with padded totals and unrelated near-words.",
+      "proposedFix": "Search in two tiers. First exact plus prefix, with no fuzzy. Only if that finds nothing, add typo matches after it: fuzzy as now, plus adjacent-swap variants of words of 4+ letters as OR alternatives, skipping variants that are stop words. Without that guard, 'form' pulls in every 'from': on real content 'form' went 0 -> 7 junk results, and hand-made 3 relevant + 5 junk in the top 8. Measured: typo recall 73% -> 100%, dead ends 6 -> 0; 'trustees' 74 -> 26 results (precision 100%); the 5 live typos -> right page #1. Correct the docs' description of typo tolerance.",
+      "fixCost": "medium"
+    },
+    {
+      "title": "Tokenizer: R&D and Q&A match nearly everything, £ sticks to numbers, possessive 's and compounds miss",
+      "kind": "bug",
+      "severity": "medium",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "'R&D' splits into 'r' + 'd', both prefix-matched: 248 of 250 docs (2 relevant, top-8 precision 13%). Live: 9 of 16 docs, none mentioning R&D, with 'do' and 'dark' highlighted (out/live-symbols.txt). 'Q&A' -> 69 results, 10 relevant (live: 4 of 16, highlighting 'and', 'A', 'a'). '£' (\\p{Sc}) isn't a separator, so '£5', '£2m' and '£150' are single terms: '5 million' finds 1 of 7, '2m' 0 of 50, '150,000' 0 of 22. A possessive's leaves a lone 's': 'St Marys' finds 0 of 54 St Mary's docs, and every s-word gets highlighted. Compounds: 'multiyear' 0 of 43, 'ed tech' 6 of 75 EdTech docs. Pasted invisible characters glue words: soft hyphen (multi[SHY]year not found by 'multi year'), zero-width space (early[ZWSP]years); full-width 'ＡＩ' isn't found by 'AI'. Punctuation category: recall 71%, precision 77%.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/ranking/perQuery.test.ts probes/ranking/gaps.test.ts --testTimeout=600000 (out/per-query.txt; pasted characters in out/gaps.txt); live: SNIPPETS=1 node probes/ranking/live/live-queries.mjs 'R&D' 'Q&A'",
+      "userImpact": "Acronyms with '&', money and possessive school names, which this sector types a lot, either flood the results with noise or find nothing.",
+      "proposedFix": "Give MiniSearch its own tokenize, for index and query. Drop possessive 's; join X&Y of up to 3 letters (R&D -> rd); split on \\s, \\p{P} and \\p{S} (so £5 -> 5); normalise with NFKD and strip \\p{Cf}. At index time, also index hyphen/slash compounds joined (multiyear, coinvest), thousands without commas (150000) and CamelCase parts (Ed, Tech). Match one-letter terms exactly unless the word is last. Measured: punctuation recall 71% -> 100%, precision 77% -> 96%; R&D 248 -> 2 results, Q&A 69 -> 10, '2m' 0 -> 50/50, 'St Marys' 0 -> 54/54, 'ed tech' 74/75; live R&D/Q&A -> 0 (correct, no such content). CamelCase splitting makes 'MathsPath' outrank the Maths page (#7 at 1000 docs) unless the exact-title tier below is added.",
+      "fixCost": "medium"
+    },
+    {
+      "title": "Ranking ignores word adjacency and exact titles (needed once plurals fold)",
+      "kind": "gap",
+      "severity": "low",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "Shipped, the top 8s hold 124 of the 137 possible exact-phrase docs (250 docs) and 125/137 (1000). 'early years': 1 of 8 though 34 docs have the phrase ('Early Words' org pages and '...three years of funding...' posts outrank); 'reading gap' 4/8 and 'multi-year funding' 4/8 at 1000. Exact titles: 'careers' puts the Careers page #3 behind the 'Careers Compass' portfolio org; 'edtech' puts the EdTech page #3 behind 'Lumen EdTech' (#8 at 1000, inflated by duplicate org pages in the synthetic corpus). Known-item pages #1: 30/31 (250), 20/22 (1000); navigation MRR 0.85 at 1000. With plural folding, 'family foundations' falls from 7 to 0 of 8 (posts titled 'Supporting families in ...' win). A x2 or x4 phrase boost was not enough (121 and 126/137 at 250; out/phrase-variants.txt).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/ranking/gaps.test.ts probes/ranking/phraseVariants.test.ts --testTimeout=600000 (out/gaps.txt, out/phrase-variants.txt)",
+      "userImpact": "A visitor who types a page's exact name, or a set phrase, can see an organisation or a passing mention above it.",
+      "proposedFix": "Within the exact-and-prefix tier, order results this way: first those whose title is the query (same processed words, key precomputed per record); then those whose text has the query's words adjacent and in order (precompute each record's processed word string at build; check includes(' ' + words.join(' '))); then the rest by score. Algolia ranks proximity above attribute for the same reason. Measured: phrase docs 137/137 at both sizes; known items 31/31 pages and 76/76 posts (250), 22/22 and 152/152 (1000); navigation MRR 0.94 at both sizes; top-8 precision 99-100%. Cost in the unoptimised probe at 1000 docs: build 202 -> 500 ms; dialog query median 0.99 -> 2.20 ms, p95 2.09 -> 4.56 ms (machine shared with other agents).",
+      "fixCost": "medium"
+    },
+    {
+      "title": "Ties are broken by the order Sanity returns documents; SEARCH_QUERY has no order()",
+      "kind": "robustness",
+      "severity": "low",
+      "file": "app/lib/sanity/queries.ts",
+      "evidenceType": "measured",
+      "evidence": "Measured in the probe: 11,314 adjacent equal scores across 136 queries at 1000 docs (inflated by the synthetic templates). Feeding the same records in another order changes the result order for 96/136 queries, and which docs are on /search page 1 (20 results) for 6/136 (out/ranking.txt). Within one index, paging is consistent. Production is reasoned, not run: it depends on whether Sanity's unspecified default order changes between the once-a-minute rebuilds. If it does, a visitor paging /search can see a result twice or miss one, and the dialog's top 8 can reshuffle between keystrokes.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/ranking/ranking.test.ts --testTimeout=600000 (section '# rebuild from the same records in another order')",
+      "userImpact": "Occasional duplicated or missing results across /search pages, and an order that changes for no visible reason.",
+      "proposedFix": "Add '| order(_id asc)' to SEARCH_QUERY, or sort found by score desc, then id, in searchIndex. Better for 1,000+ news posts: add the publish date to the record and break ties newest first.",
+      "fixCost": "small"
+    },
+    {
+      "title": "The shipped tests can't tell good matching from bad: none cover plurals, stop words, symbols or swapped letters",
+      "kind": "test-gap",
+      "severity": "low",
+      "file": "tests/searchIndex.test.ts",
+      "evidenceType": "measured",
+      "evidence": "All 11 expectations in tests/searchIndex.test.ts pass on both the shipped engine and the recommended one (out/gaps.txt, 'the shipped searchIndex.test.ts expectations'). Yet the hand-made table is 64/116 against 99/116, and real-content queries put the wanted page in the dialog's 8 for 6/19 against 19/19 (out/behaviour-recommended.txt, out/live-compare.txt).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/ranking/behaviourRecommended.test.ts probes/ranking/liveCompare.test.ts --testTimeout=600000",
+      "userImpact": "Fixing the findings above, or retuning later, has no safety net against regressions.",
+      "proposedFix": "Add regression cases: charity/charities and 'open days'; questions ('what is beacon'); R&D, Q&A, £5m, St Mary's; 'shcool'; 'form' must not find 'from'; 'trustees' must not return 'trusts' when trustees exist; typing 'families' letter by letter never loses results. Optionally keep the corpus harness (probes/ranking/corpus.ts, evaluate.ts) as a quality test with thresholds: recall >= 95%, dead ends <= 1, known-item #1 = 100%.",
+      "fixCost": "small"
+    }
+  ],
+  "checkedAndFine": [
+    "Re-ran the earlier run's five probes (baseline, behaviour, ranking, compare, snippetFuzzy): every output is byte-identical apart from timings; the two earlier failures were only vitest's 5 s default timeout.",
+    "Paging, type filter and totals within one index: for 8 queries at 1000 docs, pages of 20 join exactly to the full list, with no duplicates and a total that stays the same across pages; ?type=post/page totals and order equal filtering the full list.",
+    "The dialog and /search agree: both call searchService.search (api.search.tsx with limit 8, offset 0; search.tsx 20 a page).",
+    "Title beats body for the same word; typing a page's exact title ranks it #1 for 30/31 pages and 75/76 posts (250 docs).",
+    "Exact beats fuzzy in the dialog's 8: a typo-only result reached the top 8 in 2/54 and 3/54 one-word queries, all singular/plural twins (grants/grant, investments/investment, events/event), which is welcome.",
+    "Typo matches highlight the real word: result.terms are the matched index terms (0/41 'acelerate' results unhighlighted). The 58/2128 unhighlighted results are title- or summary-only matches, which show the summary by design.",
+    "Case, accents, curly and straight apostrophes: Cafe = Café, MATHS = maths; live \"school's story\" and \"school’s story\" give the same 7 results.",
+    "Numbers: '2027' matches exactly; '1729' doesn't match '11729'; '50%' finds 50.",
+    "As you type, shipped: typing 18 common words letter by letter never shows 'No results' for a prefix of a word that has results (0/137 keystrokes).",
+    "params.ts: whitespace collapsed, a 100-character cap, under 2 characters returns nothing, punctuation- or emoji-only queries return nothing.",
+    "Shipped query speed: dialog search about 1 ms median and 2 ms p95 at 1000 docs; index build about 0.2 s.",
+    "The recommended engine (probes/ranking/fixedIndex.ts with recommended.ts) keeps all 11 shipped test expectations, loses no keystroke results against shipped, and on real content puts the target first for 19/19 queries. Overall at 250 and 1000 docs: recall 82% -> 99%, precision 93-94% -> 96%, top-8 precision 97% -> 99-100%, dead ends 13 -> 1.",
+    "Records rebuilt from the dev server's rendered pages reproduce the live API's rank for the wanted document on all 19 targeted queries (totals match for 16/21), so the real-content comparisons are sound."
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "findings": [
+    {
+      "title": "A one-letter or common word in the query takes the passage and lights up unrelated words",
+      "kind": "bug",
+      "severity": "high",
+      "file": "app/lib/search/snippet.ts",
+      "evidenceType": "measured",
+      "evidence": "snippet() opens at the first word matching ANY term (snippet.ts:26), and every query term is prefix-matched (index.server.ts:32), so result.terms holds every word starting with 'a', 's', 't' or 'we', and all of them are highlighted. Synthetic (compare.test.ts, edges.test.ts): body 'The trust runs <lorem x8> an acceleration programme for maths teachers in the north.', q='the acceleration programme' -> '[The] trust runs Lorem ipsum dolor sit amet ... sed do…' (neither distinctive word is shown). Body 'Alongside all our activities, <lorem> we run A level maths classes.', q='a level maths' -> '[Alongside] [all] our [activities], Lorem ipsum dolor sit [amet] consectetur [adipiscing] elit sed do eiusmod tempor. Lorem ipsum dolor sit [amet] consectetur [adipiscing]…' (the sentence with 'A level maths' is missing). q=\"children's centre\" -> '[Supporting] [schools] and [students]: our [centre] helps teachers. [Some] [sessions] [start] [soon]. The [children]’[s] [centre] opens on [Saturday].' (the possessive becomes the term 's'). q=\"don't miss\" -> '[Take] [the] [train] [to] [the] [town]. [Don]’[t] [miss] [the] [talk] on [Tuesday].' Live, http://localhost:5177/api/search: q=\"it's\" gives 11 results; Lantern: 'The tech Lantern How [it] [scores] A placeholder product page. Imagine a rating that [scores] how clearly a [school] tells [its] [story]. Read. We review your [site],…'; Beacon: '…turns a [school]’[s] best moments into a [story]…'. q='what we do' gives 'Why your school website…' with '…For many families the [website] is the first visit…' (only a prefix expansion of 'we' is shown). More live queries (node live.mjs): q='a case study' -> Home: 'Creative [agency] for schools We make schools impossible to ignore … Example [Agency] is [a] made-up…' (the page's 'read a case study' is not shown). q='how to tell a story' -> The Tech: 'The tech The tech Three [tools] [A] placeholder section page. Its three products [are] nested underneath it [as] child pages: Beacon, Compass [and] Lantern.' (neither 'tell' nor 'story' is shown). q='the open day' -> Compass: '[The] tech Compass What it shows…'. q=\"telling a school's story\" -> the post: '…from [a] fictional [studio]. The best [school] films rarely feel like [adverts]. [A] lesson in full flow, [a] corridor [at] break time, [a]…'.",
+      "repro": "cd rv && npx vitest run probes/snippets/compare.test.ts probes/snippets/edges.test.ts --silent=false ; node probes/snippets/live.mjs \"it's\" \"what we do\" \"a case study\" \"how to tell a story\"",
+      "userImpact": "Natural queries that contain a stop word, a possessive or a contraction show the opening of the page with a scatter of unrelated highlighted words, instead of the place where the distinctive words are. The reader can't see why the result matched.",
+      "proposedFix": "(1) In snippet(), open the passage at the window that holds the most distinct query terms, each weighted by its length, so 'the' can't outweigh 'acceleration'. This is a sliding window over the matches: bestOpening in probes/snippets/fixed/snippet.ts, lines 109-144. It maps each matched word back to the word typed through result.queryTerms (termSources, lines 146-159). (2) In searchOptions, drop one-letter query terms with processTerm: t => (t.length > 1 || /\\p{N}/u.test(t) ? t : null), and prefix-match only the last term or terms of 3+ letters: prefix: (term, i, terms) => i === terms.length - 1 || term.length >= 3. Measured with both (probes/snippets/fixed/index.server.ts): '…an [acceleration] [programme] for maths teachers in [the] north.'; '…we run A [level] [maths] classes.'; 'Supporting schools and students: our [centre] helps teachers. … The [children]’s [centre] opens on Saturday.'; 'Take the train to the town. [Don]’t [miss] the talk on Tuesday.' Change (2) also stops a query like 'a b' from matching every document, which is the known cost of one-letter terms.",
+      "fixCost": "medium"
+    },
+    {
+      "title": "Highlights don't follow what the index matched: words glued to a symbol or emoji are missed, and fuzzy matches light up other words",
+      "kind": "bug",
+      "severity": "medium",
+      "file": "app/lib/search/snippet.ts",
+      "evidenceType": "measured",
+      "evidence": "MiniSearch 7.2.0 splits text on /[\\n\\r\\p{Z}\\p{P}]+/u (dist/es/index.js:2002), so 'Ventures®', '£2m', '11+' and 'launch🚀' are single index terms ('ventures®', and so on). snippet() splits words with /[\\p{L}\\p{N}]+/gu and tests startsWith (snippet.ts:6, 16-19), and 'ventures'.startsWith('ventures®') is false. Results from probes/snippets/gaps.test.ts, each with the summary 'News from the trust.': q='ventures' on 'Purposeful Ventures® backs founders in education.' -> 'News from the trust.' (the summary fallback, nothing highlighted). q='launch' on 'We are ready to launch🚀 next week…' -> 'News from the trust.' q='£2m', q='congratulations' (on 'Congratulations🎉 to…') and q='11+' all give the same. In the other direction, startsWith highlights words the index never matched (edges2.test.ts): q='events' (terms ['event'], a fuzzy match) -> 'The [event] was a success. [Eventually] everyone went home, [eventful] as it was.' q='states' (terms ['state','stated']) -> 'Each [state] publishes a [statement]. …' q='markets' -> 'A [market] for ideas: our [marketing] team explains.'",
+      "repro": "cd rv && npx vitest run probes/snippets/gaps.test.ts probes/snippets/edges2.test.ts --silent=false",
+      "userImpact": "A result found by a ® or ™ brand name, a £ amount, '11+', or a word with an emoji attached shows a passage without that word, often just the summary. Meanwhile 'events' highlights 'Eventually'.",
+      "proposedFix": "Split the passage into words exactly as the index does, and highlight a word only when its processed form is one of result.terms. Export one tokenizer regex from index.server.ts and pass it to MiniSearch's tokenize option: split on /[\\n\\r\\p{Z}\\p{P}]+/u, and match words in the snippet with /[^\\n\\r\\p{Z}\\p{P}]+/gu. Then build const matched = new Set(result.terms) and test matched.has(normalizeTerm(word)) (probes/snippets/fixed/snippet.ts, TOKEN at line 16 and the lookups at lines 51 and 94). Measured: 'Purposeful [Ventures®] backs founders in education.'; 'We are ready to [launch🚀] next week…'; 'Preparing pupils for the [11+] exam takes time.'; 'The [event] was a success. Eventually everyone went home, eventful as it was.' One existing test needs updating: tests/searchIndex.test.ts:116 checks the prefix behaviour on snippet() directly (snippet('All about maths', ['math'])). It should pass ['maths'], the term the index reports.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Passages put every heading before the body (and global blocks last), so most read as a list of headings",
+      "kind": "bug",
+      "severity": "medium",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "resultSnippet() scans `${record.headings}\\n${record.body}` (index.server.ts:47). Records keep all headings in one field and all body text in another. SEARCH_QUERY's \"blocks\": pageBuilder[_type != \"reference\"] and \"globalBlocks\": pageBuilder[_type == \"reference\"]->block[0] also move global blocks after the page's own blocks. Synthetic (edges.test.ts): headings 'Our story/Who we are/Why maths matters/Our partners/Get in touch', body 'We back founders. Every child deserves great maths teaching…', q='maths' -> 'Our story Who we are Why [maths] matters Our partners Get in touch We back founders. Every child deserves great [maths] teaching, and we fund the people who provide…'. order.test.ts: a page of [text block, global CTA, text block] gives the body 'We started in 2019.\\nEvery child deserves great maths teaching.\\nWork with us\\nGet in touch about maths funding.', with the CTA moved to the end. Live, :5177: q='style' -> '[Style] guide Everything the text can do Headings and paragraphs A third-level heading A label heading Colour on a dark section Info Colour on a light section Tip…'; q='podcast' -> '[Podcast] The [podcast] Latest episodes Conversations with school leaders…'. In the dialog for q='the', all 8 passages open on a run of headings (cdp-snippets.log). A title-only match with no summary also shows the headings, not 'the opening of the body' that resultSnippet's comment promises: gaps.test.ts q='excellence' -> 'Who we are What we fund How to apply We back founders who want to improve outcomes…'.",
+      "repro": "cd rv && npx vitest run probes/snippets/order.test.ts probes/snippets/gaps.test.ts --silent=false ; node probes/snippets/live.mjs style podcast",
+      "userImpact": "For most broad queries the passage is a string of headings, not the sentence where the word appears.",
+      "proposedFix": "Add a passage string to SearchRecord, built in document order in toSearchRecords: each block's headings and paragraphs as they come, and global blocks where they are placed. Keep headings and body for ranking, and build snippets from passage. GROQ that keeps the order (checked with groq-js in order.test.ts): \"blocks\": pageBuilder[]{_type == \"reference\" => @->block[0]{..., \"fromGlobalBlock\": true}, _type != \"reference\" => @}. Then route fromGlobalBlock blocks to body when ranking, as now. In the fallback for a title-only match with no summary, use snippet(record.body, []). Measured with a passage field (compare.test.ts): 'Our story We back founders. Why [maths] matters Every child deserves great [maths] teaching, and we fund the people who provide it. Our partners Get in touch'. A title-only match with no summary then gives 'We back founders across the north of England.'",
+      "fixCost": "medium"
+    },
+    {
+      "title": "A match more than 40 characters into a URL or other unbroken run is cut out of its own passage",
+      "kind": "bug",
+      "severity": "medium",
+      "file": "app/lib/search/snippet.ts",
+      "evidenceType": "measured",
+      "evidence": "start = match - 40, then `flat.indexOf(' ', start) + 1` (snippet.ts:33) moves start to the first space after that point. When those 40 characters hold no space, that space comes after the match. The loop then skips the match (word.start < start), and end can land before start. Results from edges3.test.ts and compare.test.ts, with the body 'We publish an annual review … more ground. The full report is at https://www.example.org/reports/2026/annual-review-of-post-16-maths-provision-in-england-final.pdf After that, the review looks at …' and q='provision': with no summary -> '…After that, the review looks at teacher recruitment, at retention in the first five…' (no match in it); with the summary 'Our annual review, 2026.' -> that summary, with nothing highlighted. A 330-character hyphenated run ('segment-segment-…-maths-tail-tail-…') makes the whole passage '……'. Text without spaces, such as CJK, does the same ('cjk then english' -> '…After that, the review looks at…').",
+      "repro": "cd rv && npx vitest run probes/snippets/edges3.test.ts probes/snippets/compare.test.ts --silent=false",
+      "userImpact": "A result found by a word in a pasted link, which is common in news posts, shows a passage that doesn't contain the word, or an empty '……'.",
+      "proposedFix": "Never move start past the match: look for a space only between start and the match. const space = flat.slice(start, first.start).search(/\\s/); start = space === -1 ? first.start : start + space + 1. Also keep end at or after the match's end (probes/snippets/fixed/snippet.ts, lines 61-77). Measured: '…[provision]-in-england-final.pdf After that, the review looks at teacher recruitment, …' and '…[maths]-tail-tail-tail-…'.",
+      "fixCost": "small"
+    },
+    {
+      "title": "The dialog's 2-line clamp never applies; with it working, 1 result in 10 would hide its only highlight",
+      "kind": "bug",
+      "severity": "low",
+      "file": "app/components/SearchDialog.tsx",
+      "evidenceType": "measured",
+      "evidence": "Measured in headless Chrome 157 at 375x812 against :5177 (cdp-clamp.mjs, cdp-clamp2.mjs -> cdp-clamp2.log). The passage span has the classes 'line-clamp-2 block' (SearchDialog.tsx:153). The stylesheet emits .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } and then .block { display: block; }. So the computed display is 'block' and nothing is clamped. Across 69 results for 18 one-word queries, passages ran to 2 lines x4, 3 lines x20 and 4 lines x45 (see dialog-mobile-film-AS-SHIPPED.png). With 'block' removed, every passage is 2 lines, and 7 of the 69 show no highlighted word, because their first match sits 109-148 characters in. Examples: Podcast for q=film, at 113 ('…episodes below. Episode 03: Why open days matter more than prospectuses Episode 02: Telling a school’s story on [film] Episode 01: What families really ask'); Beacon for q=website, at 131; Home for q=case, at 148; Case Studies for q=team, at 123. All 7 are matches near the end of the text, where snippet.ts:31 (if (end === flat.length) start = Math.max(0, end - maxLength)) shifts the window back to fill 160 characters. On desktop (1280 px) every passage fits in 2 lines either way.",
+      "repro": "cd rv/probes/snippets && node cdp-clamp2.mjs (Chrome on port 9403, against :5177)",
+      "userImpact": "On phones, each result's passage takes 3-4 lines, so fewer results fit on screen than the markup intends. If the clamp is fixed as written, about 10% of results lose their highlight.",
+      "proposedFix": "Decide what is intended. For 2 lines, drop 'block' (line-clamp-2 sets display itself), and also stop shifting the window back at the end of the text, so the match stays about 40 characters in: delete snippet.ts:31 and accept a shorter passage. With that change (probes/snippets/fixed/snippet.ts), the Podcast passage becomes '…Episode 02: Telling a school’s story on [film] Episode 01: What families really ask'. If 3-4 lines are what the owner wants, delete line-clamp-2 so the markup says what it does.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Headings, list items and paragraphs run together with no break",
+      "kind": "bug",
+      "severity": "low",
+      "file": "app/lib/search/snippet.ts",
+      "evidenceType": "measured",
+      "evidence": "Records join parts with '\\n', and snippet() turns all whitespace into one space (snippet.ts:14). gaps.test.ts: heading 'What you get', body 'Every founder gets\\nA mentor\\nA grant of up to £50k\\nA place in the cohort\\nWe meet monthly', q='mentor' -> 'What you get Every founder gets A [mentor] A grant of up to £50k A place in the cohort We meet monthly'. Live, Beacon for q=film: '…Collects stories, photos and [film] from across the school Shapes them into a consistent, on-brand narrative Publishes them to your website…'. Live, the post for q=film: '[Film] the ordinary This is placeholder content…'. The run-on remains after the document-order fix (compare.test.ts: '…Why [maths] matters Every child deserves…').",
+      "repro": "cd rv && npx vitest run probes/snippets/gaps.test.ts --silent=false",
+      "userImpact": "Passages read as nonsense sentences wherever a heading or list item meets the next line.",
+      "proposedFix": "When flattening, end a line that has no closing punctuation with a full stop: text.replace(/([\\p{L}\\p{N}])[^\\S\\n]*\\n\\s*/gu, '$1. ').replace(/\\s+/g, ' ').trim(). Checked with node: 'What you get. Every founder gets. A mentor. A grant of up to £50k. …' and 'Film the ordinary. This is placeholder content…'. Lines that already end in '?' or '.' are left alone.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Words of 8+ letters allow 2 typos, so a different word is highlighted as the match (learning -> meaning, warning, clearing)",
+      "kind": "bug",
+      "severity": "low",
+      "file": "app/lib/search/index.server.ts",
+      "evidenceType": "measured",
+      "evidence": "MiniSearch allows min(maxFuzzy = 6, round(length x 0.2)) edits (dist/es/index.js:1591), which is 2 for a word of 8 letters. fuzzy.test.ts, on bodies without the word 'learning': q='learning' -> 3 results: '[Clearing] places at university.', 'The [meaning] of the work.', 'A [warning] about funding cuts.' q='teaching' -> '[teaching]', 'We are [reaching]…', 'A [touching] story…'. fuzzy1.test.ts, with maxFuzzy: 1: 'acelerate', 'incubaton', 'partnershp', 'accelleration' and 'acceleraton' still match; 'learning' matches nothing; 'teaching' still matches 'reaching'.",
+      "repro": "cd rv && npx vitest run probes/snippets/fuzzy.test.ts probes/snippets/fuzzy1.test.ts --silent=false",
+      "userImpact": "A search for 'learning' shows results with 'meaning' highlighted as if it were the same word.",
+      "proposedFix": "Set searchOptions.maxFuzzy: 1 in createSearchIndex. The spec's typo examples keep working.",
+      "fixCost": "small"
+    },
+    {
+      "title": "The summary passage shows the same sentence twice when the SEO description repeats the excerpt",
+      "kind": "bug",
+      "severity": "low",
+      "file": "app/lib/search/records.ts",
+      "evidenceType": "measured",
+      "evidence": "summary is join([seoDescription, excerpt]) (records.ts:103). With both set to the same text, a title-only match (gaps.test.ts, q='excellence') -> 'A fund for great maths teaching. A fund for great maths teaching.' A summary match (edges.test.ts, q='help') -> 'How we [help] schools tell their story. How we [help] schools tell their story.' I didn't see this in the live dataset, where each post's summary shows once.",
+      "repro": "cd rv && npx vitest run probes/snippets/gaps.test.ts --silent=false",
+      "userImpact": "When an editor copies the excerpt into the SEO description, which is common, the result shows a duplicated sentence.",
+      "proposedFix": "Remove the duplicate before joining: summary: join([...new Set([asString(document.seoDescription).trim(), asString(document.excerpt).trim()])]).",
+      "fixCost": "small"
+    },
+    {
+      "title": "On long documents, snippets are almost all of a search's time (they scan every word of every result, against every term)",
+      "kind": "performance",
+      "severity": "low",
+      "file": "app/lib/search/snippet.ts",
+      "evidenceType": "measured",
+      "evidence": "perf.test.ts on Node 24. One 10,000-word body (59,574 characters): snippet() takes 2.3 ms with 1 term, 4.9 ms with the 165 terms that 'a b' expands to, and 20.4 ms with 1,190 terms ('a b c d e f g h i j'). 60 docs x 10k words: for q='maths', MiniSearch takes 0.06 ms but searchIndex takes 39 ms for a page of 20 (15 ms for the dialog's 8). For q='a b' it is 4.5 ms against 183 ms. At the expected scale (1,000 docs x 300 words) the cost is small: q='maths' 0.16 -> 1.3 ms, q='a b' 6.4 -> 7.7 ms. The cause: snippet() normalizes every word of headings plus body (NFD and a regex per word), builds an object per word, and tests each word against every term with startsWith (O(words x terms)). Title-only results also scan the body before the summary.",
+      "repro": "cd rv && npx vitest run probes/snippets/perf.test.ts --silent=false --testTimeout=60000",
+      "userImpact": "Not noticeable at launch. One long page (a report or policy) in the results adds about 2 ms per result on every keystroke in the dialog.",
+      "proposedFix": "This comes with the tokenizer fix in finding 2: look words up in a Set (O(1) per word), use toLowerCase for ASCII words and NFD only for the rest, stop scanning once the window is settled, and use result.match to skip fields where no term matched. Measured with probes/snippets/fixed: 60 x 10k words, q='maths', page of 20 takes 1.1 ms instead of 42 ms.",
+      "fixCost": "small"
+    }
+  ],
+  "checkedAndFine": [
+    "Normal prose: the passage is at most 160 characters (156 measured), cut at spaces, with '…' only where it was cut and no space before a trailing '…' (edges.test.ts 'middle').",
+    "A match at the very start gets no leading '…', and one at the very end gets no trailing '…'. A text under 160 characters comes back whole ('Just [maths].').",
+    "A long run after the match, with no space near the start, keeps the match: '…https://docs.google.com/document/d/[provision]-1aB2c…'. The `> start` guard on the end cut works (gaps.test.ts).",
+    "Accents (NFC 'Café' found by cafe), ß ('Hauptstraße' found by hauptstrasse, through fuzzy), emoji separated by spaces ('🎉 [Maths] week starts 🚀 [today]') and newlines collapsed to spaces all work.",
+    "NFD text: the mark stops before the combining accent ({text:'Cafe',match:true} then '́ on Tuesday'), but Chrome draws it the same as NFC (probes/snippets/nfd.png). The difference is only in the parts.",
+    "Prefix and typo highlights that the index really matched are right: q='math' -> 'All about [maths] and [mathematics].', and q='acelerate' -> 'We [accelerate] learning. [Accelerated] programmes…'.",
+    "Field choice: a title-only match with a summary shows the summary, unhighlighted ('A fund we run.'). A summary-only match shows the summary, highlighted ('Not an online [brochure].'). An empty record gives [], which renders nothing.",
+    "Snippets are computed only for the returned page: 20 snippet() calls for a page of 20 out of 500 matches, and 8 for the dialog. A title-only result makes 2 calls (slice.test.ts).",
+    "SearchSnippet renders text nodes and <mark> through React, with no dangerouslySetInnerHTML, so passage text can't inject markup.",
+    "/search shows the whole passage, with no clamp. On desktop, dialog passages fit in 2 lines.",
+    "CJK: a clause without spaces is one index term, highlighted whole when it starts with the query ('…[数学教育是我们关注的重点之一]'). A word inside a clause isn't found, which is an indexing limit, and the site is in English.",
+    "No stega: 53 live results over 10 queries had no zero-width characters (U+200B-200F, U+2060-2064, U+FEFF) in their titles or passages."
+  ]
+}

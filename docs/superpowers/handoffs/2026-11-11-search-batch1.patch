@@ -1,0 +1,686 @@
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/app/lib/sanity/queries.ts b/app/lib/sanity/queries.ts
+--- a/app/lib/sanity/queries.ts	2026-11-10 17:34:35
++++ b/app/lib/sanity/queries.ts	2026-11-11 08:17:41
+@@ -103,10 +103,32 @@
+ `)
+ 
+ /**
+- * Everything site search can find: every published page and post, with its text as stored. Blocks come back
+- * raw, and global blocks resolved to the block they hold; app/lib/search/records.ts turns them into plain
+- * text. Search leaves out anything filtered here: proposal landing pages go here when they exist.
++ * Rich text as search reads it: each item's type, and only its fields that hold visible text. Alt text is left out:
++ * visitors don't see it. app/lib/search/records.ts turns these into plain text, and a type check there fails when
++ * a rich text object is added without saying what its text is.
+  */
++const searchRichTextFragment = /* groq */ `{
++  _type,
++  _type == "block" => { style, "children": children[]{ text } },
++  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },
++  _type == "pullQuote" => { quote, attribution, role },
++  _type == "video" => { title, caption },
++  _type == "imageWithAlt" => { caption },
++  _type == "buttonGroup" => { "buttons": buttons[]{ label } }
++}`
++
++/** A page builder block as search reads it (see `BLOCK_TEXT` in app/lib/search/records.ts). */
++const searchBlockFragment = /* groq */ `{
++  _type,
++  _type == "textBlock" => { "content": content[] ${searchRichTextFragment} }
++}`
++
++/**
++ * Everything site search can find: every published page and post, as text only (about half the bytes of the
++ * raw content). A page's blocks come in page order, with each global block resolved where it is placed and
++ * marked `global`. app/lib/search/records.ts turns them into plain text. Search leaves out anything filtered
++ * here: proposal landing pages go here when they exist.
++ */
+ export const SEARCH_QUERY = defineQuery(/* groq */ `
+   *[_type in ["page", "post"] && defined(slug.current)]{
+     _id,
+@@ -115,8 +137,11 @@
+     "href": ${DOCUMENT_HREF_GROQ},
+     excerpt,
+     "seoDescription": seo.description,
+-    body,
+-    "blocks": pageBuilder[_type != "reference"],
+-    "globalBlocks": pageBuilder[_type == "reference"]->block[0]
++    "mainImageCaption": mainImage.caption,
++    "body": body[] ${searchRichTextFragment},
++    "blocks": pageBuilder[]{
++      _type == "reference" => { "global": true, ...@->block[0] ${searchBlockFragment} },
++      _type != "reference" => ${searchBlockFragment}
++    }
+   }
+ `)
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/app/lib/search/records.ts b/app/lib/search/records.ts
+--- a/app/lib/search/records.ts	2026-11-10 17:34:35
++++ b/app/lib/search/records.ts	2026-11-11 08:18:05
+@@ -1,108 +1,160 @@
+-import type {SEARCH_QUERY_RESULT} from '../../../sanity.types'
++import type {PageBuilder, RichText, SEARCH_QUERY_RESULT} from '../../../sanity.types'
+ import {isSearchType, type SearchRecord} from './types'
+ 
+ /**
+  * Turns what SEARCH_QUERY returns into search records: every page and post as plain text. All the digging
+  * through page builders happens here, once per index build, never on a search.
++ *
++ * Content Lake doesn't enforce the schema (scripts, imports and migrations write to it too), so nothing here
++ * trusts a field's shape: a field of the wrong kind reads as empty, and a document that still can't be read
++ * is left out, and logged, rather than taking search down for everyone.
+  */
+ 
+-type Document = SEARCH_QUERY_RESULT[number]
+-type PageBlock = NonNullable<Extract<Document, {_type: 'page'}>['blocks']>[number]
++type Item = {[field: string]: unknown}
+ 
+-/** Text found in some content, split by how much a match in it counts. */
++const isItem = (value: unknown): value is Item => typeof value === 'object' && value !== null && !Array.isArray(value)
++const asString = (value: unknown) => (typeof value === 'string' ? value : '')
++const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
++
++/**
++ * Text found in some content: split by how much a match in it counts (headings rank above body text), and
++ * in reading order (`lines`), for the passage a result shows.
++ */
+ interface Text {
+   headings: string[]
+   body: string[]
++  lines: string[]
+ }
+ 
+-const HEADING_STYLES = new Set(['h1', 'h2', 'h3', 'h4'])
++const emptyText = (): Text => ({headings: [], body: [], lines: []})
+ 
+-type Item = {_type?: string; [field: string]: unknown}
++function add(text: Text, value: unknown, as: 'headings' | 'body') {
++  const line = asString(value).replace(/\s+/g, ' ').trim()
++  if (!line) return
++  text[as].push(line)
++  text.lines.push(line)
++}
+ 
+-const asString = (value: unknown) => (typeof value === 'string' ? value : '')
++const HEADING_STYLES = new Set(['h1', 'h2', 'h3', 'h4'])
+ 
+ /** A Portable Text block's words: its spans, joined. */
+ const spanText = (block: Item) =>
+-  (Array.isArray(block.children) ? (block.children as Item[]) : []).map((child) => asString(child.text)).join('')
++  asArray(block.children)
++    .map((child) => (isItem(child) ? asString(child.text) : ''))
++    .join('')
+ 
+ /**
+- * Rich text as plain text: headings apart from everything else, so a match in a heading ranks higher. Text
+- * in callouts, pull quotes and video captions counts too (`pt::text()` would drop it). Images, buttons and
+- * dividers add nothing.
++ * The visible text of each rich text item, by type. Every type in the schema needs an entry (TypeScript says
++ * so when one is added), so a new rich text object can't quietly ship unsearchable. Alt text isn't visible,
++ * so it isn't searched.
+  */
+-export function richTextToText(value: unknown[] | null | undefined): Text {
+-  const text: Text = {headings: [], body: []}
+-  for (const item of (value ?? []) as Item[]) {
+-    switch (item?._type) {
+-      case 'block':
+-        ;(HEADING_STYLES.has(asString(item.style)) ? text.headings : text.body).push(spanText(item))
+-        break
+-      case 'callout': {
+-        text.headings.push(asString(item.title))
+-        const inner = richTextToText(item.body as unknown[])
+-        text.headings.push(...inner.headings)
+-        text.body.push(...inner.body)
+-        break
+-      }
+-      case 'pullQuote':
+-        text.body.push(asString(item.quote), asString(item.attribution), asString(item.role))
+-        break
+-      case 'video':
+-        text.body.push(asString(item.title), asString(item.caption))
+-        break
+-    }
++const RICH_TEXT_TEXT = {
++  block: (item, text) => add(text, spanText(item), HEADING_STYLES.has(asString(item.style)) ? 'headings' : 'body'),
++  callout: (item, text) => {
++    add(text, item.title, 'headings')
++    addRichText(text, item.body)
++  },
++  pullQuote: (item, text) => {
++    add(text, item.quote, 'body')
++    add(text, item.attribution, 'body')
++    add(text, item.role, 'body')
++  },
++  video: (item, text) => {
++    add(text, item.title, 'body')
++    add(text, item.caption, 'body')
++  },
++  imageWithAlt: (item, text) => add(text, item.caption, 'body'),
++  buttonGroup: (item, text) => {
++    for (const button of asArray(item.buttons)) if (isItem(button)) add(text, button.label, 'body')
++  },
++  divider: () => {},
++} satisfies Record<RichText[number]['_type'], (item: Item, text: Text) => void>
++
++function addRichText(text: Text, value: unknown) {
++  for (const item of asArray(value)) {
++    if (!isItem(item)) continue
++    const toText = RICH_TEXT_TEXT[asString(item._type) as keyof typeof RICH_TEXT_TEXT] as
++      ((item: Item, text: Text) => void) | undefined
++    toText?.(item, text)
+   }
++}
++
++/** Rich text as plain text, headings apart from the body, and in reading order. */
++export function richTextToText(value: unknown): Text {
++  const text = emptyText()
++  addRichText(text, value)
+   return text
+ }
+ 
+ /**
+- * Each page builder block's text, by block type. A new block type needs an entry here (a test checks every
+- * block has one), or its words can't be searched.
++ * Each page builder block's text, by block type. A new block type needs an entry here (TypeScript says so, and
++ * a test checks every block has one), or its words can't be searched.
+  */
+-export const BLOCK_TEXT: {[Type in PageBlock['_type']]: (block: Extract<PageBlock, {_type: Type}>) => Text} = {
++export const BLOCK_TEXT = {
+   textBlock: (block) => richTextToText(block.content),
+-}
++} satisfies Record<Exclude<PageBuilder[number]['_type'], 'reference'>, (block: Item) => Text>
+ 
+-function blockText(block: PageBlock | null | undefined): Text {
+-  const toText = block ? (BLOCK_TEXT[block._type] as ((block: PageBlock) => Text) | undefined) : undefined
+-  return toText && block ? toText(block) : {headings: [], body: []}
++function blockText(block: Item): Text | undefined {
++  const toText = BLOCK_TEXT[asString(block._type) as keyof typeof BLOCK_TEXT] as ((block: Item) => Text) | undefined
++  return toText?.(block)
+ }
+ 
+-/** Parts of a field, cleaned up and joined into one string. */
+-const join = (parts: string[]) =>
+-  parts
+-    .map((part) => part.trim())
+-    .filter(Boolean)
+-    .join('\n')
++/**
++ * Lines as one passage: each ended as a sentence, so a heading, a list item or a caption doesn't run into the
++ * next line ("Our model. We incubate…", not "Our model We incubate…").
++ */
++const toPassage = (lines: string[]) =>
++  lines.map((line) => (/[.!?…:;]["'”’)\]]*$/u.test(line) ? line : `${line}.`)).join(' ')
+ 
+-export function toSearchRecords(documents: SEARCH_QUERY_RESULT): SearchRecord[] {
+-  return documents.flatMap((document): SearchRecord[] => {
+-    if (!document.href || !isSearchType(document._type)) return []
++function toRecord(document: Item): SearchRecord | undefined {
++  const id = asString(document._id)
++  const type = document._type
++  const href = asString(document.href)
++  if (!id || !href || !isSearchType(type)) return undefined
+ 
+-    const parts: Text[] =
+-      document._type === 'page'
+-        ? [
+-            ...(document.blocks ?? []).map(blockText),
+-            // Global blocks count as body text, headings included: one placed on most pages would otherwise
+-            // push every one of them up for its words.
+-            ...(document.globalBlocks ?? []).map(blockText).map(({headings, body}) => ({
+-              headings: [],
+-              body: [...headings, ...body],
+-            })),
+-          ]
+-        : [richTextToText(document.body)]
++  const parts: Text[] = []
++  if (type === 'page') {
++    for (const block of asArray(document.blocks)) {
++      if (!isItem(block)) continue
++      const text = blockText(block)
++      if (!text) continue
++      // A global block counts as body text, headings included: one placed on most pages would otherwise push
++      // every one of them up for its words. It stays where it is placed in the passage.
++      parts.push(
++        block.global === true ? {headings: [], body: [...text.headings, ...text.body], lines: text.lines} : text,
++      )
++    }
++  } else {
++    // A post opens with its main image, whose caption shows under it.
++    const caption = emptyText()
++    add(caption, document.mainImageCaption, 'body')
++    parts.push(caption, richTextToText(document.body))
++  }
+ 
+-    return [
+-      {
+-        id: document._id,
+-        type: document._type,
+-        title: document.title?.trim() || 'Untitled',
+-        href: document.href,
+-        headings: join(parts.flatMap((part) => part.headings)),
+-        // Both: the excerpt is shown on the site, and the SEO description in search engines' results.
+-        summary: join([asString(document.seoDescription), asString(document.excerpt)]),
+-        body: join(parts.flatMap((part) => part.body)),
+-      },
+-    ]
++  const all = (field: keyof Text) => parts.flatMap((part) => part[field])
++  // The excerpt is shown on the site and the SEO description in search engines' results. Often they're the same.
++  const summary = [...new Set([asString(document.seoDescription).trim(), asString(document.excerpt).trim()])]
++  return {
++    id,
++    type,
++    title: asString(document.title).trim() || 'Untitled',
++    href,
++    headings: all('headings').join('\n'),
++    summary: summary.filter(Boolean).join('\n'),
++    body: all('body').join('\n'),
++    passage: toPassage(all('lines')),
++  }
++}
++
++export function toSearchRecords(documents: SEARCH_QUERY_RESULT): SearchRecord[] {
++  return asArray(documents).flatMap((document): SearchRecord[] => {
++    if (!isItem(document)) return []
++    try {
++      const record = toRecord(document)
++      return record ? [record] : []
++    } catch (error) {
++      console.error(`Search: left out ${asString(document._id) || 'a document'}, which couldn't be read`, error)
++      return []
++    }
+   })
+ }
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/app/lib/search/types.ts b/app/lib/search/types.ts
+--- a/app/lib/search/types.ts	2026-11-10 17:34:35
++++ b/app/lib/search/types.ts	2026-11-11 08:17:41
+@@ -16,7 +16,8 @@
+ 
+ /**
+  * One document as search sees it: plain text, in the fields ranking weighs differently (title, then
+- * headings, then summary, then body). Parts of a field are joined with new lines.
++ * headings, then summary, then body; parts of a field are joined with new lines), and as one passage in
++ * reading order for showing where the words were found.
+  */
+ export interface SearchRecord {
+   id: string
+@@ -26,6 +27,8 @@
+   headings: string
+   summary: string
+   body: string
++  /** All its text in reading order, lines ended as sentences: what a result's passage is cut from. */
++  passage: string
+ }
+ 
+ /** A run of a result's passage of text: `match` runs are the words searched for, highlighted. */
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/sanity.types.ts b/sanity.types.ts
+--- a/sanity.types.ts	2026-11-10 17:34:46
++++ b/sanity.types.ts	2026-11-11 08:17:50
+@@ -1186,7 +1186,7 @@
+ 
+ // Source: app/lib/sanity/queries.ts
+ // Variable: SEARCH_QUERY
+-// Query: *[_type in ["page", "post"] && defined(slug.current)]{    _id,    _type,    title,    "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),    excerpt,    "seoDescription": seo.description,    body,    "blocks": pageBuilder[_type != "reference"],    "globalBlocks": pageBuilder[_type == "reference"]->block[0]  }
++// Query: *[_type in ["page", "post"] && defined(slug.current)]{    _id,    _type,    title,    "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),    excerpt,    "seoDescription": seo.description,    "mainImageCaption": mainImage.caption,    "body": body[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },  _type == "pullQuote" => { quote, attribution, role },  _type == "video" => { title, caption },  _type == "imageWithAlt" => { caption },  _type == "buttonGroup" => { "buttons": buttons[]{ label } }},    "blocks": pageBuilder[]{      _type == "reference" => { "global": true, ...@->block[0] {  _type,  _type == "textBlock" => { "content": content[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },  _type == "pullQuote" => { quote, attribution, role },  _type == "video" => { title, caption },  _type == "imageWithAlt" => { caption },  _type == "buttonGroup" => { "buttons": buttons[]{ label } }} }} },      _type != "reference" => {  _type,  _type == "textBlock" => { "content": content[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },  _type == "pullQuote" => { quote, attribution, role },  _type == "video" => { title, caption },  _type == "imageWithAlt" => { caption },  _type == "buttonGroup" => { "buttons": buttons[]{ label } }} }}    }  }
+ export type SEARCH_QUERY_RESULT = Array<
+   | {
+       _id: string
+@@ -1195,18 +1195,108 @@
+       href: string | '/'
+       excerpt: null
+       seoDescription: string | null
++      mainImageCaption: null
+       body: null
+       blocks: Array<
+-        {
+-          _key: string
+-        } & TextBlock
++        | {
++            global: true
++            _type: 'textBlock'
++            content: Array<
++              | {
++                  _type: 'block'
++                  style: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
++                  children: Array<{
++                    text: string | null
++                  }> | null
++                }
++              | {
++                  _type: 'buttonGroup'
++                  buttons: Array<{
++                    label: string
++                  }>
++                }
++              | {
++                  _type: 'callout'
++                  title: string | null
++                  body: Array<{
++                    _type: 'block'
++                    style: 'normal' | null
++                    children: Array<{
++                      text: string | null
++                    }> | null
++                  }>
++                }
++              | {
++                  _type: 'divider'
++                }
++              | {
++                  _type: 'imageWithAlt'
++                  caption: string | null
++                }
++              | {
++                  _type: 'pullQuote'
++                  quote: string
++                  attribution: string | null
++                  role: string | null
++                }
++              | {
++                  _type: 'video'
++                  title: string
++                  caption: string | null
++                }
++            >
++          }
++        | {
++            _type: 'textBlock'
++            content: Array<
++              | {
++                  _type: 'block'
++                  style: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
++                  children: Array<{
++                    text: string | null
++                  }> | null
++                }
++              | {
++                  _type: 'buttonGroup'
++                  buttons: Array<{
++                    label: string
++                  }>
++                }
++              | {
++                  _type: 'callout'
++                  title: string | null
++                  body: Array<{
++                    _type: 'block'
++                    style: 'normal' | null
++                    children: Array<{
++                      text: string | null
++                    }> | null
++                  }>
++                }
++              | {
++                  _type: 'divider'
++                }
++              | {
++                  _type: 'imageWithAlt'
++                  caption: string | null
++                }
++              | {
++                  _type: 'pullQuote'
++                  quote: string
++                  attribution: string | null
++                  role: string | null
++                }
++              | {
++                  _type: 'video'
++                  title: string
++                  caption: string | null
++                }
++            >
++          }
++        | {
++            global: true
++          }
+       > | null
+-      globalBlocks: Array<
+-        | ({
+-            _key: string
+-          } & TextBlock)
+-        | null
+-      > | null
+     }
+   | {
+       _id: string
+@@ -1215,9 +1305,52 @@
+       href: string
+       excerpt: string | null
+       seoDescription: string | null
+-      body: RichText | null
++      mainImageCaption: string | null
++      body: Array<
++        | {
++            _type: 'block'
++            style: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
++            children: Array<{
++              text: string | null
++            }> | null
++          }
++        | {
++            _type: 'buttonGroup'
++            buttons: Array<{
++              label: string
++            }>
++          }
++        | {
++            _type: 'callout'
++            title: string | null
++            body: Array<{
++              _type: 'block'
++              style: 'normal' | null
++              children: Array<{
++                text: string | null
++              }> | null
++            }>
++          }
++        | {
++            _type: 'divider'
++          }
++        | {
++            _type: 'imageWithAlt'
++            caption: string | null
++          }
++        | {
++            _type: 'pullQuote'
++            quote: string
++            attribution: string | null
++            role: string | null
++          }
++        | {
++            _type: 'video'
++            title: string
++            caption: string | null
++          }
++      > | null
+       blocks: null
+-      globalBlocks: null
+     }
+ >
+ 
+@@ -1230,7 +1363,7 @@
+     '\n  *[_type == "post" && slug.current == $slug][0]{\n    _id,\n    title,\n    publishedAt,\n    _updatedAt,\n    excerpt,\n    mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n    body[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "imageWithAlt" => { \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "callout" => { ..., body[]{ ..., markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} } }\n},\n    \n  seo{\n    title,\n    description,\n    image{ \n  asset->{\n    _id,\n    metadata{ dimensions{ width, height } }\n  },\n  alt,\n  hotspot,\n  crop\n }\n  }\n\n  }\n': POST_QUERY_RESULT
+     '\n  *[_type in ["page", "post"] && defined(slug.current)]{\n    _type,\n    _updatedAt,\n    "path": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    "images": array::compact([mainImage.asset->url, seo.image.asset->url])\n      + coalesce(body[_type == "imageWithAlt"].asset->url, [])\n      + coalesce(pageBuilder[].content[_type == "imageWithAlt"].asset->url, [])\n      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "imageWithAlt"].asset->url, [])\n  }\n': SITEMAP_QUERY_RESULT
+     '\n  *[_type == "redirect" && from == $path][0]{\n    permanent,\n    to{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n  }\n': REDIRECT_QUERY_RESULT
+-    '\n  *[_type in ["page", "post"] && defined(slug.current)]{\n    _id,\n    _type,\n    title,\n    "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    excerpt,\n    "seoDescription": seo.description,\n    body,\n    "blocks": pageBuilder[_type != "reference"],\n    "globalBlocks": pageBuilder[_type == "reference"]->block[0]\n  }\n': SEARCH_QUERY_RESULT
++    '\n  *[_type in ["page", "post"] && defined(slug.current)]{\n    _id,\n    _type,\n    title,\n    "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    excerpt,\n    "seoDescription": seo.description,\n    "mainImageCaption": mainImage.caption,\n    "body": body[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },\n  _type == "pullQuote" => { quote, attribution, role },\n  _type == "video" => { title, caption },\n  _type == "imageWithAlt" => { caption },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } }\n},\n    "blocks": pageBuilder[]{\n      _type == "reference" => { "global": true, ...@->block[0] {\n  _type,\n  _type == "textBlock" => { "content": content[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },\n  _type == "pullQuote" => { quote, attribution, role },\n  _type == "video" => { title, caption },\n  _type == "imageWithAlt" => { caption },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } }\n} }\n} },\n      _type != "reference" => {\n  _type,\n  _type == "textBlock" => { "content": content[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },\n  _type == "pullQuote" => { quote, attribution, role },\n  _type == "video" => { title, caption },\n  _type == "imageWithAlt" => { caption },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } }\n} }\n}\n    }\n  }\n': SEARCH_QUERY_RESULT
+   }
+ }
+ // Lets @sanity/client releases that predate the global registry read it too
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/tests/searchIndex.test.ts b/tests/searchIndex.test.ts
+--- a/tests/searchIndex.test.ts	2026-11-10 17:34:35
++++ b/tests/searchIndex.test.ts	2026-11-11 08:17:50
+@@ -11,6 +11,7 @@
+   headings: '',
+   summary: '',
+   body: '',
++  passage: '',
+   ...fields,
+ })
+ 
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/tests/searchRecords.test.ts b/tests/searchRecords.test.ts
+--- a/tests/searchRecords.test.ts	2026-11-10 17:34:35
++++ b/tests/searchRecords.test.ts	2026-11-11 08:18:05
+@@ -1,5 +1,5 @@
+ import {stegaClean} from '@sanity/client/stega'
+-import {describe, expect, it} from 'vitest'
++import {describe, expect, it, vi} from 'vitest'
+ import {createContentLoader} from '../app/lib/sanity/content'
+ import {SEARCH_QUERY} from '../app/lib/sanity/queries'
+ import {BLOCK_TEXT, toSearchRecords} from '../app/lib/search/records'
+@@ -182,5 +182,134 @@
+     for (const record of records) {
+       for (const value of Object.values(record)) expect(stegaClean(value)).toBe(value)
+     }
++  })
++})
++
++describe('search records: everything visible, in page order, whatever the data', () => {
++  it('indexes image captions, button labels and a post’s main image caption, but not alt text', async () => {
++    const records = await recordsOf([
++      page('gallery', {
++        pageBuilder: [
++          textBlock('t', [
++            {_type: 'imageWithAlt', _key: 'i', alt: 'Hidden alt words', caption: 'Pupils at Northgate'},
++            {_type: 'buttonGroup', _key: 'b', buttons: [{_type: 'button', _key: 'b1', label: 'Read the report'}]},
++          ]),
++        ],
++      }),
++      {
++        _id: 'post-pic',
++        _type: 'post',
++        title: 'Pic',
++        slug: {_type: 'slug', current: 'pic'},
++        mainImage: {_type: 'imageWithAlt', alt: 'Hero alt words', caption: 'Opening day in Leeds'},
++        body: [block('b', 'Post body')],
++      },
++    ])
++    const gallery = records.find((r) => r.id === 'page-gallery')
++    expect(gallery?.body).toContain('Pupils at Northgate')
++    expect(gallery?.body).toContain('Read the report')
++    expect(JSON.stringify(gallery)).not.toContain('Hidden alt words')
++    const post = records.find((r) => r.id === 'post-pic')
++    expect(post?.body).toContain('Opening day in Leeds')
++    expect(JSON.stringify(post)).not.toContain('Hero alt words')
++  })
++
++  it('keeps a page’s text in page order, with global blocks where they are placed', async () => {
++    const dataset = [
++      {
++        _id: 'global-banner',
++        _type: 'globalBlock',
++        title: 'Banner',
++        block: [textBlock('g', [block('gp', 'Banner words')])],
++      },
++      page('ordered', {
++        pageBuilder: [
++          textBlock('a', [block('ah', 'First heading', 'h2'), block('ap', 'First paragraph')]),
++          placed('g', 'global-banner'),
++          textBlock('b', [block('bp', 'Last paragraph')]),
++        ],
++      }),
++    ]
++    const record = await recordFor(dataset, 'page-ordered')
++    expect(record.passage).toBe('First heading. First paragraph. Banner words. Last paragraph.')
++  })
++
++  it('doesn’t add a full stop where a line already ends a sentence', async () => {
++    const record = await recordFor(
++      [page('q', {pageBuilder: [textBlock('t', [block('h', 'Why now?', 'h2'), block('p', 'Because: it matters.')])]})],
++      'page-q',
++    )
++    expect(record.passage).toBe('Why now? Because: it matters.')
++  })
++
++  it('shows the summary once when the SEO description repeats the excerpt', async () => {
++    const record = await recordFor(
++      [
++        {
++          _id: 'post-same',
++          _type: 'post',
++          title: 'Same',
++          slug: {_type: 'slug', current: 'same'},
++          excerpt: 'One sentence.',
++          seo: {_type: 'seo', description: 'One sentence.'},
++        },
++      ],
++      'post-same',
++    )
++    expect(record.summary).toBe('One sentence.')
++  })
++
++  it('reads malformed content without throwing', () => {
++    const records = toSearchRecords([
++      {
++        _id: 'page-odd',
++        _type: 'page',
++        title: 42,
++        href: '/odd',
++        blocks: [
++          {_type: 'textBlock', content: 'not an array'},
++          null,
++          {
++            _type: 'textBlock',
++            content: [
++              {_type: 'callout', title: 7, body: 'nope'},
++              {_type: 'block', children: [null, {text: 5}, {text: 'Kept words'}]},
++              'stray string',
++            ],
++          },
++        ],
++      },
++    ] as never)
++    expect(records).toHaveLength(1)
++    expect(records[0]).toMatchObject({title: 'Untitled', href: '/odd'})
++    expect(records[0].body).toContain('Kept words')
++  })
++
++  it('leaves out only a document it can’t read, and says which', () => {
++    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
++    const hostile = {
++      _id: 'page-bad',
++      _type: 'page',
++      title: 'Bad',
++      href: '/bad',
++      get blocks(): unknown {
++        throw new Error('boom')
++      },
++    }
++    const good = {_id: 'page-good', _type: 'page', title: 'Good', href: '/good', blocks: []}
++    const records = toSearchRecords([hostile, good] as never)
++    expect(records.map((r) => r.id)).toEqual(['page-good'])
++    expect(logged).toHaveBeenCalledTimes(1)
++    expect(String(logged.mock.calls[0][0])).toContain('page-bad')
++    logged.mockRestore()
++  })
++
++  it('never includes release versions', async () => {
++    const records = await recordsOf([
++      page('x', {pageBuilder: [textBlock('t', [block('p', 'Published words')])]}),
++      {...page('x', {pageBuilder: [textBlock('t', [block('p', 'Release words')])]}), _id: 'versions.r1.page-x'},
++    ])
++    expect(records).toHaveLength(1)
++    expect(JSON.stringify(records)).not.toContain('Release words')
+   })
+ })
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/tests/searchService.test.ts b/tests/searchService.test.ts
+--- a/tests/searchService.test.ts	2026-11-10 17:34:35
++++ b/tests/searchService.test.ts	2026-11-11 08:17:50
+@@ -16,6 +16,7 @@
+   headings: '',
+   summary: '',
+   body,
++  passage: body,
+ })
+ 
+ /** A promise to resolve or reject by hand, to hold a load in flight. */
+diff -ruN --exclude=node_modules --exclude=.react-router --exclude=build --exclude=.netlify --exclude=.sanity --exclude=.env --exclude=.seed --exclude=docs a/tests/support/memorySource.ts b/tests/support/memorySource.ts
+--- a/tests/support/memorySource.ts	2026-10-18 20:12:59
++++ b/tests/support/memorySource.ts	2026-11-11 08:17:41
+@@ -46,6 +46,9 @@
+ 
+ /** The documents a perspective sees. */
+ function visibleDocuments(dataset: readonly Document[], perspective: ContentSourceOptions['perspective']) {
++  // Release versions (`versions.<release>.<id>`) are only seen through their release's perspective, which no
++  // test uses: the published and drafts perspectives never return them.
++  dataset = dataset.filter((doc) => !doc._id.startsWith('versions.'))
+   if (perspective === 'published') return dataset.filter((doc) => !doc._id.startsWith('drafts.'))
+ 
+   const drafts = new Map(dataset.filter((doc) => doc._id.startsWith('drafts.')).map((doc) => [doc._id.slice(7), doc]))

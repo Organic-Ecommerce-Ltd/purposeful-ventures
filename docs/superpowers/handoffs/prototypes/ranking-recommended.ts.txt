@@ -1,0 +1,25 @@
+import type {Fixes} from './fixedIndex'
+
+/**
+ * The configuration this review recommends (resumed run): every fix the first run measured, plus plurals indexed
+ * as typed and folded (no dead keystrokes), "-ches/-shes/-xes/-sses" folding (setFoldEs), highlighting that
+ * folds, ties broken by id, a phrase boost, and an exact-title tier. CamelCase splitting stays: the title tier
+ * stops "MathsPath" outranking the "Maths" page.
+ */
+export const RECOMMENDED: Fixes = {
+  stopWords: true,
+  plurals: true,
+  pluralsBoth: true,
+  tokens: true,
+  typoFillIn: true,
+  transpositions: true,
+  shortExact: true,
+  foldSnippet: true,
+  stableTies: true,
+  // Results with the query's words adjacent and in order come first (a tier: x2 and x4 were not enough, out/phrase-variants.txt).
+  phraseBoost: 1e6,
+  titleExact: true,
+  // Typo matches only when exact and prefix matches find nothing, and never through a stop word ("form" -> "from").
+  fillInBelow: 1,
+  swapSkipsStopWords: true,
+}

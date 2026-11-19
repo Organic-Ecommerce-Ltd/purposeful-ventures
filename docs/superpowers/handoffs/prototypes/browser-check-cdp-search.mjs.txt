@@ -1,0 +1,127 @@
+// Drives the search dialog in headless Chrome over CDP, against the clone's dev server on :5176.
+import {spawn} from 'node:child_process'
+import {mkdtempSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+
+const BASE = 'http://localhost:5176'
+const PORT = 9333
+const profile = mkdtempSync(join(tmpdir(), 'cdp-'))
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+  '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--no-first-run', 'about:blank',
+])
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let target
+for (let i = 0; i < 50 && !target; i++) {
+  await sleep(200)
+  try {
+    target = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page')
+  } catch {}
+}
+const ws = new WebSocket(target.webSocketDebuggerUrl)
+await new Promise((r) => ws.addEventListener('open', r))
+let id = 0
+const pending = new Map()
+ws.addEventListener('message', (e) => {
+  const msg = JSON.parse(e.data)
+  if (msg.id && pending.has(msg.id)) pending.get(msg.id)(msg), pending.delete(msg.id)
+})
+const send = (method, params = {}) =>
+  new Promise((r) => {
+    const n = ++id
+    pending.set(n, r)
+    ws.send(JSON.stringify({id: n, method, params}))
+  })
+const evaluate = async (expression) =>
+  (await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true})).result?.result?.value
+const key = async (k, code = k, text) => {
+  await send('Input.dispatchKeyEvent', {type: 'keyDown', key: k, code, text, windowsVirtualKeyCode: {Enter: 13, Escape: 27, ArrowDown: 40}[k]})
+  await send('Input.dispatchKeyEvent', {type: 'keyUp', key: k, code, windowsVirtualKeyCode: {Enter: 13, Escape: 27, ArrowDown: 40}[k]})
+}
+const waitFor = async (expression, ms = 8000) => {
+  for (let t = 0; t < ms; t += 100) {
+    if (await evaluate(expression)) return true
+    await sleep(100)
+  }
+  return false
+}
+const check = (name, ok, extra = '') => console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${extra ? ` (${extra})` : ''}`)
+
+await send('Page.enable')
+await send('Runtime.enable')
+await send('Page.navigate', {url: `${BASE}/`})
+await waitFor(`!!document.querySelector('a[aria-label="Search"]') && !!window.__reactRouterContext`)
+await sleep(1500) // hydration
+
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+check('opening focuses the input', await waitFor(`document.activeElement?.getAttribute('role') === 'combobox'`))
+check('dialog is modal', await evaluate(`document.querySelector('dialog')?.open === true`))
+
+await send('Input.insertText', {text: 'open day'})
+const listed = await waitFor(`document.querySelectorAll('#search-dialog-results [role=option]').length > 0`)
+const titles = await evaluate(`[...document.querySelectorAll('#search-dialog-results [role=option] span:nth-child(2)')].map(s => s.textContent)`)
+check('typing lists results', listed, JSON.stringify(titles))
+check('matches highlighted', (await evaluate(`document.querySelectorAll('#search-dialog-results mark').length`)) > 0)
+
+check('results aren’t inside a live region', await evaluate(`!document.querySelector('[role=listbox]').closest('[aria-live]')`))
+check('a status announces the count', /\d+ results?/.test(await evaluate(`document.querySelector('dialog [role=status]')?.textContent ?? ''`)))
+
+await key('ArrowDown')
+const activeId = await evaluate(`document.activeElement.getAttribute('aria-activedescendant')`)
+check('ArrowDown marks the first result active', activeId === 'search-dialog-result-0', activeId)
+const firstHref = await evaluate(`document.querySelector('#search-dialog-result-0 a').getAttribute('href')`)
+await key('Enter', 'Enter', '\r')
+check('Enter goes to that result', await waitFor(`location.pathname === ${JSON.stringify(firstHref)}`), firstHref)
+check('dialog closed after navigating', await waitFor(`!document.querySelector('dialog')?.open`))
+
+// Enter with nothing chosen goes to the results page.
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+await waitFor(`document.activeElement?.getAttribute('role') === 'combobox'`)
+await send('Input.insertText', {text: 'testimonial'})
+await waitFor(`document.querySelectorAll('#search-dialog-results [role=option]').length > 0`)
+await key('Enter', 'Enter', '\r')
+check('Enter alone goes to /search', await waitFor(`location.pathname + location.search === '/search?q=testimonial'`))
+
+// Searching again from the results page updates its own search box.
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+await waitFor(`document.activeElement?.getAttribute('role') === 'combobox'`)
+await send('Input.insertText', {text: 'open day'})
+await waitFor(`document.querySelectorAll('#search-dialog-results [role=option]').length > 0`)
+await key('Enter', 'Enter', '\r')
+await waitFor(`location.search === '?q=open+day'`)
+await sleep(300)
+check('results page box shows the new query', (await evaluate(`document.querySelector('#search-page-query').value`)) === 'open day')
+
+// Escape closes and returns focus to the button.
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+await waitFor(`document.activeElement?.getAttribute('role') === 'combobox'`)
+await key('Escape')
+check('Escape closes the dialog', await waitFor(`!document.querySelector('dialog')?.open`))
+check('focus back on the search button', await waitFor(`document.activeElement?.getAttribute('aria-label') === 'Search'`))
+
+// Reopening straight after Escape stays open (a late close event must not shut it).
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+await waitFor(`document.activeElement?.getAttribute('role') === 'combobox'`)
+await key('Escape')
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+await sleep(500)
+check('reopening right after Escape stays open', await evaluate(`document.querySelector('dialog')?.open === true`))
+await key('Escape')
+await waitFor(`!document.querySelector('dialog')?.open`)
+await sleep(300)
+
+// No results message.
+await evaluate(`document.querySelector('a[aria-label="Search"]').click()`)
+await waitFor(`document.activeElement?.getAttribute('role') === 'combobox'`)
+await send('Input.insertText', {text: 'zzqqxx'})
+check('no-results message', await waitFor(`document.querySelector('dialog')?.textContent.includes('No results for')`))
+
+// Without JavaScript the button is a link to /search.
+await send('Emulation.setScriptExecutionDisabled', {value: true})
+await send('Page.navigate', {url: `${BASE}/`})
+await sleep(1500)
+check('without JavaScript it links to /search', (await evaluate(`document.querySelector('a[aria-label="Search"]').getAttribute('href')`)) === '/search')
+
+ws.close()
+chrome.kill()
+process.exit(0)

@@ -1,0 +1,98 @@
+{
+  "findings": [
+    {
+      "title": "A hung Sanity request keeps search down for up to 5 minutes after Sanity recovers",
+      "kind": "bug",
+      "severity": "high",
+      "file": "app/lib/search/service.server.ts",
+      "evidenceType": "measured",
+      "evidence": "real-chain.test.ts (real loadPublishedContent -> loadQuery -> @sanity/client against a mock Sanity behind HTTPS_PROXY; loadTimeoutMs 300 to compress time): 'hang #1: fail: timed out after 300 ms'; Sanity then answers at once, yet 'after recovery, search #2/#3/#4: fail: timed out after 300 ms in 302/300/301 ms'; 'upstream SEARCH_QUERY requests during 4 searches: 1 (held open: 1); settings query meanwhile: ok'; once the hung socket ended: 'ok total=20 in 4 ms'. Why: withTimeout stops waiting but never aborts the request; @sanity/core-loader 2.2.3 wraps every server fetch in async-cache-dedupe createCache() with no TTL (dedupe only), so every later rebuild joins the same pending request; @sanity/client 8.15.0 has DEFAULT_REQUEST_TIMEOUT_MS = 3e5. Nothing else bounds it: routes-real.test.ts 'root loader's settings query against a hung Sanity: still pending after 12 s'. Fix verified: fix-abort.test.ts AbortSignal.timeout(300) -> 'fail TimeoutError after 298 ms', 'upstream requests 1.5 s after the abort: 1' (not retried), and the current service with an aborting loadRecords -> 'first search once Sanity is back: ok after 31 ms'; fix-client-timeout.test.ts setServerClient(client.withConfig({token, timeout: 500})) -> '507 ms fail: aborted due to timeout | 687 ms ok total=20', 2 upstream requests.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/resilience/real-chain.test.ts probes/resilience/fix-abort.test.ts probes/resilience/fix-client-timeout.test.ts --silent=false",
+      "userImpact": "Rare trigger, long tail. If Sanity (or the network) accepts the connection and then stalls, a cold function instance answers 503 to every search, and /search shows 'isn't available'. That lasts up to 5 minutes after Sanity is healthy again, because every retry waits on the dead request. Warm instances serve the old index, logging one failure per 8 s. If the stall hits every query, every page also hangs in the root loader, which has no limit below the client's 300 s. The platform's function timeout fires first, so visitors see its error page, not the site's.",
+      "proposedFix": "One line in app/lib/sanity/content.server.ts: setServerClient(client.withConfig({token: serverEnv.readToken, timeout: 10_000})). This bounds every Sanity request, the root loader included, and a timed-out request was not retried. For search, also load the records with the server client directly, aborted at the load timeout, so a stalled request is never shared with the next attempt: toSearchRecords(await serverClient.fetch(SEARCH_QUERY, {}, {perspective: 'published', useCdn: true, stega: false, signal: AbortSignal.timeout(8_000)})). Test: a loader that never settles, then a healthy one, and the next search succeeds.",
+      "fixCost": "small"
+    },
+    {
+      "title": "One malformed document stops every cold instance from ever building an index",
+      "kind": "bug",
+      "severity": "high",
+      "file": "app/lib/search/records.ts",
+      "evidenceType": "measured",
+      "evidence": "malformed.test.ts: 8 of 14 malformed shapes make toSearchRecords throw for the whole corpus: a post body that is an object or a number ('(value ?? []) is not iterable'); a title that is a number or an object like {en: ...} ('document.title?.trim is not a function'); page blocks or globalBlocks that are an object ('.map is not a function'); a textBlock content or callout body that is an object. Strings, nulls and Portable Text excerpts are tolerated. real-chain.test.ts, 1,000 posts of 300 words with post-500's body an object: cold -> 'fail: (value ?? []) is not iterable' on every search; warm -> 20 searches over 1,063 ms after expiry downloaded 71.6 MB (3.6 MB per attempt) and logged 20 TypeErrors. The proposed guard (probes/resilience/fixed/service.ts toSearchRecordsSafely) gives 999 records and one log, 'Search: left out post-500, which couldn't be read', at no measurable cost (healthy 1,000-doc corpus: 3.0 ms plain vs 2.1 ms guarded).",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/resilience/malformed.test.ts probes/resilience/real-chain.test.ts --silent=false",
+      "userImpact": "Content Lake doesn't enforce the schema. A document written by a script in migrations/, an import, or under an older schema can hold a shape TypeGen calls impossible. Once one exists, every instance started after it (every deploy, every scale-out) answers 503 to every search. The dialog and /search both say search isn't available, until someone finds and fixes the document. Warm instances keep an ever-older index while downloading the whole corpus again on every search.",
+      "proposedFix": "Build records one document at a time inside toSearchRecords: wrap the flatMap callback in try/catch, and on a throw log the document's _id and leave it out. toSearchRecordsSafely in probes/resilience/fixed/service.ts is the tested shape. Add a records test with one malformed document among good ones.",
+      "fixCost": "small"
+    },
+    {
+      "title": "No backoff after a failed load: every search re-asks Sanity and logs again, and on a cold instance waits out its own timeout",
+      "kind": "robustness",
+      "severity": "medium",
+      "file": "app/lib/search/service.server.ts",
+      "evidenceType": "measured",
+      "evidence": "service-failures.test.ts (fake loaders): 50 searches after expiry with a failing loader -> '50 rebuilds, 50 error logs'; cold hang -> '5 sequential searches took 505 ms (timeout 100 ms each), loads=5'; a loader 1.5x slower than the timeout -> '10 searches -> 10 failures, 10 loads (every load succeeded, late)', because a load that lands after the timeout is thrown away. Real client (real-chain.test.ts): Sanity 403 -> '40 searches over ~1 s -> 40 upstream requests, 40 error logs'; Sanity 503 -> the client retries 5 times per load, so a cold search waits ~3.2 s for its 503 ('fail after 3207 ms, upstream requests=6'), and a warm instance makes 17 requests in 10 s. The proposed service (probes/resilience/fixed/service.ts: a pause doubling from 10 s to 2 min; it times out the wait, not the work), edges.test.ts: '50 searches after expiry with a failing Sanity -> 1 rebuild(s), 50/50 answered from the old index', one more rebuild after the 10 s pause; 'load 150 ms vs wait 100 ms -> first search: no index after waiting 100 ms; 100 ms later: ok total=1; loads=1'; 'hung Sanity, 10 cold searches -> 1 load(s) started'; 0 unhandled rejections.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/resilience/service-failures.test.ts probes/resilience/real-chain.test.ts probes/resilience/edges.test.ts --silent=false",
+      "userImpact": "During an outage or with a bad document, Sanity requests, CDN bandwidth and error logs scale with search traffic instead of time. That holds on every instance, at 3.6 MB a time at 1,000 documents, while Sanity may itself be struggling. On a cold instance, every typing pause in the dialog waits up to 8 s for its 'isn't available'. A Sanity that is merely slower than 8 s never yields an index, although every load succeeds.",
+      "proposedFix": "Adopt the shape in probes/resilience/fixed/service.ts:\n- After a failed load, pause (10 s, doubling to 2 min) and answer from the old index meanwhile; with no index, fail at once with the last error.\n- A cold search waits at most waitMs while the load carries on, and the index is kept when it lands.\n- Hand the cold-path load to waitUntil too.\n- Start loads with Promise.resolve().then(loadRecords), so a synchronous throw counts as a failed load.\n- Log once per failure, with how many in a row.",
+      "fixCost": "medium"
+    },
+    {
+      "title": "On a quiet instance, the first search can miss a change published long ago",
+      "kind": "gap",
+      "severity": "medium",
+      "file": "app/lib/search/service.server.ts",
+      "evidenceType": "measured",
+      "evidence": "edges.test.ts (fake clock): the index is built at 0, a change is published at 1 min, and the next search on that instance comes at 30 min -> 'change published 29 min ago; first search -> old, the one after -> new'. The index's age is only checked when a search arrives, and that search is always answered from the old index.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && npx vitest run probes/resilience/edges.test.ts -t quiet --silent=false",
+      "userImpact": "docs/search.md says a published change is searchable within about a minute. On a low-traffic site spread over several instances, many searches are the first on their instance in over a minute, and they show content as old as the gap. The typical case: an editor publishes a post and searches for it; the first search doesn't find it, the second does. This is worse than the known 'up to about 2 minutes', which assumes steady traffic.",
+      "proposedFix": "Bound the staleness. When the index is older than a hard limit (e.g. 10 minutes), wait for the rebuild up to about 1.5 s before falling back to the old index, and keep stale-while-revalidate inside that limit. Or correct the docs: 'within about a minute of the previous search on that server'.",
+      "fixCost": "small"
+    },
+    {
+      "title": "A reply of an unexpected shape takes down the whole page, not just search",
+      "kind": "robustness",
+      "severity": "low",
+      "file": "app/lib/search/requests.ts",
+      "evidenceType": "measured",
+      "evidence": "cdp-dialog-failures.mjs and cdp-dialog-detail.mjs (headless Chrome on :5177; /api/search answered in the browser with a 200 whose results lack `snippet`). Console: 'TypeError: Cannot read properties of undefined (reading 'map') at SearchSnippet', then 'React Router caught the following error during render'. The home page's main went from 'CREATIVE AGENCY FOR SCHOOLS WE MAKE SCHOOLS impossible TO IGNORE...' to 'ERROR 500 SOMETHING WENT WRONG...', and the dialog closed.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && node probes/resilience/cdp-dialog-detail.mjs   (scenario S5)",
+      "userImpact": "Latent: today's server always sends snippets. But a tab still running the previous deploy's JavaScript gets the new deploy's /api/search replies. Any future change to the reply's shape then turns 'open search and type' into a full-page error on whatever page the visitor was reading.",
+      "proposedFix": "Check the reply in requests.ts before showing it: if (!Array.isArray(response?.results) || response.results.some((r) => !Array.isArray(r?.snippet))), treat it as unavailable. Optionally, wrap the dialog's results in a small error boundary that shows the 'isn't available' line.",
+      "fixCost": "small"
+    },
+    {
+      "title": "Root cause of the lost typing on reopen: SiteHeader's pathname effect closes a dialog opened after the navigation started",
+      "kind": "bug",
+      "severity": "low",
+      "file": "app/components/SiteHeader.tsx",
+      "evidenceType": "measured",
+      "evidence": "cdp-s6-counterfactual.mjs: the chosen result's .data request is held 1.5 s in the browser; pick a result, reopen 150 ms later, type 'maths'. As served: '221ms open value=\"maths\" old-page -> 1666ms CLOSED value=\"\" new-page'. With only that effect's setSearchOpen(false) removed, in this browser's copy of SiteHeader.tsx (server untouched): '188ms open value=\"maths\" old-page -> 1648ms open value=\"maths\" new-page'. So useEffect(() => {...; setSearchOpen(false)}, [pathname]) closes the dialog when the earlier navigation commits; React Router's transitions are not the cause.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && node probes/resilience/cdp-s6-counterfactual.mjs",
+      "userImpact": "Anyone who opens search again before the result they picked has loaded loses the dialog and what they typed. The window is that page's load time: about 0.1 s on a fast connection, seconds on a slow phone.",
+      "proposedFix": "Ignore the commit of a navigation that was already pending when search opened. In SiteHeader: const navigation = useNavigation(); const keepOpenFor = useRef<string>(). In the search button's onClick: keepOpenFor.current = navigation.location?.pathname. In the effect: setOpenKey(null); setMobileOpen(false); if (keepOpenFor.current === pathname) keepOpenFor.current = undefined; else setSearchOpen(false). Back and Forward with the dialog open still close it.",
+      "fixCost": "small"
+    },
+    {
+      "title": "After 'Try again shortly' the dialog can't try again, and a stalled request leaves the previous words' results up indefinitely",
+      "kind": "gap",
+      "severity": "low",
+      "file": "app/lib/search/requests.ts",
+      "evidenceType": "measured",
+      "evidence": "cdp-dialog-detail.mjs S1: /api/search answered 503 once, then passed through. Typing a space (same words) gave 'requests: 0' and 'unavailable: true' at every 500 ms sample for 4 s, because update() returns early when the tidied query equals the last one. Enter went to /search?q=open+day, which listed 5 results. cdp-s6-counterfactual.mjs S4: after results for 'open day', the request for 'open day zzqx' was held 10 s -> 'options: 5, busy: \"true\", status: \"\"'. There was no message and the old list stayed on screen; ArrowDown+Enter opened /blog/five-questions-every-open-day-should-answer, a result for the earlier words. fetch has no time limit.",
+      "repro": "cd /private/tmp/claude-501/-Users-tomglass-LocalSites-purposeful-ventures/2fd28d49-93e0-41bf-8428-8b1e7a8f0694/scratchpad/rv && node probes/resilience/cdp-dialog-detail.mjs && node probes/resilience/cdp-s6-counterfactual.mjs",
+      "userImpact": "After one failed request (a cold instance, a network blip), results-as-you-type stays dead until the visitor changes their words. The message says to try again, but the same words do nothing. On a stalled connection, the dialog shows the previous words' results forever with no message, and Enter picks one of them.",
+      "proposedFix": "In createSearchRequests:\n- Remember that the latest query failed, and let update() ask again when the words are unchanged but the last answer was 'unavailable'.\n- Optionally, retry once by itself after about 3 s.\n- Bound each request with fetch(url, {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])}), so a timeout reports 'unavailable' and clears `previous`.",
+      "fixCost": "small"
+    }
+  ],
+  "checkedAndFine": [
+    "withTimeout's losing promise: a load that rejects after the timeout has won is still handled by Promise.race. There were 0 unhandled rejections across service-failures.test.ts and edges.test.ts (a process 'unhandledRejection' listener), and the timer is cleared when the load wins (vi.getTimerCount() = 0).",
+    "loadPublishedContent throwing synchronously is contained. searchService's loadRecords is an async arrow, so the throw becomes a rejection. With the real singleton (content.server mocked), a stale search was answered from the old index (total 1, one log), and a cold one became a clean 503. Only a non-async loader passed through the createSearchService seam can throw synchronously; a stale search then rejects instead of using the old index. That is reachable from tests only, and Promise.resolve().then(loadRecords) closes it (part of the backoff fix).",
+    "Concurrency during a rebuild: 50 concurrent searches during a slow rebuild were answered from the old index in 2.2 ms, with one load. A search in flight while the index was swapped used one consistent index. 5 concurrent cold dialog requests during a Sanity 503 shared one load (6 upstream requests: 1 plus the client's 5 retries).",
+    "The 503 path end to end. /api/search's 503 comes through securityMiddleware and draftModeMiddleware as status 503, Cache-Control: no-store, Vary: Cookie, body {\"error\":\"unavailable\"} (edges.test.ts), so the CDN won't keep it. The dialog shows 'Search isn't available right now' for a 503, a network error and a 200 HTML error page (S1-S3). /search's loader returns unavailable: true. The next request after Sanity recovers answers 200 in 16 ms.",
+    "Netlify waitUntil: platformWaitUntil finds context.waitUntil in the router context (called once), and is undefined without one. The rebuild promise it is given has its own catch, so it never rejects.",
+    "Dialog requests leak nothing. dispose() clears the pending debounce timer (1 -> 0) and aborts the request in flight, and nothing is reported after dispose. 20 queries typed 200 ms apart -> 20 fetches, each aborted when superseded, never 'unavailable', 0 timers left. Each request has its own AbortController, so listeners don't pile up, and SearchDialog's effect cleanup disposes the requests and closes the dialog.",
+    "A warm instance during a Sanity 503 answered all 40 searches over 10 s from the old index. The client's own retries pace rebuilds to about one per 3.2 s (17 upstream requests, 2 error logs).",
+    "Enter while the dialog says unavailable goes to /search?q=..., which answered normally once the server could (S1)."
+  ]
+}
