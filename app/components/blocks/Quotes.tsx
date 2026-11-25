@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {present} from '~/lib/feeds'
 import type {QuoteValue} from '~/lib/richtext'
+import {BUTTON_CLASSES} from '../Buttons'
 import {Container} from '../Container'
 import {Media} from '../Media'
 import {Quote} from '../Quote'
@@ -36,7 +37,7 @@ export function Quotes({block, index, dataSanity}: BlockProps<'quotes'>) {
                 <button
                   type="button"
                   onClick={() => step(-1)}
-                  className="btn btn-secondary"
+                  className={BUTTON_CLASSES.secondary}
                   aria-label="Previous quote"
                 >
                   <span aria-hidden="true">←</span>
@@ -44,7 +45,12 @@ export function Quotes({block, index, dataSanity}: BlockProps<'quotes'>) {
                 <p className="type-small tabular-nums">
                   {Math.min(shown, quotes.length - 1) + 1} / {quotes.length}
                 </p>
-                <button type="button" onClick={() => step(1)} className="btn btn-secondary" aria-label="Next quote">
+                <button
+                  type="button"
+                  onClick={() => step(1)}
+                  className={BUTTON_CLASSES.secondary}
+                  aria-label="Next quote"
+                >
                   <span aria-hidden="true">→</span>
                 </button>
               </div>

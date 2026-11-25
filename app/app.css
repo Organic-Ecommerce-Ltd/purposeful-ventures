@@ -2,13 +2,12 @@
 @plugin '@tailwindcss/typography';
 
 /*
- * Neutral wireframe styling: black, white and greys, one sans-serif. The brand comes later, as a change to these
- * tokens, not to components. Blocks use the colour tokens (`bg-background`, `text-foreground`, `bg-surface`,
- * `border-line`, `text-muted`) and the type styles (`type-h1` ... `type-eyebrow`), which rich text uses too.
+ * Neutral wireframe styling on Tailwind's defaults (its system font stack, spacing, breakpoints and Typography).
+ * The only additions are what the wireframes ask for: colour tokens (`bg-background`, `text-foreground`,
+ * `bg-surface`, `border-line`, `text-muted`), so the brand can come later as a change here, and the type styles
+ * as theme variables (`type-h1` ... `type-eyebrow`), which rich text and any other text share.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-
   --color-foreground: #111111;
   --color-background: #ffffff;
   --color-muted: #5f5f5f;
@@ -111,165 +110,47 @@
 }
 
 /*
- * Rich text is Tailwind Typography (`prose`), with its colours on the tokens. Text styles carry their type style
- * as a class (app/components/RichText.tsx), which wins over prose's own heading sizes: an editor's "Heading 1"
- * looks the same whichever heading level it is in the page outline. On a dark section the colours follow
- * `data-tone="dark"` (set by app/components/blocks/Section.tsx).
+ * Rich text is Tailwind Typography as it comes (`prose prose-neutral`, and `prose-invert` on a dark section), with
+ * one override: a text style carries its type style as a class (app/components/RichText.tsx), which wins over
+ * prose's sizes for that element, so an editor's "Heading 1" looks the same whichever heading level it is.
  */
 @layer utilities {
-  .prose {
-    --tw-prose-body: var(--color-foreground);
-    --tw-prose-headings: var(--color-foreground);
-    --tw-prose-lead: var(--color-foreground);
-    --tw-prose-links: var(--color-foreground);
-    --tw-prose-bold: var(--color-foreground);
-    --tw-prose-counters: var(--color-muted);
-    --tw-prose-bullets: var(--color-foreground);
-    --tw-prose-hr: var(--color-line);
-    --tw-prose-quotes: var(--color-foreground);
-    --tw-prose-captions: var(--color-muted);
-  }
-
-  [data-tone='dark'] .prose {
-    --tw-prose-body: var(--color-background);
-    --tw-prose-headings: var(--color-background);
-    --tw-prose-lead: var(--color-background);
-    --tw-prose-links: var(--color-background);
-    --tw-prose-bold: var(--color-background);
-    --tw-prose-counters: var(--color-line);
-    --tw-prose-bullets: var(--color-background);
-    --tw-prose-captions: var(--color-line);
-  }
-
-  .prose :is(.type-h1, .type-h2, .type-h3, .type-h4, .type-lead, .type-small, .type-eyebrow) {
-    color: inherit;
-  }
   .prose :is(.type-h1) {
-    font-size: var(--text-h1);
-    line-height: var(--text-h1--line-height);
+    @apply type-h1;
   }
   .prose :is(.type-h2) {
-    font-size: var(--text-h2);
-    line-height: var(--text-h2--line-height);
+    @apply type-h2;
   }
   .prose :is(.type-h3) {
-    font-size: var(--text-h3);
-    line-height: var(--text-h3--line-height);
+    @apply type-h3;
   }
   .prose :is(.type-h4) {
-    font-size: var(--text-h4);
-    line-height: var(--text-h4--line-height);
+    @apply type-h4;
   }
   .prose :is(.type-lead) {
-    font-size: var(--text-lead);
-    line-height: var(--text-lead--line-height);
+    @apply type-lead;
   }
   .prose :is(.type-small) {
-    font-size: var(--text-small);
-    line-height: var(--text-small--line-height);
+    @apply type-small;
   }
   .prose :is(.type-eyebrow) {
-    margin-bottom: 0.75em;
-    font-size: var(--text-eyebrow);
-    line-height: var(--text-eyebrow--line-height);
+    @apply type-eyebrow mb-3;
   }
-  .prose > :first-child,
+  /* A heading straight after its eyebrow sits right under it. */
   .prose :is(.type-eyebrow) + * {
     margin-top: 0;
-  }
-  .prose > :last-child {
-    margin-bottom: 0;
   }
 
   /* Small text (cards, accordion answers, timeline entries): headings step down to fit. */
   .prose-sm :is(.type-h1, .type-h2) {
-    font-size: var(--text-h3);
-    line-height: var(--text-h3--line-height);
+    @apply type-h3;
   }
   .prose-sm :is(.type-h3, .type-h4) {
-    font-size: var(--text-h4);
-    line-height: var(--text-h4--line-height);
+    @apply type-h4;
   }
 
-  /* Large text (heroes, call to action banners): the first heading becomes a display heading. */
+  /* Large text (heroes, call to action banners): Heading 1 is the display size. */
   .prose-lg :is(.type-h1) {
-    font-size: var(--text-display);
-    line-height: var(--text-display--line-height);
-  }
-
-  .prose a {
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-  .prose a:hover {
-    text-decoration-thickness: 2px;
-  }
-}
-
-/* The media hero (app/components/blocks/Hero.tsx): from md, its media fills the block whatever its own shape. */
-@media (width >= 48rem) {
-  .hero-media-fill,
-  .hero-media-fill > figure,
-  .hero-media-fill figure > div {
-    height: 100%;
-  }
-  .hero-media-fill :is(img, video, figure > div) {
-    aspect-ratio: auto !important;
-  }
-  .hero-media-fill :is(img, video) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-/* Buttons (app/components/Buttons.tsx): in rich text, and in any block with buttons. */
-@layer components {
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5em;
-    min-height: 2.75rem;
-    padding: 0.625rem 1.25rem;
-    border: 1px solid var(--color-foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    line-height: 1.2;
-    text-decoration: none;
-    transition:
-      background-color 0.15s,
-      color 0.15s;
-  }
-  .btn-primary {
-    background: var(--color-foreground);
-    color: var(--color-background);
-  }
-  .btn-primary:hover {
-    background: var(--color-muted);
-    border-color: var(--color-muted);
-  }
-  .btn-secondary {
-    background: transparent;
-    color: var(--color-foreground);
-  }
-  .btn-secondary:hover {
-    background: var(--color-surface-strong);
-  }
-  [data-tone='dark'] .btn {
-    border-color: var(--color-background);
-  }
-  [data-tone='dark'] .btn-primary {
-    background: var(--color-background);
-    color: var(--color-foreground);
-  }
-  [data-tone='dark'] .btn-primary:hover {
-    background: var(--color-surface-strong);
-  }
-  [data-tone='dark'] .btn-secondary {
-    color: var(--color-background);
-  }
-  [data-tone='dark'] .btn-secondary:hover {
-    background: color-mix(in oklab, var(--color-background) 15%, transparent);
+    @apply type-display;
   }
 }

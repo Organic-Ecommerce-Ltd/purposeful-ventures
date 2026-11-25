@@ -96,7 +96,8 @@ describe('text and media', () => {
   it('puts the media first in reading order, and on the right from md when asked', () => {
     const out = renderBlock({_type: 'textMedia', mediaPosition: 'right', ratio: '60-40', content: richText(['Words'])})
     expect(out).toContain('md:order-2')
-    expect(out).toContain('md:grid-cols-[3fr_2fr]')
+    expect(out).toContain('md:grid-cols-5')
+    expect(out).toContain('md:col-span-3')
   })
 })
 

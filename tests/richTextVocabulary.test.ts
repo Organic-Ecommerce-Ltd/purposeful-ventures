@@ -126,7 +126,13 @@ describe('the renderer renders everything the vocabulary offers', () => {
       asset: {_id: 'image-abc-1200x800-jpg', metadata: {lqip: null, dimensions: {width: 1200, height: 800}}},
     }
     const media = {_type: 'media', _key: 'me', kind: 'image', image, caption: 'A caption'}
-    const video = {_type: 'media', _key: 'vi', kind: 'embed', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'A video'}
+    const video = {
+      _type: 'media',
+      _key: 'vi',
+      kind: 'embed',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      title: 'A video',
+    }
     const quote = {_type: 'quote', _key: 'qu', quote: 'Quoted', name: 'Someone', role: 'Role', organisation: 'Org'}
     const stat = {_type: 'stat', _key: 'st', number: '120+', label: 'Schools', source: 'Report, 2026'}
     const buttons = {
@@ -134,10 +140,21 @@ describe('the renderer renders everything the vocabulary offers', () => {
       _key: 'bu',
       buttons: [
         {_key: 'b1', label: 'Press me', style: 'primary', link: {linkType: 'url', href: '/go'}},
-        {_key: 'b2', label: 'Or me', style: 'secondary', link: {linkType: 'url', href: 'https://example.com', newTab: true}},
+        {
+          _key: 'b2',
+          label: 'Or me',
+          style: 'secondary',
+          link: {linkType: 'url', href: 'https://example.com', newTab: true},
+        },
       ],
     }
-    const embed = {_type: 'embedSource', _key: 'em', provider: 'teamtailor', url: 'https://jobs.teamtailor.com/x', title: 'Jobs'}
+    const embed = {
+      _type: 'embedSource',
+      _key: 'em',
+      provider: 'teamtailor',
+      url: 'https://jobs.teamtailor.com/x',
+      title: 'Jobs',
+    }
     const cards = {
       _type: 'cards',
       _key: 'ca',
@@ -158,8 +175,8 @@ describe('the renderer renders everything the vocabulary offers', () => {
       'Someone, Role, Org',
       '120+',
       'Report, 2026',
-      'btn btn-primary',
-      'btn btn-secondary',
+      'data-button="primary"',
+      'data-button="secondary"',
       'target="_blank"',
       'src="https://jobs.teamtailor.com/x"',
       'Own title',
@@ -176,12 +193,16 @@ describe('the renderer renders everything the vocabulary offers', () => {
     expect(findOption(BUTTON_STYLES, 'outline')).toBeUndefined()
     const {html} = render([
       block({style: 'blockquote'}, 'old quote'),
-      {_type: 'buttonGroup', _key: 'b', buttons: [{_key: 'x', label: 'Old', style: 'outline', link: {linkType: 'url', href: '/x'}}]},
+      {
+        _type: 'buttonGroup',
+        _key: 'b',
+        buttons: [{_key: 'x', label: 'Old', style: 'outline', link: {linkType: 'url', href: '/x'}}],
+      },
       {_type: 'cards', _key: 'c', columns: '7', items: [{_key: 'i', title: 'T'}]},
     ])
     expect(html).toContain('old quote')
-    expect(html).toContain('btn btn-primary')
-    expect(html).not.toContain('outline')
+    expect(html).toContain('data-button="primary"')
+    expect(html).not.toContain('data-button="outline"')
     expect(html).toContain('lg:grid-cols-3')
   })
 
@@ -208,8 +229,8 @@ describe('the stylesheet', () => {
     }
   })
 
-  it('has every button style', () => {
-    for (const style of values(BUTTON_STYLES)) expect(css, style).toContain(`.btn-${style} {`)
+  it('adds nothing Tailwind already has: no hand-written component classes', () => {
+    expect(css).not.toMatch(/^\s*\.(?!prose)[a-z][\w-]* \{/m)
   })
 
   it('has every video shape as a Tailwind class', () => {

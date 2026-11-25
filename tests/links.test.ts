@@ -109,8 +109,8 @@ describe('<Buttons>', () => {
       }),
     )
     expect(out).toMatch(/^<div class="flex flex-wrap/)
-    expect(out).toContain('btn btn-primary')
-    expect(out).toContain('btn btn-secondary')
+    expect(out).toContain('data-button="primary"')
+    expect(out).toContain('data-button="secondary"')
     expect(out).toContain('href="tel:+442079460000"')
   })
 

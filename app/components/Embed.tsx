@@ -2,6 +2,7 @@ import {stegaClean} from '@sanity/client/stega'
 import {EMBED_PROVIDERS, pickOption} from '../../sanity/richTextOptions'
 import {embedFrameUrl} from '../../sanity/video'
 import type {EmbedValue} from '~/lib/richtext'
+import {BUTTON_CLASSES} from './Buttons'
 import {SmartLink} from './SmartLink'
 import {VideoEmbed} from './VideoEmbed'
 
@@ -23,7 +24,7 @@ export function Embed({embed, className = ''}: {embed: EmbedValue | null | undef
     const fallback = embed.fallbackLink
     return fallback?.link ? (
       <p className={className}>
-        <SmartLink link={fallback.link} className="btn btn-secondary">
+        <SmartLink link={fallback.link} className={BUTTON_CLASSES.secondary}>
           {fallback.label || title}
         </SmartLink>
       </p>
@@ -38,7 +39,7 @@ export function Embed({embed, className = ''}: {embed: EmbedValue | null | undef
         loading="lazy"
         referrerPolicy="strict-origin-when-cross-origin"
         sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-        className="h-[min(80vh,720px)] w-full border border-line bg-surface"
+        className="h-180 max-h-svh w-full border border-line bg-surface"
       />
     </div>
   )

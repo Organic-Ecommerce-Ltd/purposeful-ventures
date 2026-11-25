@@ -21,7 +21,7 @@ export function Hero({block, index, pageTitle, dataSanity}: BlockProps<'hero'>) 
   const Title = `h${level}` as 'h1'
   const content = block.content as RichTextValue | null | undefined
   const text = (
-    <div data-sanity={dataSanity('content')} className="[&_.btn]:max-sm:w-full">
+    <div data-sanity={dataSanity('content')}>
       {!hasHeading(content) && pageTitle ? <Title className="mb-6 type-display">{pageTitle}</Title> : null}
       <RichText value={content} headingLevel={level} size="lg" />
     </div>
@@ -32,9 +32,9 @@ export function Hero({block, index, pageTitle, dataSanity}: BlockProps<'hero'>) 
       <Section settings={block.settings} className="!py-0" data-sanity={dataSanity()}>
         {/* Below md: the media (4:3), then the panel. From md: the media fills the block, however tall the panel
             needs it to be, with the panel over it. */}
-        <div className="relative md:flex md:min-h-[clamp(30rem,50vw,45rem)] md:items-end">
-          <div data-sanity={dataSanity('media')} className="hero-media-fill md:absolute md:inset-0">
-            <Media media={block.media} layout="full" aspectRatio={4 / 3} priority caption={false} />
+        <div className="relative md:flex md:min-h-120 md:items-end xl:min-h-180">
+          <div data-sanity={dataSanity('media')} className="relative aspect-4/3 md:absolute md:inset-0 md:aspect-auto">
+            <Media media={block.media} layout="full" fill priority caption={false} />
           </div>
           <Container className="relative md:py-12">
             <div className="bg-background px-5 py-8 text-foreground md:max-w-xl md:p-10">{text}</div>

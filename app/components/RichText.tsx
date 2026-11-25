@@ -94,12 +94,14 @@ function buildComponents({headingLevel, ids, imageLayout}: BuildOptions): Portab
 
   const marks = {
     link,
-    underline: ({children}) => <span className="underline underline-offset-[0.2em]">{children}</span>,
+    underline: ({children}) => <span className="underline underline-offset-4">{children}</span>,
   } satisfies Record<Exclude<Decorator, 'strong' | 'em'> | Annotation, PortableTextMarkComponent>
 
   // Components between paragraphs: each is the same component a block uses, set apart from the text.
   const types = {
-    media: ({value}: {value: RichTextMedia}) => <Media media={value} layout={imageLayout} className="not-prose my-10" />,
+    media: ({value}: {value: RichTextMedia}) => (
+      <Media media={value} layout={imageLayout} className="not-prose my-10" />
+    ),
     quote: ({value}: {value: RichTextQuote}) => <Quote quote={value} className="not-prose my-12" />,
     stat: ({value}: {value: RichTextStat}) => <Stat stat={value} className="not-prose my-10" />,
     buttonGroup: ({value}: {value: RichTextButtonGroup}) => (
@@ -202,7 +204,7 @@ export function RichText({
   return (
     <Wrapper
       {...rest}
-      className={`prose ${PROSE_SIZES[size]} max-w-none ${className ?? ''}`.trim()}
+      className={`prose prose-neutral in-data-[tone=dark]:prose-invert ${PROSE_SIZES[size]} max-w-none ${className ?? ''}`.trim()}
     >
       <PortableText value={cleaned as unknown as Parameters<typeof PortableText>[0]['value']} components={merged} />
     </Wrapper>

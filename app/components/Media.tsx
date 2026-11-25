@@ -13,6 +13,8 @@ interface MediaProps {
   layout: ImageLayout
   /** A shape the block fixes (hero 4:3, person 1:1). Without it, the editor's choice (`display`) applies. */
   aspectRatio?: AspectRatio
+  /** Fill the parent (which must be positioned and sized), cropped around the focal point, whatever its shape. */
+  fill?: boolean
   /** The LCP image: load it first. */
   priority?: boolean
   /** Show the caption under it (default). */
@@ -24,7 +26,15 @@ interface MediaProps {
  * THE media component: an image, a looping video, or a YouTube or Vimeo video, from the `media` type. Every
  * block's image slot and media between paragraphs render through it.
  */
-export function Media({media, layout, aspectRatio, priority = false, caption = true, className = ''}: MediaProps) {
+export function Media({
+  media,
+  layout,
+  aspectRatio,
+  fill = false,
+  priority = false,
+  caption = true,
+  className = '',
+}: MediaProps) {
   if (!media) return null
   const kind = pickOption(MEDIA_KINDS, media.kind ? stegaClean(media.kind) : media.kind, 'image')
   const display = imageDisplayProps(media.display)
@@ -35,13 +45,14 @@ export function Media({media, layout, aspectRatio, priority = false, caption = t
     return <VideoEmbed url={media.url} title={media.title} caption={captionText} className={className} />
   }
   if (kind === 'loop' && media.video?.url) {
-    return <LoopingVideo media={media} aspectRatio={shape} caption={captionText} className={className} />
+    return <LoopingVideo media={media} aspectRatio={shape} fill={fill} caption={captionText} className={className} />
   }
   return (
     <SanityImage
       image={media.image}
       layout={layout}
-      aspectRatio={shape}
+      aspectRatio={fill ? undefined : shape}
+      fill={fill}
       fit={display.fit}
       priority={priority}
       caption={captionText}
@@ -62,11 +73,13 @@ const ratioNumber = (ratio: AspectRatio | undefined) =>
 function LoopingVideo({
   media,
   aspectRatio,
+  fill,
   caption,
   className,
 }: {
   media: MediaValue
   aspectRatio?: AspectRatio
+  fill: boolean
   caption?: string | null
   className: string
 }) {
@@ -85,7 +98,11 @@ function LoopingVideo({
   const toggle = () => {
     const element = video.current
     if (!element) return
-    if (element.paused) element.play().then(() => setPlaying(true), () => setPlaying(false))
+    if (element.paused)
+      element.play().then(
+        () => setPlaying(true),
+        () => setPlaying(false),
+      )
     else {
       element.pause()
       setPlaying(false)
@@ -97,8 +114,11 @@ function LoopingVideo({
   const label = media.title ? stegaClean(media.title) : 'video'
 
   return (
-    <figure className={className}>
-      <div className="relative overflow-hidden bg-surface" style={ratio ? {aspectRatio: ratio} : undefined}>
+    <figure className={fill ? `absolute inset-0 ${className}` : className}>
+      <div
+        className={`relative overflow-hidden bg-surface ${fill ? 'size-full' : ''}`}
+        style={ratio && !fill ? {aspectRatio: ratio} : undefined}
+      >
         <video
           ref={video}
           src={stegaClean(media.video?.url ?? '')}

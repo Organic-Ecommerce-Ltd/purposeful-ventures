@@ -16,10 +16,10 @@ export function Stats({block, index, dataSanity}: BlockProps<'stats'>) {
     <Section settings={block.settings} data-sanity={dataSanity()}>
       <Container>
         <BlockHeader content={block.content} headingLevel={headingLevelAt(index)} dataSanity={dataSanity('content')} />
-        <div className={`grid gap-10 ${block.media ? 'md:grid-cols-[2fr_1fr] md:items-start' : ''}`}>
+        <div className={`grid gap-10 ${block.media ? 'md:grid-cols-3 md:items-start' : ''}`}>
           <ul
             data-sanity={dataSanity('items')}
-            className={`grid gap-8 sm:grid-cols-2 ${block.media ? '' : 'lg:grid-cols-3'}`}
+            className={`grid gap-8 sm:grid-cols-2 ${block.media ? 'md:col-span-2' : 'lg:grid-cols-3'}`}
           >
             {items.map((item) => (
               <li key={item._key} className="border-t border-current pt-5">

@@ -26,8 +26,8 @@ export function FeaturedStoriesBlock({block, index, dataSanity}: BlockProps<'fea
           link={block.viewAll}
           dataSanity={dataSanity('content')}
         />
-        <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
-          <article className="relative">
+        <div className="grid gap-10 lg:grid-cols-5">
+          <article className="relative lg:col-span-3">
             <Media media={featured.media} layout="half" aspectRatio={16 / 10} caption={false} className="mb-5" />
             <Tags item={featured} />
             <Heading className="mt-3 type-h3">
@@ -36,15 +36,17 @@ export function FeaturedStoriesBlock({block, index, dataSanity}: BlockProps<'fea
             {featured.quote ? <p className="mt-3 type-lead">“{featured.quote}”</p> : null}
           </article>
           {more.length ? (
-            <ul className="grid content-start gap-6">
+            <ul className="grid content-start gap-6 lg:col-span-2">
               {more.map((item: FeedItem) => (
                 <li key={item._id}>
-                  <article className="relative grid grid-cols-[6rem_1fr] gap-4 sm:grid-cols-[8rem_1fr]">
-                    {item.media ? (
-                      <Media media={item.media} layout={{width: 128}} aspectRatio={1} caption={false} />
-                    ) : (
-                      <div className="aspect-square bg-surface" />
-                    )}
+                  <article className="relative flex gap-4">
+                    <div className="w-24 shrink-0 sm:w-32">
+                      {item.media ? (
+                        <Media media={item.media} layout={{width: 128}} aspectRatio={1} caption={false} />
+                      ) : (
+                        <div className="aspect-square bg-surface" />
+                      )}
+                    </div>
                     <div>
                       <Tags item={item} />
                       <Heading className="mt-2 type-h4">

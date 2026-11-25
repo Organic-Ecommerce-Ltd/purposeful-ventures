@@ -90,13 +90,11 @@ export function FeedCard({item, headingLevel}: {item: FeedItem; headingLevel: He
 export function FeedRow({item, headingLevel}: {item: FeedItem; headingLevel: HeadingLevel}) {
   const Heading = `h${Math.min(6, headingLevel)}` as 'h3'
   return (
-    <article className="relative grid gap-1 border-b border-line py-4 md:grid-cols-[8rem_1fr_auto] md:items-baseline md:gap-6">
-      {item.date ? (
-        <p className="order-2 type-small text-muted md:order-none">{formatDate(item.date)}</p>
-      ) : (
-        <span className="hidden md:block" />
-      )}
-      <TitleLink item={item} Heading={Heading} className="order-1 type-h4 md:order-none" />
+    <article className="relative flex flex-col gap-1 border-b border-line py-4 md:flex-row md:items-baseline md:gap-6">
+      <p className="order-2 type-small text-muted md:order-none md:w-32 md:shrink-0">
+        {item.date ? formatDate(item.date) : null}
+      </p>
+      <TitleLink item={item} Heading={Heading} className="order-1 type-h4 md:order-none md:flex-1" />
       <div className="order-3 flex flex-wrap items-center gap-3 md:order-none">
         <Tags item={item} />
         <p className="type-small text-muted">{itemMeta(item).split(' · ').slice(1).join(' · ')}</p>

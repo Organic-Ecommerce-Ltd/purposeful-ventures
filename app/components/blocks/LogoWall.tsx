@@ -37,7 +37,7 @@ export function LogoWall({block, index, dataSanity}: BlockProps<'logoWall'>) {
           {shown.map((logo: FeedItem, position) => (
             <li
               key={logo._id}
-              className={`flex aspect-[2/1] items-center justify-center border border-line p-4 ${position >= 6 ? 'max-sm:hidden' : ''}`}
+              className={`flex aspect-2/1 items-center justify-center border border-line p-4 ${position >= 6 ? 'max-sm:hidden' : ''}`}
             >
               {logo.image?.asset ? (
                 <SanityImage

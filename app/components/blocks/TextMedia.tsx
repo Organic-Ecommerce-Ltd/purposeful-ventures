@@ -13,17 +13,20 @@ export function TextMedia({block, index, dataSanity}: BlockProps<'textMedia'>) {
   const position = pickOption(MEDIA_POSITIONS, clean(block.mediaPosition), 'right')
   const ratio = pickOption(SPLIT_RATIOS, clean(block.ratio), '50-50')
   const align = pickOption(VERTICAL_ALIGNS, clean(block.verticalAlign), 'center')
-  // Written out in full so Tailwind sees them. 60/40 makes the text the wider side.
-  const columns =
-    ratio === '50-50' ? 'md:grid-cols-2' : position === 'right' ? 'md:grid-cols-[3fr_2fr]' : 'md:grid-cols-[2fr_3fr]'
+  // 60/40 is a five-column grid, the text taking three. Written out in full so Tailwind sees them.
+  const wide = ratio === '60-40'
+  const columns = wide ? 'md:grid-cols-5' : 'md:grid-cols-2'
 
   return (
     <Section settings={block.settings} data-sanity={dataSanity()}>
       <Container className={`grid gap-8 md:gap-16 ${columns} ${align === 'center' ? 'items-center' : 'items-start'}`}>
-        <div data-sanity={dataSanity('media')} className={position === 'right' ? 'md:order-2' : ''}>
+        <div
+          data-sanity={dataSanity('media')}
+          className={`${position === 'right' ? 'md:order-2' : ''} ${wide ? 'md:col-span-2' : ''}`.trim()}
+        >
           <Media media={block.media} layout="half" aspectRatio={4 / 3} />
         </div>
-        <div data-sanity={dataSanity('content')}>
+        <div data-sanity={dataSanity('content')} className={wide ? 'md:col-span-3' : ''}>
           <RichText value={block.content} headingLevel={headingLevelAt(index)} imageLayout="half" />
         </div>
       </Container>
