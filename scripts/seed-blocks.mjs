@@ -1,14 +1,14 @@
 /**
- * The block library: a page with one of every page builder block (and each variant), filled with the wireframes'
- * placeholder copy, plus the tags, case studies, announcements, reports, organisations, people and testimonials
- * the feeds, logo wall and people grid fill themselves from. Everything it makes has an id starting `demo-`, so it
- * never touches anything else, and running it again replaces only its own documents.
+ * The block library: the home page with one of every page builder block (and each variant), filled with the
+ * wireframes' placeholder copy, plus the tags, case studies, announcements, reports, organisations, people and
+ * testimonials the feeds, logo wall and people grid fill themselves from. Apart from the home page, everything it
+ * makes has an id starting `demo-`, and running it again replaces only those documents and the home page.
  *
  *   npm run seed:blocks            build .seed/blocks.ndjson (and placeholder images) and import it
  *   npm run seed:blocks -- --dry   only build them
  *
- * The page is at /block-library, hidden from search engines and site search. Importing uses `sanity datasets
- * import` with your CLI login (`npx sanity login`); documents are published immediately.
+ * IT REPLACES THE HOME PAGE (`page-home`) WHOLE. Importing uses `sanity datasets import` with your CLI login
+ * (`npx sanity login`); documents are published immediately.
  */
 import {spawnSync} from 'node:child_process'
 import {mkdirSync, writeFileSync} from 'node:fs'
@@ -223,11 +223,11 @@ const header = (eyebrowText, heading, standfirst) => [
 ]
 
 const PAGE = {
-  _id: 'demo-page-block-library',
+  _id: 'page-home',
   _type: 'page',
-  title: 'Block library',
-  slug: {_type: 'slug', current: 'block-library'},
-  seo: {_type: 'seo', noIndex: true, description: 'Every page builder block, with placeholder content.'},
+  title: 'Home',
+  slug: {_type: 'slug', current: 'home'},
+  seo: {_type: 'seo', description: 'Example Agency is a placeholder creative studio for schools.'},
   pageBuilder: [
     section('hero', {
       variant: 'text',
@@ -466,7 +466,7 @@ function main() {
     console.error('\nSANITY_PROJECT_ID and SANITY_DATASET must be set (see .env.example).')
     process.exit(1)
   }
-  console.log(`Importing into ${projectId} / ${dataset} (replaces only the demo- documents)...`)
+  console.log(`Importing into ${projectId} / ${dataset} (replaces the home page and the demo- documents)...`)
   const result = spawnSync(
     'npx',
     ['--no-install', 'sanity', 'datasets', 'import', file, '--dataset', dataset, '--replace', '--allow-failing-assets'],
@@ -476,7 +476,7 @@ function main() {
     console.error('\nImport failed. If it says you are not logged in, run `npx sanity login` and try again.')
     process.exit(result.status ?? 1)
   }
-  console.log('\nDone: see /block-library.')
+  console.log('\nDone: see the home page.')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

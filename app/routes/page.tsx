@@ -32,7 +32,7 @@ export async function loader({context, params, url}: Route.LoaderArgs) {
 
 export const meta: Route.MetaFunction = ({loaderData, matches, location}) => {
   const page = loaderData?.page.initial.data
-  const {siteTitle, origin, sameAs, locations} = siteInfo(matches)
+  const {siteTitle, origin, sameAs} = siteInfo(matches)
   const canonical = canonicalUrl(origin, location.pathname)
   const name = siteTitle ?? SITE_NAME
 
@@ -46,7 +46,7 @@ export const meta: Route.MetaFunction = ({loaderData, matches, location}) => {
         ? undefined
         : loaderData?.isHome
           ? // The homepage says what the site is, and who is behind it.
-            siteJsonLd({name, url: `${origin}/`, logo: `${origin}/apple-touch-icon.png`, sameAs, locations})
+            siteJsonLd({name, url: `${origin}/`, logo: `${origin}/apple-touch-icon.png`, sameAs})
           : // Other pages show where they sit: Example Agency > Portfolio > Case Studies.
             breadcrumbJsonLd(
               pageTrail(page, canonical, name).map((crumb) => ({

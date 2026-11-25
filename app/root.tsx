@@ -48,7 +48,6 @@ export async function loader({context, url}: Route.LoaderArgs) {
     sameAs: stegaClean(settings.initial.data?.footer?.socialLinks ?? [])
       .map((link) => link.url)
       .filter((url): url is string => Boolean(url)),
-    locations: stegaClean(settings.initial.data?.footer?.locations ?? []).filter(Boolean),
   }
 
   // The nonce goes to the browser too, so the scripts it renders during hydration match the server's.

@@ -48,15 +48,6 @@ describe('site structured data, for the homepage', () => {
     })
   })
 
-  it('places the organisation in its locations', () => {
-    const [, organization] = siteJsonLd({name: 'Example', url: 'https://example.com/', locations: ['Leeds', 'Lisbon']})
-    expect(organization.location).toEqual([
-      {'@type': 'Place', name: 'Leeds', address: {'@type': 'PostalAddress', addressLocality: 'Leeds'}},
-      {'@type': 'Place', name: 'Lisbon', address: {'@type': 'PostalAddress', addressLocality: 'Lisbon'}},
-    ])
-    expect(siteJsonLd({name: 'Example', url: 'https://example.com/'})[1]).not.toHaveProperty('location')
-  })
-
   it('goes into the page as several JSON-LD scripts', () => {
     const scripts = buildMeta({
       title: 'Home',

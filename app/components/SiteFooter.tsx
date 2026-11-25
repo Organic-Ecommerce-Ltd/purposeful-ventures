@@ -40,21 +40,7 @@ export function SiteFooter({site}: {site: Site | null}) {
           </div>
         ) : null}
 
-        <div className="grid gap-10 py-12 md:grid-cols-[2fr_1fr] md:py-16">
-          {footer?.locations?.length ? (
-            <div data-sanity={attr('footer.locations')}>
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.22em]">Find us</h2>
-              <p className="text-xl font-semibold md:text-2xl">
-                {footer.locations.map((location, index) => (
-                  <span key={index}>
-                    {index > 0 ? <span aria-hidden="true"> · </span> : null}
-                    {location}
-                  </span>
-                ))}
-              </p>
-            </div>
-          ) : null}
-
+        <div className="py-12 md:py-16">
           {footer?.socialLinks?.length ? (
             <nav aria-label="Social" data-sanity={attr('footer.socialLinks')}>
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.22em]">Follow</h2>

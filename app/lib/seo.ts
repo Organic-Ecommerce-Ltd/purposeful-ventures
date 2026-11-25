@@ -19,8 +19,6 @@ export interface SiteInfo {
   origin?: string
   /** The organisation's profiles elsewhere (the footer's social links), for its structured data. */
   sameAs?: string[]
-  /** Where the organisation is (the footer's locations, e.g. "Leeds"), for its structured data. */
-  locations?: string[]
 }
 
 /**
@@ -213,23 +211,19 @@ export function breadcrumbJsonLd(trail: ReadonlyArray<{name: string; url: string
 }
 
 /**
- * schema.org WebSite and Organization, for the homepage: the site's name, who is behind it, and where they
- * are. Each has an @id (see organizationId) that posts point back at.
+ * schema.org WebSite and Organization, for the homepage: the site's name and who is behind it. Each has an @id (see organizationId) that posts point back at.
  */
 export function siteJsonLd({
   name,
   url,
   logo,
   sameAs,
-  locations,
 }: {
   name: string
   /** The homepage's URL, `https://example.com/`. */
   url: string
   logo?: string
   sameAs?: ReadonlyArray<string>
-  /** Towns or cities, as editors write them in the footer: "Leeds". */
-  locations?: ReadonlyArray<string>
 }): Array<Record<string, unknown>> {
   return [
     {
@@ -248,16 +242,6 @@ export function siteJsonLd({
       url,
       ...(logo ? {logo} : {}),
       ...(sameAs?.length ? {sameAs} : {}),
-      // Its offices. Only a town is known, so that is all the address says.
-      ...(locations?.length
-        ? {
-            location: locations.map((place) => ({
-              '@type': 'Place',
-              name: place,
-              address: {'@type': 'PostalAddress', addressLocality: place},
-            })),
-          }
-        : {}),
     },
   ]
 }

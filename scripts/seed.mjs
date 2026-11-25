@@ -204,7 +204,6 @@ export function buildDocuments() {
     footer: {
       ctaHeading: 'Have a school story worth telling?',
       ctaLink: {_type: 'linkWithLabel', label: 'Contact us', link: pageLink('contact')},
-      locations: ['Leeds', 'Lisbon', 'Austin', 'Singapore'],
       socialLinks: [
         {_type: 'socialLink', _key: key('o'), label: 'Instagram', url: 'https://www.instagram.com/'},
         {_type: 'socialLink', _key: key('o'), label: 'LinkedIn', url: 'https://www.linkedin.com/'},

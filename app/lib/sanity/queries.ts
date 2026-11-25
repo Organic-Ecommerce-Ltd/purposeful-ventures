@@ -28,7 +28,6 @@ export const SITE_SETTINGS_QUERY = defineQuery(/* groq */ `
     footer{
       ctaHeading,
       ctaLink{ ${linkWithLabelFragment} },
-      locations,
       socialLinks[]{ _key, label, url },
       copyright,
       "privacyHref": privacyPage->{ "href": ${PAGE_HREF_GROQ} }.href

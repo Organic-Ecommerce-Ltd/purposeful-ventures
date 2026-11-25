@@ -52,13 +52,6 @@ export const siteSettings = defineType({
           type: 'linkWithLabel',
         }),
         defineField({
-          name: 'locations',
-          title: 'Locations',
-          type: 'array',
-          of: [defineArrayMember({type: 'string'})],
-          description: 'Shown as one line, separated by dots.',
-        }),
-        defineField({
           name: 'socialLinks',
           title: 'Social links',
           type: 'array',

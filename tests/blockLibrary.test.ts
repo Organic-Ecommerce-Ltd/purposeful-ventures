@@ -11,7 +11,7 @@ import type {Document} from './support/memorySource'
 import {memorySource} from './support/memorySource'
 
 const documents = buildBlockLibrary() as Document[]
-const page = documents.find((doc) => doc._id === 'demo-page-block-library')!
+const page = documents.find((doc) => doc._id === 'page-home')!
 
 describe('the block library', () => {
   it('has one of every block', () => {
@@ -19,9 +19,9 @@ describe('the block library', () => {
     expect([...types].sort()).toEqual(blockTypes.map((type) => type.name).sort())
   })
 
-  it('only makes documents of its own, all with demo- ids, and hides its page from search', () => {
-    expect(documents.every((doc) => doc._id.startsWith('demo-'))).toBe(true)
-    expect((page.seo as {noIndex: boolean}).noIndex).toBe(true)
+  it('is the home page, and otherwise only makes documents of its own, with demo- ids', () => {
+    expect(page.slug).toEqual({_type: 'slug', current: 'home'})
+    expect(documents.filter((doc) => doc !== page).every((doc) => doc._id.startsWith('demo-'))).toBe(true)
   })
 
   it('renders every block, with the feeds, logos and people filled in, without a warning', async () => {
@@ -32,8 +32,8 @@ describe('the block library', () => {
     try {
       const content = createContentLoader(memorySource(documents))
       const {initial} = await content.load({enabled: false, perspective: 'published'}, PAGE_QUERY, {
-        slug: 'block-library',
-        path: 'block-library',
+        slug: 'home',
+        path: 'home',
         ancestorSlugs: [],
         ancestorPaths: [],
       })
