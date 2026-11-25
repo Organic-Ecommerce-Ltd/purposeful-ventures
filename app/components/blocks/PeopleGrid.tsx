@@ -39,7 +39,7 @@ export function PeopleGrid({block, index, dataSanity}: BlockProps<'peopleGrid'>)
         <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {shown.map((person) => (
             <li key={person._id}>
-              {person.photo ? (
+              {person.photo?.asset ? (
                 <SanityImage
                   image={person.photo}
                   layout="quarter"

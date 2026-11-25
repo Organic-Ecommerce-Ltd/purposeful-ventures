@@ -67,7 +67,7 @@ export function FeedCard({item, headingLevel}: {item: FeedItem; headingLevel: He
       <div className="mb-4">
         {item.media ? (
           <Media media={item.media} layout="third" aspectRatio={3 / 2} caption={false} />
-        ) : item.image ? (
+        ) : item.image?.asset ? (
           <SanityImage
             image={item.image}
             layout="third"

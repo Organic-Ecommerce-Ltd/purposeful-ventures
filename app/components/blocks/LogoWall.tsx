@@ -39,7 +39,7 @@ export function LogoWall({block, index, dataSanity}: BlockProps<'logoWall'>) {
               key={logo._id}
               className={`flex aspect-[2/1] items-center justify-center border border-line p-4 ${position >= 6 ? 'max-sm:hidden' : ''}`}
             >
-              {logo.image ? (
+              {logo.image?.asset ? (
                 <SanityImage
                   image={logo.image}
                   layout={{width: 180}}

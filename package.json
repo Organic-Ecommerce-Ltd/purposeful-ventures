@@ -19,6 +19,7 @@
     "typegen": "sanity schema extract --force --enforce-required-fields && sanity typegen generate",
     "schema:deploy": "sanity schema deploy",
     "seed": "node scripts/seed.mjs",
+    "seed:blocks": "node scripts/seed-blocks.mjs",
     "redirects:import": "node scripts/redirects-import.mjs",
     "check:stega": "node scripts/check-stega.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
