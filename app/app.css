@@ -173,7 +173,8 @@
     font-size: var(--text-eyebrow);
     line-height: var(--text-eyebrow--line-height);
   }
-  .prose > :first-child {
+  .prose > :first-child,
+  .prose :is(.type-eyebrow) + * {
     margin-top: 0;
   }
   .prose > :last-child {
@@ -202,6 +203,23 @@
   }
   .prose a:hover {
     text-decoration-thickness: 2px;
+  }
+}
+
+/* The media hero (app/components/blocks/Hero.tsx): from md, its media fills the block whatever its own shape. */
+@media (width >= 48rem) {
+  .hero-media-fill,
+  .hero-media-fill > figure,
+  .hero-media-fill figure > div {
+    height: 100%;
+  }
+  .hero-media-fill :is(img, video, figure > div) {
+    aspect-ratio: auto !important;
+  }
+  .hero-media-fill :is(img, video) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
 

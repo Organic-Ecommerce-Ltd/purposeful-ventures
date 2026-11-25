@@ -18,9 +18,9 @@ export function Timeline({block, index, dataSanity}: BlockProps<'timeline'>) {
         <BlockHeader content={block.content} headingLevel={level} dataSanity={dataSanity('content')} />
         <ol data-sanity={dataSanity('items')} className="max-w-4xl">
           {items.map((item) => (
-            <li key={item._key} className="grid grid-cols-[4rem_1fr] gap-x-5 sm:grid-cols-[6rem_1fr] md:gap-x-8">
+            <li key={item._key} className="group grid grid-cols-[4rem_1fr] gap-x-5 sm:grid-cols-[6rem_1fr] md:gap-x-8">
               <p className="pt-0.5 type-h4">{item.year}</p>
-              <div className="relative border-l border-current pb-10 pl-6 last:pb-0 md:pl-8">
+              <div className="relative border-l border-current pb-10 pl-6 group-last:pb-0 md:pl-8">
                 <span aria-hidden="true" className="absolute -left-[5px] top-2 size-2.5 rounded-full bg-current" />
                 {item.title ? <Heading className="type-h4">{item.title}</Heading> : null}
                 <RichText
