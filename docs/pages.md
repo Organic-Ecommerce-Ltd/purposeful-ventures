@@ -11,10 +11,40 @@
   any page, and link to it by reference from the nav or rich text. Posts live below it (`/blog/<slug>`), so it can't
   have child pages: the parent picker never offers it. Without one (or with no blocks) the blog shows a plain
   title.
-- The page builder has one block, **Text** (Portable Text: normal, h1 to h4, quote, lists, links, bold, italic).
-  The first block that opens with an **h1** renders as the hero. Later blocks alternate light and dark. Emphasis
-  (*italic*) in headings becomes lowercase italic serif. Numbered lists become numbered steps.
+- The page builder offers the wireframes' 15 blocks (below). Every page should end with a **call to action banner**:
+  the Studio warns when one doesn't. The first block on a page holds its `<h1>`: a hero with no heading of its own
+  shows the page's title.
 - A block can also be made once and placed on many pages: a [global block](#global-blocks).
+
+## The blocks
+
+From the Ecrubox wireframes v1 (Figma, 23 November 2026). Each is a layout with slots: its text is the one text editor
+(`content`, so a section header's eyebrow, heading, standfirst and buttons are written there), its images are
+**media**, and it has plain fields only for data its layout needs. Every block has **Section settings** (background,
+spacing, anchor). The home page holds one of each (`npm run seed:blocks`).
+
+| | Block | Fields beyond its text and section settings |
+| --- | --- | --- |
+| B01 | Hero (`hero`) | variant: text, split or media; media |
+| B02 | Text and media (`textMedia`) | media; media left or right; 50/50 or 60/40; line up top or centre |
+| B03 | Rich text (`textBlock`) | narrow (760px) or wide (1152px) |
+| B04 | Card grid (`cardGrid`) | 2, 3 or 4 columns; cards: a link, optional title, text and media (else the linked page's) |
+| B05 | Content feed (`contentFeed`) | what to show (case studies, announcements, reports, organisations, posts); grid or list; automatic (by tags) or chosen; sort; limit; view all link |
+| B06 | Featured stories (`featuredStories`) | automatic (one per portfolio) or a chosen featured case study and up to three more; view all link |
+| B07 | Logo wall (`logoWall`) | automatic (by type and tags) or chosen organisations; filters; limit; link. Only listed organisations are named |
+| B08 | Quotes (`quotes`) | testimonials, or quotes written in place; media beside a single quote. Never auto-rotates |
+| B09 | Stats (`stats`) | stats (number, label, source); optional infographic |
+| B10 | Call to action banner (`ctaBanner`) | none: dark by default |
+| B11 | Accordion (`accordion`) | items: a title and rich text |
+| B12 | Timeline (`timeline`) | milestones: year, title, rich text, optional media. Vertical only |
+| B13 | People grid (`peopleGrid`) | teams; team filter; portfolio. Only people who have opted in |
+| B14 | Embed (`embed`) | Teamtailor, video or other; address; fallback link; consent note (consent not built yet) |
+| B15 | Notice (`notice`) | label; info or important |
+
+The blocks that list things pick from **content types**: case studies and announcements (each with a page of its own,
+under `/our-work/case-studies` and `/insights/announcements`), reports, organisations, people and testimonials, all
+tagged from one list of **tags**. The design is in
+[docs/superpowers/specs/2026-11-25-page-builder-blocks-design.md](superpowers/specs/2026-11-25-page-builder-blocks-design.md).
 
 ## Nested pages
 
@@ -180,8 +210,7 @@ it, and every page that uses it shows the change.
   unchanged. `globalBlock` is null when there is nothing to show (none chosen yet, or one that isn't published or no
   longer exists), and `chosen` says which, for the editors' notice. The global block's name isn't fetched: visitors
   never see it.
-- [PageBuilder](../app/components/PageBuilder.tsx) renders it in its place and takes its turn in the page's rhythm: with
-  today's alternating light and dark, the same global block can be light on one page and dark on another. Its root
+- [PageBuilder](../app/components/PageBuilder.tsx) renders it in its place, with its own section settings. Its root
   carries the page's path (so it drags) and its fields carry the global block's (so a click opens the global block).
   Where there is nothing to show, visitors see nothing and editors see a notice saying why.
 - A global block holds one block, and can't hold another global block. Both lists of blocks come from
@@ -193,45 +222,41 @@ it, and every page that uses it shows the change.
 
 ## Adding a block
 
-A block touches five places, always the same ones. TypeScript catches a missing component; this list catches the
-rest. The example is an **Image and text** block: an image (with the editor's choice of shape and fit), some text,
-which side the image sits on, and buttons.
+A block touches the same places every time. TypeScript catches a missing component or search entry; this list catches
+the rest. The example is a **Feature list** block: a section header, then items with a title and a line of text.
 
 ### 1. The schema
 
-A file in `sanity/schemaTypes/blocks/`. Build fields from the shared types, so the frontend's helpers fit them:
-`imageWithAlt` (alt text, caption, mobile version), `imageDisplay` (the image's shape, cover or contain: add it when
-editors should choose), `richText`, `link` (anywhere a link can go), `button` (a link with a label and a style, for a
-row of buttons: an array of them), `linkWithLabel`, and `reference` for other documents.
+A file in `sanity/schemaTypes/blocks/` (or a definition in `layoutBlocks.ts` or `feedBlocks.ts`). Build it from the
+shared pieces, so the frontend's helpers fit: `contentField()` and `settingsField` from
+[shared.ts](../sanity/schemaTypes/blocks/shared.ts) (the block's text and its section settings), `media` for any image
+or video, `link` or `linkWithLabel` for anywhere a link goes, `reference` for content types, and option lists from
+[sanity/richTextOptions.ts](../sanity/richTextOptions.ts) for any choice.
 
 ```ts
-// sanity/schemaTypes/blocks/imageTextBlock.ts
-import {ImageIcon} from '@sanity/icons/Image'
-import {defineArrayMember, defineField, defineType} from 'sanity'
-
-export const imageTextBlock = defineType({
-  name: 'imageTextBlock',
-  title: 'Image and text',
+export const featureList = defineType({
+  name: 'featureList',
+  title: 'Feature list',
   type: 'object',
-  icon: ImageIcon,
+  icon: UlistIcon,
   fields: [
-    defineField({name: 'image', type: 'imageWithAlt', validation: (rule) => rule.required()}),
-    // Optional: lets editors choose the image's shape, and cover or contain.
-    defineField({name: 'imageDisplay', title: 'Image display', type: 'imageDisplay'}),
-    defineField({name: 'content', type: 'richText'}),
+    contentField('Optional eyebrow, heading and standfirst.'),
     defineField({
-      name: 'imageSide',
-      title: 'Image side',
-      type: 'string',
-      options: {list: ['left', 'right'], layout: 'radio', direction: 'horizontal'},
-      initialValue: 'left',
+      name: 'items',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'featureItem',
+          fields: [defineField({name: 'title', type: 'string'}), defineField({name: 'text', type: 'text', rows: 2})],
+        }),
+      ],
     }),
-    defineField({name: 'buttons', type: 'array', of: [defineArrayMember({type: 'button'})]}),
+    settingsField,
   ],
-  // What the block list in the Studio shows.
   preview: {
-    select: {alt: 'image.alt', media: 'image'},
-    prepare: ({alt, media}) => ({title: alt || 'Image and text', subtitle: 'Image and text', media}),
+    select: {content: 'content'},
+    prepare: ({content}) => ({title: firstText(content) || 'Feature list', subtitle: 'Feature list'}),
   },
 })
 ```
@@ -248,21 +273,12 @@ In [app/lib/sanity/fragments.ts](../app/lib/sanity/fragments.ts), one projection
 separated by commas**: a missing one is a GROQ syntax error.
 
 ```ts
-export const imageTextBlockFragment = /* groq */ `
-  _type == "imageTextBlock" => {
-    image{ ${imageFragment} },
-    imageDisplay{ ${imageDisplayFragment} },
+export const featureListFragment = /* groq */ `
+  _type == "featureList" => {
     content[] ${richTextFragment},
-    imageSide,
-    buttons[]{ ${buttonFragment} }
+    items[]{ _key, title, text },
+    ${sectionSettingsFragment}
   }
-`
-
-export const blockFragment = /* groq */ `
-  _key,
-  _type,
-  ${textBlockFragment},
-  ${imageTextBlockFragment}
 `
 ```
 
@@ -270,101 +286,85 @@ Which fragment for which kind of field:
 
 | Field | Project it as | The component gets |
 | --- | --- | --- |
-| `imageWithAlt` | `image{ ${imageFragment} }` | everything `<SanityImage>` needs, mobile version included |
-| `imageDisplay` | `imageDisplay{ ${imageDisplayFragment} }` | the editor's shape and fit: `{...imageDisplayProps(block.imageDisplay)}` on `<SanityImage>` |
-| `richText` | `content[] ${richTextFragment}` | the text, with its links, images and buttons resolved, for `<RichText>` |
+| `richText` | `content[] ${richTextFragment}` | the text, with its links, media, buttons and cards resolved, for `<RichText>` |
+| `media` | `media{ ${mediaFragment} }` | everything `<Media>` needs |
+| `sectionSettings` | `${sectionSettingsFragment}` | `block.settings`, for `<Section>` |
 | `link` | `link{ ${linkFragment} }` | a link for `<SmartLink link={block.link}>`, whatever it points to |
-| an array of `button` | `buttons[]{ ${buttonFragment} }` | a row of buttons for `<Buttons buttons={block.buttons} />` |
-| `linkWithLabel` | `cta{ ${linkWithLabelFragment} }` | `cta.label`, and `cta.link` for `<SmartLink>` |
-| a reference to a page | `page->{ title, "href": ${PAGE_HREF_GROQ} }` | its title and current path |
-| a reference to a page or post | `item->{ title, "href": ${DOCUMENT_HREF_GROQ} }` | the same, for either |
-| anything else | its name: `imageSide` | the value as stored |
+| `linkWithLabel` | `viewAll{ ${linkWithLabelFragment} }` | `viewAll.label`, and `viewAll.link` for `<SmartLink>` |
+| a reference to a content type | `items[]->{ ${feedItemFragment} }` | its title, address, summary, media, tags and so on |
+| anything else | its name: `title` | the value as stored |
 
 - **Fetch only what the block renders**, field by field, never `...` (rich text is the exception: Portable Text needs
   the whole array).
-- **Never store or build a URL for a page or post.** Reference it and resolve it with `PAGE_HREF_GROQ` or
-  `DOCUMENT_HREF_GROQ` (both in [sanity/pagePaths.ts](../sanity/pagePaths.ts)), so the link follows the page when it
-  moves.
+- **Never store or build a URL for a page or document.** Reference it and resolve it with `DOCUMENT_HREF_GROQ`
+  ([sanity/pagePaths.ts](../sanity/pagePaths.ts)), so the link follows it when it moves.
 - **Write GROQ as literal text** (template literals of these constants are fine). TypeGen reads the queries without
-  running any code, so a fragment built with `.map()` or `+` has no type.
+  running any code, so a fragment built with `.map()` or `+` has no type. GROQ can't take a slice's length from a
+  field: fetch a fixed number and apply a limit in the component (see [app/lib/feeds.ts](../app/lib/feeds.ts)).
 
 ### 4. Its types: generated, never written
 
 While `npm run dev` runs, saving the schema or the fragment regenerates `schema.json` and `sanity.types.ts`
-([sanity.cli.ts](../sanity.cli.ts)); otherwise run `npm run typegen`. The block then appears in `PAGE_QUERY_RESULT`,
-and `BlockProps<'imageTextBlock'>` ([app/components/blocks/types.ts](../app/components/blocks/types.ts)) types the
-component's `block` from your projection: `block.image`, `block.buttons[0].label` and so on. A field the projection
-doesn't fetch isn't in the type, so the type always matches what the page actually receives. Commit the regenerated
-files: CI fails if they are out of date.
+([sanity.cli.ts](../sanity.cli.ts)); otherwise run `npm run typegen`. `BlockProps<'featureList'>`
+([app/components/blocks/types.ts](../app/components/blocks/types.ts)) then types the component's `block` from your
+projection. Commit the regenerated files: CI fails if they are out of date.
 
 ### 5. The component
 
 A file in `app/components/blocks/`, then one line in
-[app/components/blocks/index.ts](../app/components/blocks/index.ts): `imageTextBlock: ImageTextBlock`. Until that
-line exists, `npm run typecheck` fails, naming the missing block.
+[app/components/blocks/index.ts](../app/components/blocks/index.ts): `featureList: FeatureList`. Until that line
+exists, `npm run typecheck` fails, naming the missing block.
 
 ```tsx
-// app/components/blocks/ImageTextBlock.tsx
-import {stegaClean} from '@sanity/client/stega'
-import {imageDisplayProps} from '~/lib/sanity/image'
-import {Buttons} from '../Buttons'
-import {Container} from '../Container'
-import {RichText} from '../RichText'
-import {SanityImage} from '../SanityImage'
-import type {BlockProps} from './types'
-
-export function ImageTextBlock({block, dataSanity}: BlockProps<'imageTextBlock'>) {
-  // A value used in logic or a class, not shown as text: clean it of stega first.
-  const imageRight = stegaClean(block.imageSide) === 'right'
-
+export function FeatureList({block, index, dataSanity}: BlockProps<'featureList'>) {
+  const level = headingLevelAt(index)
+  const Heading = `h${Math.min(6, level + 1)}` as 'h3'
+  if (!block.items?.length) return null
   return (
-    <section data-sanity={dataSanity()} data-tone="light" className="bg-paper py-20 text-ink md:py-32">
-      <Container className="grid items-center gap-10 md:grid-cols-2">
-        <SanityImage
-          image={block.image}
-          layout="half"
-          {...imageDisplayProps(block.imageDisplay)}
-          data-sanity={dataSanity('image')}
-          className={imageRight ? 'md:order-last' : ''}
-        />
-        <div>
-          <RichText value={block.content} data-sanity={dataSanity('content')} />
-          <Buttons buttons={block.buttons} className="mt-8" data-sanity={dataSanity('buttons')} />
-        </div>
+    <Section settings={block.settings} data-sanity={dataSanity()}>
+      <Container>
+        <BlockHeader content={block.content} headingLevel={level} dataSanity={dataSanity('content')} />
+        <ul data-sanity={dataSanity('items')} className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {block.items.map((item) => (
+            <li key={item._key} className="border-t border-line pt-5">
+              <Heading className="type-h4">{item.title}</Heading>
+              {item.text ? <p className="mt-2 text-muted">{item.text}</p> : null}
+            </li>
+          ))}
+        </ul>
       </Container>
-    </section>
+    </Section>
   )
 }
 ```
 
 What every block does:
 
-- **`dataSanity()` on its root element**, which lets editors drag, reorder and insert blocks in Presentation, and
-  **`dataSanity('field')` on the element that renders each field**, for click-to-edit (see
+- **`<Section>` around it**, with `data-sanity={dataSanity()}`: background, spacing and anchor from its settings, and
+  `data-tone="dark"` on a dark one. `dataSanity()` on the root lets editors drag, reorder and insert blocks in
+  Presentation; **`dataSanity('field')` on the element that renders each field** gives click-to-edit (see
   [Visual editing in the page builder](draft-mode.md#visual-editing-in-the-page-builder)).
-- **Images through `<SanityImage>`**, with the `layout` that says how wide the image is shown (`half` here: two across
-  from `md` up). **Text through `<RichText>`**, **links through `<SmartLink>`**, **buttons through `<Buttons>`**. See
-  [the components](components.md).
-- **`stegaClean()` any string used in logic, a class name or an attribute**. Visible text keeps its stega, which is what
-  makes it clickable in Presentation.
-- **`data-tone="dark"` on a dark section**, so rich text colours and buttons switch to their dark-background versions.
-- **If the block can be first on a page**, its heading is the page's `<h1>`: pass `headingLevel={index === 0 ? 1 : 2}`
-  to `RichText`, as [TextBlock.tsx](../app/components/blocks/TextBlock.tsx) does.
+- **Text through `<RichText>` (or `<BlockHeader>`), images and video through `<Media>`, links through `<SmartLink>`,
+  buttons through `<Buttons>`.** See [the components](components.md).
+- **Native Tailwind only**: tokens and type styles for colour and type, no hand-written classes or arbitrary values
+  (see [Theming](theming.md)). Anything that should change on a dark section uses the `in-data-[tone=dark]:` variant.
+- **`stegaClean()` any string used in logic, a class name or an attribute**, and `pickOption()` for any option value.
+  Visible text keeps its stega, which is what makes it clickable in Presentation.
+- **Heading levels from `headingLevelAt(index)`**: the first block on a page holds its `<h1>`; headings inside items
+  sit one level below the block's.
+- **Nothing to show, nothing rendered**: a block with no items returns `null`, never an empty padded section.
 
-### 6. The rest, when it applies
+### 6. The rest
 
-- **Images in the sitemap.** Rich text images in any block's `content` field are already included. Add other image
-  fields to `SITEMAP_QUERY` in [app/lib/sanity/queries.ts](../app/lib/sanity/queries.ts), once for the page's own
-  blocks and once for its global blocks:
-  `+ coalesce(pageBuilder[_type == "imageTextBlock"].image.asset->url, [])` and
-  `+ coalesce(pageBuilder[_type == "reference"]->block[_type == "imageTextBlock"].image.asset->url, [])`.
-- **Search.** Give the block an entry in `BLOCK_TEXT` in [app/lib/search/records.ts](../app/lib/search/records.ts),
-  saying which of its fields are headings and which are body text, so site search finds its words. TypeScript asks
-  for it once the block is in the schema and the types are regenerated (see [Search](search.md)).
-- **Placeholder content.** Add an example to a page in [scripts/seed.mjs](../scripts/seed.mjs), so a new project starts
-  with one.
-- **Check it.** `npm run check`, then add the block to a page in the Studio and try it in Presentation: click each
-  field, drag the block. Run `npm run schema:deploy` when you deploy, so Sanity's hosted copy of the schema has it too.
+- **Search.** Give the block an entry in `BLOCK_TEXT` in [app/lib/search/records.ts](../app/lib/search/records.ts), and
+  its fields in `searchBlockFragment` ([app/lib/sanity/queries.ts](../app/lib/sanity/queries.ts)), so site search finds
+  its words. TypeScript asks for the entry once the types are regenerated (see [Search](search.md)).
+- **Images in the sitemap.** Media in a block's `media` field and in its rich text are already included. Add other
+  image fields to `SITEMAP_QUERY`.
+- **The home page's example.** Add one to `PAGE` in [scripts/seed-blocks.mjs](../scripts/seed-blocks.mjs); the block
+  library test checks every block is there.
+- **Check it.** `npm run check`, then try it in Presentation: click each field, drag the block. Run
+  `npm run schema:deploy` when you deploy, so Sanity's hosted copy of the schema has it too.
 
 ## Adding a document type with its own URL
 
@@ -389,15 +389,3 @@ everywhere a URL is used. In order:
 
 `npm test` checks steps 2, 4, 5 and 6 for every document type with a slug
 ([tests/documentTypes.test.ts](../tests/documentTypes.test.ts)).
-
-## Suggested next blocks
-
-Natural additions, based on the structure of the reference site:
-
-1. **Hero with video**: looping background video with a headline overlay.
-2. **Image + text split**: image left or right, with a short text column.
-3. **Three-up feature cards**: image, title and blurb, three across.
-4. **Numbered process steps**: numbered lists already render this way; a dedicated block would allow per-step images.
-5. **Logo wall**: a grid of client logos with optional links.
-6. **Services grid**: a numbered grid of services with short descriptions.
-7. **Closing CTA band**: a block version of the footer's big call to action.

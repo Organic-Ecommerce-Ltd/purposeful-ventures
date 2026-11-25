@@ -150,8 +150,8 @@ describe('search service', () => {
     const service = createSearchService({
       loadRecords: async () => toSearchRecords(await content.loadPublished(SEARCH_QUERY)),
     })
-    // Only in the body of the home page's testimonial.
-    const response = await service.search(search('testimonial'))
+    // Only in the home page's quote.
+    const response = await service.search(search('partner'))
     expect(response.results.map((result) => result.href)).toContain('/')
   })
 })

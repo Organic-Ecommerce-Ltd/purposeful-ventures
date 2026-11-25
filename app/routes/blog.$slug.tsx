@@ -71,7 +71,7 @@ export default function Post({loaderData}: Route.ComponentProps) {
     <article>
       <header className="bg-background pb-12 pt-16 text-foreground md:pb-20 md:pt-28">
         <Container>
-          <p className="mb-6 flex flex-wrap items-center gap-x-4 text-sm font-semibold uppercase tracking-[0.22em]">
+          <p className="mb-4 flex flex-wrap items-center gap-x-4 type-eyebrow">
             <Link to={BLOG_PATH} className="underline-offset-4 hover:underline">
               Blog
             </Link>
@@ -80,14 +80,14 @@ export default function Post({loaderData}: Route.ComponentProps) {
           </p>
           <h1
             data-sanity={field('title')}
-            className="max-w-6xl text-balance text-[clamp(2.75rem,9vw,8rem)] font-black uppercase leading-[0.88] tracking-[-0.045em]"
+            className="max-w-4xl type-display"
           >
             {post.title}
           </h1>
           {post.excerpt ? (
             <p
               data-sanity={field('excerpt')}
-              className="mt-8 max-w-3xl text-[clamp(1.4rem,2.6vw,2.4rem)] leading-[1.2] tracking-[-0.015em]"
+              className="mt-6 max-w-3xl type-lead"
             >
               {post.excerpt}
             </p>

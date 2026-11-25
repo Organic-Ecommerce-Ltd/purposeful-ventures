@@ -13,6 +13,7 @@ import {
 import type {Route} from './+types/root'
 import './app.css'
 import {SITE_NAME} from '../sanity/siteConfig'
+import {BUTTON_CLASSES} from './components/Buttons'
 import {Container} from './components/Container'
 import {SiteFooter} from './components/SiteFooter'
 import {SiteHeader} from './components/SiteHeader'
@@ -152,14 +153,14 @@ export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
   return (
     <section className="bg-background py-28 text-foreground md:py-40">
       <Container>
-        <p className="mb-6 text-sm font-semibold uppercase tracking-[0.22em]">Error {status}</p>
-        <h1 className="mb-8 text-balance text-[clamp(3rem,11vw,10rem)] font-black uppercase leading-[0.88] tracking-[-0.045em]">
+        <p className="mb-4 type-eyebrow">Error {status}</p>
+        <h1 className="mb-6 type-display">
           {heading}
         </h1>
         <p className="max-w-2xl whitespace-pre-line text-xl">{details}</p>
         <a
           href="/"
-          className="mt-10 inline-flex rounded-full bg-foreground px-6 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-background hover:bg-muted"
+          className={`mt-8 ${BUTTON_CLASSES.primary}`}
         >
           Back to home
         </a>

@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react'
 import {Form, Link, redirect, useLocation, useNavigation} from 'react-router'
 import type {Route} from './+types/search'
+import {BUTTON_CLASSES} from '~/components/Buttons'
 import {Container} from '~/components/Container'
 import {SearchSnippet} from '~/components/SearchSnippet'
 import {MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, PAGE_RESULT_LIMIT, parseSearchParams} from '~/lib/search/params'
@@ -53,7 +54,7 @@ function searchHref(query: string, type: SearchType | null, page = 1) {
 }
 
 const FILTER_LINK =
-  'rounded-full border border-foreground px-4 py-1.5 text-sm font-semibold uppercase tracking-[0.14em] aria-[current=true]:bg-foreground aria-[current=true]:text-background hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
+  'border border-current px-3 py-1.5 text-sm font-semibold aria-[current=true]:bg-foreground aria-[current=true]:text-background hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
 
 export default function Search({loaderData}: Route.ComponentProps) {
   const {query, type, page, response, unavailable, tooShort} = loaderData
@@ -77,7 +78,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
   return (
     <section className="bg-background pb-20 pt-16 text-foreground md:pb-28 md:pt-24">
       <Container>
-        <h1 className="text-[clamp(3rem,10vw,8rem)] font-black uppercase leading-[0.86] tracking-[-0.045em]">Search</h1>
+        <h1 className="type-display">Search</h1>
 
         <Form method="get" action="/search" role="search" className="mt-10 flex max-w-2xl gap-3">
           <label htmlFor="search-page-query" className="sr-only">
@@ -93,12 +94,12 @@ export default function Search({loaderData}: Route.ComponentProps) {
             defaultValue={query}
             maxLength={MAX_QUERY_LENGTH}
             placeholder="Search the site"
-            className="min-w-0 flex-1 border border-foreground bg-background px-4 py-3 text-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="min-w-0 flex-1 border border-foreground bg-background px-4 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           />
           {type ? <input type="hidden" name="type" value={type} /> : null}
           <button
             type="submit"
-            className="rounded-full bg-foreground px-6 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-background hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className={BUTTON_CLASSES.primary}
           >
             Search
           </button>
@@ -116,32 +117,32 @@ export default function Search({loaderData}: Route.ComponentProps) {
 
         <div className="mt-12 max-w-3xl" aria-live="polite" aria-busy={searching}>
           {slow ? (
-            <p className="mb-6 text-sm font-semibold uppercase tracking-[0.14em] text-foreground/70">Searching…</p>
+            <p className="mb-6 text-sm text-muted">Searching…</p>
           ) : null}
           {tooShort ? (
-            <p className="text-xl">Type at least {MIN_QUERY_LENGTH} letters to search.</p>
+            <p className="type-lead">Type at least {MIN_QUERY_LENGTH} letters to search.</p>
           ) : unavailable ? (
-            <p className="text-xl">Search isn’t available right now. Try again shortly.</p>
+            <p className="type-lead">Search isn’t available right now. Try again shortly.</p>
           ) : response && response.total === 0 ? (
-            <p className="text-xl">No results for “{query}”. Try fewer or different words.</p>
+            <p className="type-lead">No results for “{query}”. Try fewer or different words.</p>
           ) : response ? (
             <>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground/70">
+              <p className="text-sm text-muted">
                 {response.total === 1 ? '1 result' : `${response.total} results`} for “{query}”
               </p>
-              <ol className="mt-6 divide-y divide-foreground/15 border-y border-foreground/15">
+              <ol className="mt-6 divide-y divide-line border-y border-line">
                 {response.results.map((result) => (
                   <li key={result.id} className="group relative py-6">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground/60">{result.typeLabel}</p>
-                    <h2 className="mt-1 text-2xl font-bold leading-tight tracking-[-0.02em]">
+                    <p className="type-eyebrow text-muted">{result.typeLabel}</p>
+                    <h2 className="mt-1 type-h4">
                       <Link
                         to={result.href}
-                        className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-current group-hover:decoration-2 group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-foreground"
+                        className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-foreground"
                       >
                         {result.title}
                       </Link>
                     </h2>
-                    <p className="mt-2 text-foreground/80">
+                    <p className="mt-2 text-muted">
                       <SearchSnippet parts={result.snippet} />
                     </p>
                   </li>
@@ -150,7 +151,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
               {pages > 1 ? (
                 <nav
                   aria-label="Result pages"
-                  className="mt-10 flex items-center justify-between gap-6 text-sm font-semibold uppercase tracking-[0.14em]"
+                  className="mt-10 flex items-center justify-between gap-6 text-sm font-semibold"
                 >
                   {page > 1 ? (
                     <Link
@@ -163,7 +164,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
                   ) : (
                     <span />
                   )}
-                  <span className="text-foreground/60">
+                  <span className="text-muted">
                     Page {page} of {pages}
                   </span>
                   {page < pages ? (

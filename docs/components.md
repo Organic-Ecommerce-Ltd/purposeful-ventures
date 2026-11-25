@@ -1,8 +1,10 @@
-# The text and image components, links and buttons, and the header
+# The text and media components, links and buttons, and the header
 
-`RichText` and `SanityImage` are the two building blocks every block should compose. They render only their own
-content (no layout), inherit the text colour, and pass extra props through, so they drop into a hero, a card, a
-split layout or anything else.
+`RichText` (the one text editor's output) and `Media` (the one image and video component, built on `SanityImage`) are
+what every block composes. They render only their own content (no layout), follow their section's colours, and pass
+extra props through, so they drop into a hero, a card, a split layout or anything else. Blocks wrap them in
+`<Section>` ([app/components/blocks/Section.tsx](../app/components/blocks/Section.tsx)) for background, spacing and
+anchor.
 
 ## `<SanityImage>`
 
@@ -60,55 +62,57 @@ cropped to fill it or fitted inside) adds an **Image display** field (`imageDisp
 `content[] ${richTextFragment}`):
 
 ```tsx
-<RichText value={block.content} headingLevel={1} lead />                    // a page's title text
-<RichText value={card.body} size="compact" headingLevel={3} />              // text in a card
-<RichText value={body} components={{types: {callout: Callout}}} anchors anchorPrefix="body" />
+<RichText value={block.content} headingLevel={1} size="lg" />           // a hero's text
+<RichText value={item.content} headingLevel={3} size="sm" />            // text in a card or accordion
+<RichText value={body} components={{types: {buttonGroup: Centred}}} anchors anchorPrefix="body" />
 ```
+
+It renders with Tailwind Typography as it comes (`prose prose-neutral`, `prose-invert` inside a dark section). Each
+text style carries its type style (`type-h1` ... `type-eyebrow`, see [Theming](theming.md)), so an editor's "Heading 1"
+looks the same whichever heading level it is.
 
 | Prop | What it does |
 | --- | --- |
 | `headingLevel` | Where the text sits in the page outline (default `2`; a page title is `1`; inside a card with its own `h2`, `3`). Editors pick how a heading *looks*; this decides which element it *is*, so the outline stays valid anywhere. |
-| `size` | `default` is the editorial page scale; `compact` suits cards. |
-| `components` | Extend or override rendering (add a type such as a callout, restyle a style) without forking the component. |
+| `size` | `sm` (cards, accordion answers, timeline entries), `base` (default) or `lg` (heroes, call to action banners): `prose-sm`, `prose` or `prose-lg`. |
+| `components` | Extend or override rendering (centre a banner's buttons, restyle a style) without forking the component. Pass a stable object, defined outside your component. |
 | `anchors`, `anchorPrefix` | `id`s on h1 to h3 for deep links. Use a prefix when several texts share a page. |
-| `imageLayout` | How wide inline images are shown, which sets their `sizes`. Defaults to `container`, because an image between paragraphs fills the text's width. Say `prose` for text kept to a column (the image is capped to it too). |
-| `lead`, `as`, `className`, ... | Intro-paragraph size, the wrapper element, and anything else, passed to the wrapper (`data-sanity` works). |
+| `imageLayout` | How wide media between paragraphs is shown, which sets images' `sizes`. Defaults to `container`; say `prose` for text kept to the narrow column. |
+| `as`, `className`, ... | The wrapper element, and anything else, passed to the wrapper (`data-sanity` works). |
 
-**What editors can use** (all of it is on the seeded `/style-guide` page, which doubles as a visual reference):
+**What editors can use** (all of it is on the home page: `npm run seed:blocks`):
 
 | | |
 | --- | --- |
-| Styles | normal, **lead paragraph**, **small print**, headings 1 to 4, quote |
-| Lists | bullets, numbered (rendered as steps), **checklist** |
-| Marks | bold, italic, **underline, strikethrough, code, superscript, subscript, highlight, serif italic, caps** |
-| Colour | **text colour and marker-pen background** for words mid-line (accent, blue, coral, muted / ink). Each has a light-background and a dark-background look, so it stays legible; sections set `data-tone` |
-| Links | anything a link can point to (see [Links and buttons](#links-and-buttons)), **underlined or bold** |
-| Blocks | image (with caption), **callout** (info, tip, warning, note), **buttons** (side by side: primary, secondary, outline), **video** (YouTube or Vimeo: a poster until someone presses play, so no player code or third-party request before then), **pull quote** with attribution, **divider** |
+| Styles | normal, **lead paragraph**, **small print**, **eyebrow**, headings 1 to 4 |
+| Lists | bullets, numbered |
+| Marks | bold, italic, underline |
+| Links | anything a link can point to (see [Links and buttons](#links-and-buttons)) |
+| Components | **media** (image, looping video or YouTube/Vimeo video: a poster until someone presses play), **quote**, **stat**, **buttons** (up to two: primary, secondary), **embed**, **card grid** |
 
-**Adding a choice** (a colour, a style, a callout tone): add it to
-[sanity/richTextOptions.ts](../sanity/richTextOptions.ts). The Studio offers it straight away. TypeScript then refuses
-to compile until the renderer in `RichText.tsx` handles it (its tables are typed by the vocabulary), and the tests fail
-until `app.css` styles it. Existing content keeps working: values that aren't in the vocabulary render with the default
-look.
+The components between paragraphs are the same components blocks use: `<Media>`, `<Quote>`, `<Stat>`, `<Buttons>`,
+`<Embed>`, `<Cards>`. A card grid in rich text takes plain titles and text, so rich text never nests in rich text.
 
-Images are rendered by `SanityImage`, and callouts nest `RichText` for their own body. Helpers in
-[app/lib/richtext.ts](../app/lib/richtext.ts): `richTextExcerpt()` (a clean summary of the first paragraph, used as the
-meta description when an editor hasn't written one), `plainText()`, `headingLevelFor()`.
+**Adding a choice** (a style, a component): add it to [sanity/richTextOptions.ts](../sanity/richTextOptions.ts). The
+Studio offers it straight away. TypeScript then refuses to compile until the renderer in `RichText.tsx` handles it (its
+tables are typed by the vocabulary). Existing content keeps working: values that aren't in the vocabulary render with
+the default look. Removing a choice means moving existing content: see `migrations/wireframe-vocabulary`.
 
-## Composing them
+## `<Media>`
 
-For example, the body of a future "feature card" block:
+[app/components/Media.tsx](../app/components/Media.tsx), for any `media` value (query it with
+`media{ ${mediaFragment} }`). It renders an image through `<SanityImage>`, a looping video (muted, starts unless the
+visitor prefers less motion, with a pause control), or a YouTube or Vimeo video through `<VideoEmbed>`.
 
 ```tsx
-<article>
-  <div className="relative aspect-[4/3]">
-    <SanityImage image={card.image} layout="third" fill />
-  </div>
-  <RichText value={card.text} size="compact" headingLevel={3} />
-</article>
+<Media media={block.media} layout="half" aspectRatio={4 / 3} />   // a shape the block fixes
+<Media media={item.media} layout="third" />                       // the editor's chosen shape
+<Media media={block.media} layout="full" fill priority />          // fills a positioned parent (the media hero)
 ```
 
-`seo.image` (and a post's main image) feed `og:image` and `twitter:image` through `socialImage()` and `buildMeta()`.
+Helpers in [app/lib/richtext.ts](../app/lib/richtext.ts): `richTextExcerpt()` (a clean summary of the first paragraph,
+used as the meta description and a card's summary when an editor hasn't written one), `plainText()`,
+`headingLevelFor()`.
 
 ## Links and buttons
 
@@ -128,11 +132,10 @@ destination. Editors choose:
 Web addresses and files can open in a new tab. Menus, redirects and calls to action use the link as it is.
 Things that show a link dress it up themselves:
 
-- **Words in rich text** add a **Look**: **Underline** (the default) or **Bold** (`LINK_STYLES` in
-  [sanity/richTextOptions.ts](../sanity/richTextOptions.ts), styled by `.rt-link` and `.rt-link-bold` in `app.css`).
-- **A button** (`button`) adds a label and a style: **Primary**, **Secondary** or **Outline** (`BUTTON_STYLES`, styled
-  by `.rt-button-*`). A **Buttons** group (`buttonGroup`) puts several side by side, wrapping on small screens. Rich
-  text offers it between paragraphs; a block gives itself a field of buttons.
+- **Words in rich text** are underlined, as Tailwind Typography styles links.
+- **A button** (`button`) adds a label and a style: **Primary** or **Secondary** (`BUTTON_STYLES`, styled by
+  `BUTTON_CLASSES` in [app/components/Buttons.tsx](../app/components/Buttons.tsx)). A **Buttons** group (`buttonGroup`,
+  up to two) puts them side by side, stacked full width on phones. Blocks get theirs through their rich text.
 - **A menu item** adds a label, and the header styles it.
 
 On the site, one component renders every link: **`<SmartLink>`** ([app/components/SmartLink.tsx](../app/components/SmartLink.tsx)).

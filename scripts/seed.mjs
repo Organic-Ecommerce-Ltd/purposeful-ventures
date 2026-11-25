@@ -1,6 +1,7 @@
 /**
  * Seeds the dataset with original placeholder content for the site (SITE_NAME in sanity/siteConfig.ts), mirroring the
- * structure of a school-focused agency site: site settings, pages (some nested), a global block and posts.
+ * structure of a small organisation's site: site settings, pages (some nested), a global block and posts. It is the
+ * fixture the tests run on. Don't import it into a dataset with real content: it replaces documents with the same ids.
  *
  *   npm run seed            build .seed/seed.ndjson and import it (replaces docs with the same ids)
  *   npm run seed -- --dry   only build .seed/seed.ndjson
@@ -200,9 +201,9 @@ export function buildDocuments() {
       navItem('Blog', pageLink(BLOG_SLUG)),
       navItem('Contact', pageLink('contact')),
     ],
-    headerCta: {_type: 'linkWithLabel', label: 'Enquire', link: pageLink('contact')},
+    headerCta: {_type: 'linkWithLabel', label: 'Get in touch', link: pageLink('contact')},
     footer: {
-      ctaHeading: 'Have a school story worth telling?',
+      ctaHeading: 'Placeholder closing call to action',
       ctaLink: {_type: 'linkWithLabel', label: 'Contact us', link: pageLink('contact')},
       socialLinks: [
         {_type: 'socialLink', _key: key('o'), label: 'Instagram', url: 'https://www.instagram.com/'},
@@ -233,24 +234,24 @@ export function buildDocuments() {
     page({
       path: HOME_SLUG,
       title: 'Home',
-      description: `${SITE_NAME} is a placeholder creative studio for schools.`,
+      description: `Placeholder description for the ${SITE_NAME} home page.`,
       blocks: [
         textBlock(
-          h4('Creative agency for schools'),
-          h1('We make schools *impossible* to ignore'),
+          h4('Placeholder eyebrow'),
+          h1('Page title in a few *words*'),
           p(
-            `${SITE_NAME} is a made-up creative studio that shows what a bold, school-focused website can look like. Replace this placeholder copy in the Studio.`,
+            `Placeholder introduction for ${SITE_NAME}. Replace this copy in the Studio.`,
           ),
-          p('**Brand, film and web** for admissions teams who want to be remembered.'),
+          p('**Bold words** and plain words, as placeholder copy.'),
         ),
         textBlock(
           h4('What we do'),
-          h2('One studio, four *simple* steps'),
+          h2('Four *simple* steps'),
           p(
-            'We work with school leaders to find a clear story, tell it beautifully, and put it where families will find it.',
+            'A placeholder paragraph introducing a short process.',
           ),
           steps([
-            '**Listen.** We begin with your pupils, parents and staff.',
+            '**Listen.** Placeholder step one.',
             '**Shape.** Insight becomes one clear, confident story.',
             '**Make.** Brand, film, copy and a website to carry it.',
             '**Launch.** We ship, measure and keep improving.',
@@ -259,15 +260,15 @@ export function buildDocuments() {
         textBlock(
           h2('Work that *moves* people'),
           p(
-            'From open-day campaigns to full rebrands, every project starts with one question: what would make a family say *this is the one*?',
+            'Placeholder paragraph with *emphasis*, introducing the work below.',
           ),
           p('Explore the [portfolio](/portfolio), or read a [case study](/portfolio/case-studies).'),
         ),
         textBlock(
           quote(
-            'Placeholder testimonial: the team made our open day feel like an event.',
+            'Placeholder quote from a partner organisation, kept to around thirty words so it reads at a glance.',
             undefined,
-            'Head of Admissions',
+            'Role',
             'Fictional Academy (placeholder)',
           ),
         ),
@@ -286,8 +287,8 @@ export function buildDocuments() {
           h2('Recent *projects*'),
           bullets([
             'Fictional Academy: a new brand and website',
-            'Northgate School: an admissions film series',
-            'St Example’s: an open-day campaign',
+            'Placeholder project one',
+            'Placeholder project two',
           ]),
           p('Want the full story behind one of them? Read the [case studies](/portfolio/case-studies).'),
         ),
@@ -305,11 +306,11 @@ export function buildDocuments() {
         textBlock(
           h2('The Fictional Academy *story*'),
           h3('The brief'),
-          p('A placeholder school wanted families to see what makes it different, not just what it offers.'),
+          p('Placeholder summary of the challenge.'),
           h3('What we did'),
           p('We ran listening sessions, wrote a new story, filmed a short series and rebuilt the website.'),
           h3('The result'),
-          p('Placeholder outcome: more enquiries, more visits, and a team proud to share the site.'),
+          p('Placeholder summary of the outcome.'),
         ),
       ],
     }),
@@ -345,7 +346,7 @@ export function buildDocuments() {
         textBlock(
           h2('Three *tools*'),
           bullets([
-            '[Beacon](/the-tech/beacon): collect and shape your school’s stories',
+            '[Beacon](/the-tech/beacon): placeholder product one',
             '[Compass](/the-tech/compass): see which parts of the story land',
             '[Lantern](/the-tech/lantern): score how clearly you tell it',
           ]),
@@ -360,13 +361,13 @@ export function buildDocuments() {
           h4('The tech'),
           h1('*Beacon*'),
           p(
-            'A placeholder product page. Imagine a tool that turns a school’s best moments into a story families can feel.',
+            'A placeholder product page.',
           ),
         ),
         textBlock(
           h2('What it *does*'),
           bullets([
-            'Collects stories, photos and film from across the school',
+            'Placeholder feature one',
             'Shapes them into a consistent, on-brand narrative',
             'Publishes them to your website and social channels',
           ]),
@@ -382,14 +383,14 @@ export function buildDocuments() {
           h4('The tech'),
           h1('*Compass*'),
           p(
-            'A placeholder product page. Imagine a dashboard that shows which parts of your story families respond to.',
+            'A placeholder product page.',
           ),
         ),
         textBlock(
           h2('What it *shows*'),
           bullets([
-            'Which pages and films lead to enquiries',
-            'How families move from first visit to open day',
+            'Placeholder feature two',
+            'Placeholder feature three',
             'Where your message is clear, and where it isn’t',
           ]),
         ),
@@ -403,7 +404,7 @@ export function buildDocuments() {
         textBlock(
           h4('The tech'),
           h1('*Lantern*'),
-          p('A placeholder product page. Imagine a rating that scores how clearly a school tells its story.'),
+          p('A placeholder product page.'),
         ),
         textBlock(
           h2('How it *scores*'),
@@ -423,14 +424,14 @@ export function buildDocuments() {
         textBlock(
           h4('Podcast'),
           h1('The *podcast*'),
-          p('Conversations with school leaders about people, purpose and storytelling. Placeholder episodes below.'),
+          p('Placeholder introduction. Placeholder episodes below.'),
         ),
         textBlock(
           h2('Latest *episodes*'),
           bullets([
-            'Episode 03: Why open days matter more than prospectuses',
-            'Episode 02: Telling a school’s story on film',
-            'Episode 01: What families really ask',
+            'Episode 03: Placeholder title',
+            'Episode 02: Placeholder title',
+            'Episode 01: Placeholder title',
           ]),
         ),
       ],
@@ -439,12 +440,12 @@ export function buildDocuments() {
     page({
       path: BLOG_SLUG,
       title: 'Blog',
-      description: 'Notes, ideas and updates from the studio.',
+      description: 'Placeholder posts.',
       blocks: [
         textBlock(
           h1('The *blog*'),
           p(
-            'Notes, ideas and placeholder posts from the studio. This introduction is the blog page’s own content: edit it in the Studio, and the posts follow below.',
+            'Placeholder posts. This introduction is the blog page’s own content: edit it in the Studio, and the posts follow below.',
           ),
         ),
       ],
@@ -458,7 +459,7 @@ export function buildDocuments() {
           h4('Contact'),
           h1('Let’s *talk*'),
           p(
-            'Tell us about your school and what you’d like to change. This is placeholder copy: add real contact details in the Studio.',
+            'Placeholder copy: add real contact details in the Studio.',
           ),
         ),
         textBlock(
@@ -514,10 +515,10 @@ export function buildDocuments() {
           quote(
             'A quote, with who said it. Around thirty words, so it reads at a glance.',
             'Alex Example',
-            'Head of Admissions',
+            'Role',
             'Fictional Academy',
           ),
-          stat('120+', 'Schools we have worked with', 'Placeholder figure, 2026'),
+          stat('120+', 'Stat label in a few words', 'Source, year'),
           cards('3', [
             ['Portfolio', 'A card links to a page, with its own title and text.', 'portfolio'],
             ['The tech', 'Card grids sit between paragraphs too.', 'the-tech'],
@@ -548,54 +549,54 @@ export function buildDocuments() {
   const posts = [
     post({
       slug: 'five-questions-every-open-day-should-answer',
-      title: 'Five questions every open day should answer',
+      title: 'Placeholder post one',
       publishedAt: '2026-09-28T09:00:00.000Z',
-      excerpt: 'Placeholder post: the questions families bring with them, and how to answer them before they ask.',
+      excerpt: 'Placeholder excerpt for the first post.',
       body: [
         p(
-          'This is placeholder content for a blog post. Families arrive at an open day with questions they may never say out loud.',
+          'This is placeholder content for a blog post.',
         ),
         h2('The questions *behind* the questions'),
         bullets([
-          'Will my child be known here?',
-          'What happens when things go wrong?',
-          'What will the next five years feel like?',
+          'List item one',
+          'List item two',
+          'List item three',
         ]),
-        quote('Answer the question they’re really asking.'),
+        quote('A short placeholder quote.'),
         p('Replace this copy with your own writing in the Studio.'),
       ],
     }),
     post({
       slug: 'why-your-school-website-is-an-admissions-tool',
-      title: 'Why your school website is really an admissions tool',
+      title: 'Placeholder post two',
       publishedAt: '2026-09-12T09:00:00.000Z',
-      excerpt: 'Placeholder post: treat the website as the first open day, not as an online brochure.',
+      excerpt: 'Placeholder excerpt for the second post.',
       body: [
         p(
-          'This is placeholder content. For many families the website is the first visit, and sometimes the only one before an application.',
+          'This is placeholder content for a blog post.',
         ),
-        h2('Make the *first* visit count'),
-        p('Lead with people, show real moments, and make the next step obvious on every page.'),
+        h2('A placeholder *heading*'),
+        p('A placeholder paragraph.'),
         h3('Three quick checks'),
         steps([
-          'Can a parent tell what makes you different in ten seconds?',
-          'Is there a clear way to book a visit?',
-          'Does it work well on a phone?',
+          'Step one',
+          'Step two',
+          'Step three',
         ]),
       ],
     }),
     post({
       slug: 'notes-from-the-studio-telling-a-school-story-on-film',
-      title: 'Notes from the studio: telling a school’s story on film',
+      title: 'Placeholder post three',
       publishedAt: '2026-08-30T09:00:00.000Z',
-      excerpt: 'Placeholder post: what we learned filming in classrooms, corridors and on the touchline.',
+      excerpt: 'Placeholder excerpt for the third post.',
       body: [
-        p('This is placeholder content from a fictional studio. The best school films rarely feel like adverts.'),
-        h2('Film the *ordinary*'),
+        p('This is placeholder content for a blog post.'),
+        h2('Another placeholder *heading*'),
         p(
-          'A lesson in full flow, a corridor at break time, a coach on the touchline: these moments say more than a script.',
+          'A placeholder paragraph.',
         ),
-        quote('Let the school speak for itself.'),
+        quote('A short placeholder quote.'),
         p('Swap this copy for your own and add a main image in the Studio.'),
       ],
     }),

@@ -76,20 +76,20 @@ see stale pages, or worse, an editor's drafts.
   same page with the draft cookie (via Presentation) and check it is never a hit; publish an edit and check the
   page updates after the purge.
 
-## Page builder (when you rewrite the blocks)
+## Page builder and theming
 
-- [ ] **Make layout an editor's choice, not a position.** Today the first text block becomes the hero and later
-  blocks alternate light and dark by index ([app/components/blocks/TextBlock.tsx](app/components/blocks/TextBlock.tsx)),
-  so reordering changes styling. Give the hero its own block type, and sections an explicit style field (light/dark,
-  spacing). Keep `data-tone` for the dark style: rich text colours rely on it.
-- [ ] **Follow the block checklist** in [docs/pages.md](docs/pages.md) ("Adding a block"): schema, projection in
-  [fragments.ts](app/lib/sanity/fragments.ts), component in [blocks/index.ts](app/components/blocks/index.ts) (its type
-  is generated, so a missing component fails the typecheck). Pass `dataSanity(...)` to each field for click-to-edit.
-- [ ] **Keep the sitemap's images in step.** `SITEMAP_QUERY` in [queries.ts](app/lib/sanity/queries.ts) collects images
-  from the text block's `content` only, on the page and in its global blocks. Add each new block field that holds
-  images to both lines.
-- [ ] **Fetch only what each block renders.** Write each block's projection field by field rather than with `...`
-  (rich text is the exception: Portable Text needs the whole array).
+The wireframes' 15 blocks, the content types and the neutral styling are built (25 November 2026; see
+[docs/pages.md](docs/pages.md#the-blocks) and [docs/theming.md](docs/theming.md)). Still to do:
+
+- [ ] **Theme it** once the design is agreed: colour tokens, type scale and typeface in [app/app.css](app/app.css)
+  (see [docs/theming.md](docs/theming.md)).
+- [ ] **Header, footer and the other globals** from the wireframes (breadcrumb, announcement banner, cookie banner,
+  filter bar, load more, mobile menu). The header and footer are plain placeholders today.
+- [ ] **Cookie consent for embeds.** The embed block stores a fallback link and a consent note but loads straight away;
+  make it wait for consent once the cookie banner exists.
+- [ ] **The case study, announcement and report templates** (T09, T10, T13): their pages are a plain template today
+  ([app/routes/item.tsx](app/routes/item.tsx)).
+- [ ] **Build the template pages** (T01 to T25) in the Studio from the blocks.
 
 ## Redirects
 

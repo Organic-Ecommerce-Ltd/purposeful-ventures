@@ -47,7 +47,7 @@ export const meta: Route.MetaFunction = ({loaderData, matches, location}) => {
         : loaderData?.isHome
           ? // The homepage says what the site is, and who is behind it.
             siteJsonLd({name, url: `${origin}/`, logo: `${origin}/apple-touch-icon.png`, sameAs})
-          : // Other pages show where they sit: Example Agency > Portfolio > Case Studies.
+          : // Other pages show where they sit: Purposeful Ventures > Our work > Case studies.
             breadcrumbJsonLd(
               pageTrail(page, canonical, name).map((crumb) => ({
                 name: crumb.name,

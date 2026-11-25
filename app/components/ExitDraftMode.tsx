@@ -17,7 +17,7 @@ export function ExitDraftMode() {
   return (
     <a
       href={DRAFT_MODE_PATHS.disable}
-      className="fixed bottom-4 right-4 z-50 rounded-full bg-foreground px-5 py-3 text-sm font-semibold text-background shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+      className="fixed bottom-4 right-4 z-50 bg-foreground px-5 py-3 text-sm font-semibold text-background shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
     >
       Exit draft mode
     </a>

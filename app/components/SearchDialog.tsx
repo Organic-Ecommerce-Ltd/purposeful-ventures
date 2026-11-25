@@ -117,9 +117,9 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
         if (event.target === dialogRef.current && pressedOnBackdrop.current) onClose()
         pressedOnBackdrop.current = false
       }}
-      className="mx-auto mt-[10vh] w-[min(42rem,calc(100%-2rem))] max-h-[80vh] overflow-hidden border border-foreground bg-background p-0 text-foreground shadow-[8px_8px_0_0_var(--color-foreground)] backdrop:bg-foreground/40"
+      className="mx-auto mt-24 w-11/12 max-w-2xl max-h-[80vh] overflow-hidden border border-line bg-background p-0 text-foreground shadow-xl backdrop:bg-foreground/40"
     >
-      <div className="flex items-center gap-3 border-b border-foreground/15 px-5">
+      <div className="flex items-center gap-3 border-b border-line px-5">
         <MagnifyingGlass className="size-5 shrink-0" />
         <input
           ref={inputRef}
@@ -163,7 +163,7 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
         <button
           type="button"
           onClick={onClose}
-          className="text-sm font-semibold uppercase tracking-[0.14em] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+          className="text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
         >
           Close
         </button>
@@ -174,14 +174,14 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
       </p>
       <div className="max-h-[calc(80vh-4.5rem)] overflow-y-auto" aria-busy={state.status === 'loading'}>
         {/* Always there, so the box's aria-controls always names it. */}
-        <ul id="search-dialog-results" role="listbox" aria-label="Results" className="divide-y divide-foreground/10">
+        <ul id="search-dialog-results" role="listbox" aria-label="Results" className="divide-y divide-line">
           {results.map((result, index) => (
             <li
               key={result.id}
               id={`search-dialog-result-${index}`}
               role="option"
               aria-selected={index === active}
-              className="aria-selected:bg-surface-strong"
+              className="aria-selected:bg-surface"
               onPointerMove={() => setActive(index)}
             >
               <Link
@@ -192,11 +192,11 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
                 onMouseDown={(event) => event.preventDefault()}
                 className="block px-5 py-4"
               >
-                <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-foreground/60">
+                <span className="block type-eyebrow text-muted">
                   {result.typeLabel}
                 </span>
                 <span className="mt-0.5 block text-lg font-bold leading-tight">{result.title}</span>
-                <span className="mt-1 line-clamp-2 text-sm text-foreground/80">
+                <span className="mt-1 line-clamp-2 text-sm text-muted">
                   <SearchSnippet parts={result.snippet} />
                 </span>
               </Link>
@@ -216,7 +216,7 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
           <Link
             to={searchPageHref(state.query)}
             onClick={followed}
-            className="block border-t border-foreground/15 px-5 py-4 text-sm font-semibold uppercase tracking-[0.14em] hover:bg-surface-strong"
+            className="block border-t border-line px-5 py-4 text-sm font-semibold hover:bg-surface"
           >
             See all {total} results →
           </Link>

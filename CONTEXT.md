@@ -1,4 +1,4 @@
-# Example Agency site
+# Purposeful Ventures site
 
 A website that editors manage in Sanity Studio and see live, as visitors will, while they edit. The words below are the ones editors, developers and the code use, so each means one thing.
 
@@ -32,8 +32,32 @@ A blog article, served under the blog.
 _Avoid_: Article, entry
 
 **Block**:
-One item in a page's content, such as a text block. Blocks are what editors add, reorder and edit.
-_Avoid_: Section, module, component
+One item in a page's content: a hero, a card grid, a content feed and so on (the wireframes' B01 to B15). Blocks are what editors add, reorder and edit. A block is a layout with slots: its text is rich text, its images are media, and it has plain fields only for data its layout needs (a stat's number, an accordion item's title).
+_Avoid_: Section, module (a section is what a block renders as on the page)
+
+**Section settings**:
+How a block sits on the page: its background (white, light or dark), the space above and below it, and an anchor links can jump to. Every block has them.
+_Avoid_: Block options, styles
+
+**Media**:
+The one image and video component: an image, a looping video (muted, with a pause control) or a YouTube or Vimeo video, with an optional caption and shape. Every image slot in every block, and media between paragraphs, is media.
+_Avoid_: Image block, video block, asset (an asset is the uploaded file itself)
+
+**Content type**:
+A kind of document blocks pick from or list: case study, announcement, report, organisation, person, testimonial. Case studies and announcements also have pages of their own.
+_Avoid_: Collection, post type
+
+**Tag**:
+A label from a shared list (a portfolio, a level of support, a pillar, a way of working, a status) on a page or a content document. An automatic content feed or logo wall shows what shares its page's tags.
+_Avoid_: Category, keyword
+
+**Content feed**:
+A block listing case studies, announcements, reports, organisations or posts, as a grid or a list: automatically (by tags) or as chosen by an editor. It hides itself when there is nothing to show.
+_Avoid_: Listing, archive
+
+**Listed** (an organisation):
+An organisation whose name and logo may be shown. Anonymised ones are counted but never named; hidden ones are neither.
+_Avoid_: Public, visible
 
 **Global block**:
 A block made once, under Global blocks in the Studio, and placed on any number of pages. A page holds only a reference to it, so it is edited in one place and every page that uses it shows the same thing.
@@ -50,14 +74,17 @@ Formatted text that editors write, made only from the vocabulary.
 _Avoid_: Body, WYSIWYG, Portable Text (that's the storage format, not the concept)
 
 **Vocabulary**:
-Every choice an editor has in rich text: styles, lists, marks, colours, link styles and the blocks that can sit between paragraphs. The Studio offers it, the renderer draws it and the stylesheet styles it, from one list.
+Every choice an editor has in rich text: styles, lists, marks, links and the components that can sit between paragraphs (media, quote, stat, buttons, embed, card grid). The Studio offers it and the renderer draws it, from one list.
 _Avoid_: Options, palette, toolbar
 
 **Style**:
-How a paragraph looks (lead paragraph, small print, heading 1 to 4, quote). A heading style says how a heading looks, not which heading level it is: that depends on where the text sits in the page.
+How a paragraph looks (lead paragraph, small print, eyebrow, heading 1 to 4). A heading style says how a heading looks, not which heading level it is: that depends on where the text sits in the page.
+
+**Eyebrow**:
+The small line above a section heading, written as a style in the block's rich text.
 
 **Mark**:
-A formatting applied to a run of words: bold, italic, underline, highlight and so on. Marks that carry data of their own (a link, a colour) are **annotations**.
+A formatting applied to a run of words: bold, italic or underline. A mark that carries data of its own (a link) is an **annotation**.
 
 **Link**:
 Where something goes, and nothing about how it looks: a page or post (following it if it moves, optionally to a section of it), a web address or a path on this site, an email address, a phone number, or a file to download. What shows the link (a sentence, a button, a menu) decides how it looks. An address the site won't render (`javascript:`, a bare `contact`) is not a link.
@@ -66,9 +93,6 @@ _Avoid_: Hyperlink, URL field, internal link (it is a link to a page or post)
 **Redirect**:
 An old address on this site that sends visitors and search engines to where the content is now, as a permanent (301) or temporary (302) move. Looked up only when an address would otherwise be a 404. Made by an editor, when a page or post moves (the Studio offers it as the change is published), or imported from a spreadsheet.
 _Avoid_: Rewrite (that serves one address's content at another without moving the visitor), forward
-
-**Link style**:
-How a link looks in a sentence: underlined, or bold.
 
 **Button**:
 A link with a label, shown as a button in one of the button styles. Buttons sit side by side, in a group of one or more.

@@ -227,7 +227,7 @@ const PAGE = {
   _type: 'page',
   title: 'Home',
   slug: {_type: 'slug', current: 'home'},
-  seo: {_type: 'seo', description: 'Example Agency is a placeholder creative studio for schools.'},
+  seo: {_type: 'seo', description: 'Placeholder description for the Purposeful Ventures home page.'},
   pageBuilder: [
     section('hero', {
       variant: 'text',

@@ -1,8 +1,9 @@
-# Example Agency: React Router + Sanity + Tailwind + Netlify
+# Purposeful Ventures: React Router + Sanity + Tailwind + Netlify
 
-A starter site for a fictional creative agency serving schools. Content lives in Sanity, the site is
-server-rendered by React Router 8, and **Sanity Presentation** gives editors a live, click-to-edit
-preview of the real site.
+The Purposeful Ventures site, as a neutral starter: the 15 page builder blocks from the Ecrubox wireframes v1, the
+content types they list, and plain black-and-white styling on native Tailwind, ready to be themed (see
+[Theming](docs/theming.md)). Content lives in Sanity, the site is server-rendered by React Router 8, and **Sanity
+Presentation** gives editors a live, click-to-edit preview of the real site.
 
 - React Router 8 (framework mode, SSR), TypeScript, Vite
 - Tailwind CSS v4 + `@tailwindcss/typography`
@@ -38,11 +39,12 @@ Starting a new site from this one? These are the places that carry its identity:
 - **Name.** `SITE_NAME` in [sanity/siteConfig.ts](sanity/siteConfig.ts) (the Studio's title, and the site's until Site
   settings has one), and `name` in `package.json` (then run `npm install` so the lockfile follows). The site title
   visitors see is content: change it in the Studio under **Site settings**.
-- **Brand.** Colours and typefaces are the `@theme` block at the top of [app/app.css](app/app.css). If you swap a
-  typeface, update its preload in `links()` in [app/root.tsx](app/root.tsx). Icons: `public/favicon.svg`,
-  `public/favicon.ico` and `public/apple-touch-icon.png`.
-- **Content.** [scripts/seed.mjs](scripts/seed.mjs) is placeholder content for the fictional agency: rewrite it as your
-  own starting content, or delete it and its `seed` script.
+- **Brand.** Colour tokens and the type scale are the `@theme` block at the top of [app/app.css](app/app.css); the
+  rest is native Tailwind. [Theming](docs/theming.md) lists every place a theme touches.
+- **Content.** [scripts/seed.mjs](scripts/seed.mjs) is neutral placeholder content and the fixture the tests run on.
+  **Never import it into a dataset with real content**: it replaces documents with the same ids.
+  [scripts/seed-blocks.mjs](scripts/seed-blocks.mjs) (`npm run seed:blocks`) fills the home page with one of every
+  block, and adds the demo case studies, organisations and people the feeds show.
 - **Words.** This README, [docs/](docs), and [CONTEXT.md](CONTEXT.md), the glossary of the words the code uses.
 - **Accounts.** A new Sanity project and its `.env` (`npm run setup`), and a new Netlify site.
 
@@ -70,7 +72,8 @@ Every tool (the site, the Sanity CLI, the seed script) reads the same files thro
 | --- | --- |
 | [The Studio, deploying and checking it works](docs/studio-and-deploying.md) | How the Studio is served at `/studio`, deploying to Netlify, the CI workflow, a walk-through of Presentation |
 | [Draft mode and visual editing](docs/draft-mode.md) | How editors see drafts live, why visitors never download that code, keeping stega off the public site |
-| [Pages, URLs and the page builder](docs/pages.md) | Nested pages, redirects, global blocks, adding a block, adding a document type with its own URL |
+| [Theming](docs/theming.md) | The native-Tailwind rule, and every place a theme touches |
+| [Pages, URLs and the page builder](docs/pages.md) | The blocks, nested pages, redirects, global blocks, adding a block, adding a document type with its own URL |
 | [The text and image components, links and buttons](docs/components.md) | `RichText`, `SanityImage`, `SmartLink`, `Buttons`, what editors can use in rich text, the header's menus |
 | [Search](docs/search.md) | How site search works, keeping it fast and fresh, making a new content type searchable |
 | [SEO, performance and security](docs/seo-performance-security.md) | Meta tags, structured data, the sitemap, caching, the content security policy |
@@ -146,8 +149,8 @@ Draft mode, live preview and stega are in [Draft mode and visual editing](docs/d
 | How deep pages can nest, how a page becomes a URL | [sanity/pagePaths.ts](sanity/pagePaths.ts) (see [Nested pages](docs/pages.md#nested-pages)) |
 | What counts as a link, and the kinds editors can make (page, address, email, phone, file) | [sanity/linkRule.ts](sanity/linkRule.ts), then [link.ts](sanity/schemaTypes/objects/link.ts) (see [Links and buttons](docs/components.md#links-and-buttons)) |
 | Which document types links can point to | `LINKABLE_TYPES` in [sanity/pagePaths.ts](sanity/pagePaths.ts) |
-| How links in text and buttons look | `LINK_STYLES` and `BUTTON_STYLES` in [sanity/richTextOptions.ts](sanity/richTextOptions.ts), then `app/app.css` |
-| What editors can pick in rich text (a colour, a style, a callout tone) | [sanity/richTextOptions.ts](sanity/richTextOptions.ts), then the renderer and CSS (see [The text and image components](docs/components.md)) |
+| How the site looks: colours, type, buttons, sections | See [Theming](docs/theming.md) |
+| What editors can pick in rich text (a style, a mark, a component) | [sanity/richTextOptions.ts](sanity/richTextOptions.ts), then the renderer (see [The text and image components](docs/components.md)) |
 | The page container's width or the text column's | [app/lib/layout.ts](app/lib/layout.ts) |
 | How many posts each blog page shows | `POSTS_PER_PAGE` in [sanity/siteConfig.ts](sanity/siteConfig.ts) |
 | Old addresses that should go somewhere new | Content: **Redirects** in the Studio. They are made for you when a page moves, and `npm run redirects:import` adds many (see [Redirects](docs/pages.md#redirects)) |

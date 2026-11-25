@@ -93,7 +93,7 @@ JSON replies. `npm run check:bundle` fails if MiniSearch ever reaches visitors' 
 
 - **Site settings** (the header and footer). They are on every page, so they would match everything.
 - **Global blocks on their own.** Their words are found through the pages they're placed on.
-- **Alt text**, which visitors don't see. Image captions, button labels, callouts, pull quotes and video captions
+- **Alt text**, which visitors don't see. Media captions, button labels, quotes, stats, cards, accordion and timeline items
   are searched, and so is a post's main image caption.
 - **Drafts.**
 

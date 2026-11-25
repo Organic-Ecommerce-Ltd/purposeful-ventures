@@ -11,8 +11,7 @@ What the site does for search engines and social sharing, without anyone having 
   1200 × 630.
 - **Structured data** ([app/lib/seo.ts](../app/lib/seo.ts)):
   - the homepage says what the site is and who is behind it: `WebSite` and `Organization`, with the logo, the
-    social profiles from Site settings (`sameAs`) and the footer's locations (each a `Place` with the town as its
-    address). Both carry an `@id` (`https://your-site/#website`, `#organization`), and every post's `publisher`,
+    social profiles from Site settings (`sameAs`). Both carry an `@id` (`https://your-site/#website`, `#organization`), and every post's `publisher`,
     `author` and `isPartOf` point back at them, so search engines read it all as one organisation;
   - every other page carries a `BreadcrumbList` (Home › Portfolio › Case Studies › Fictional Academy), from the
     page's parent chain;
@@ -56,8 +55,9 @@ Rich Results Test.
   themselves. Everything for live preview, down to the helper that writes click-to-edit attributes, goes to editors
   only (see [Live preview is for editors only](draft-mode.md#live-preview-is-for-editors-only)).
   `npm run check:bundle` prints the numbers after a build.
-- **Fonts.** The main typeface and the italic serif of the headlines are preloaded from the root route, so the browser
-  fetches them with the HTML rather than after the stylesheet, and text doesn't reflow when they arrive.
+- **Fonts.** None yet: the starter uses the system font stack, so there is nothing to download. When the brand's
+  typeface is added, preload its main file from `links()` in [app/root.tsx](../app/root.tsx) (see
+  [Theming](theming.md)).
 - **Images.** See [`<SanityImage>`](components.md#sanityimage): right-sized `srcset`, AVIF/WebP, lazy loading, a
   preloaded hero image.
 - **Browser caching.** Content-hashed files (`/assets/*` and the Studio's `/studio/vendor/*`) are cached for a year

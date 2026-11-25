@@ -74,7 +74,7 @@ export function VideoEmbed({url, title, aspect, caption, className = ''}: VideoE
           >
             <span
               aria-hidden="true"
-              className="flex size-16 items-center justify-center rounded-full bg-surface-strong text-foreground transition-transform group-hover:scale-110 md:size-20"
+              className="flex size-16 items-center justify-center rounded-full bg-background text-foreground transition-transform group-hover:scale-110 md:size-20"
             >
               <svg viewBox="0 0 24 24" className="ml-1 size-7 md:size-8" fill="currentColor">
                 <path d="M8 5.5v13l11-6.5z" />

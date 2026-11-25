@@ -11,7 +11,7 @@ interface BreadcrumbsProps {
 export function Breadcrumbs({trail, className = ''}: BreadcrumbsProps) {
   return (
     <nav aria-label="Breadcrumb" className={className}>
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold uppercase tracking-[0.18em]">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 type-small text-muted">
         {trail.map((crumb, index) => {
           const current = index === trail.length - 1
           return (

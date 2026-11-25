@@ -10,7 +10,7 @@
  */
 
 /** The Studio's title, and the site title until an editor sets one in Site settings. */
-export const SITE_NAME = 'Example Agency'
+export const SITE_NAME = 'Purposeful Ventures'
 
 // ---------------------------------------------------------------------------------------------
 // Where things live

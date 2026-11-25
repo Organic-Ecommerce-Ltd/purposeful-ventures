@@ -79,17 +79,17 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
         // No content yet (or no blog page in the Studio): its title, so the page still has a heading.
         <section className="bg-background pb-16 pt-16 text-foreground md:pb-24 md:pt-28">
           <Container>
-            <h1 className="text-[clamp(3.25rem,12.5vw,11.5rem)] font-black uppercase leading-[0.86] tracking-[-0.045em]">
+            <h1 className="type-display">
               {blog?.title || 'Blog'}
             </h1>
           </Container>
         </section>
       )}
 
-      <section className="bg-foreground py-12 text-background md:py-20">
+      <section className="bg-background py-12 text-foreground md:py-20">
         <Container>
           {posts.length === 0 ? (
-            <p className="text-xl">No posts yet. Publish one in the Studio and it will appear here.</p>
+            <p className="type-lead">No posts yet. Publish one in the Studio and it will appear here.</p>
           ) : (
             // Three across from md up, matching the `third` image layout.
             <ul className="grid gap-x-8 gap-y-14 md:grid-cols-3">
@@ -100,25 +100,25 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
                   className="group relative flex flex-col"
                 >
                   {/* The box holds its shape without an image, so the grid stays even. */}
-                  <div className="relative aspect-3/2 overflow-hidden bg-background/10">
+                  <div className="relative aspect-3/2 overflow-hidden bg-surface">
                     <SanityImage image={post.mainImage} layout="third" fill mobileVersion={false} />
                   </div>
                   <time
                     dateTime={stegaClean(post.publishedAt)}
-                    className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-background/70"
+                    className="mt-5 type-small text-muted"
                   >
                     {formatDate(post.publishedAt)}
                   </time>
-                  <h2 className="mt-2 text-balance text-2xl font-bold leading-tight tracking-[-0.02em]">
+                  <h2 className="mt-2 type-h4">
                     <Link
                       to={postPath(stegaClean(post.slug))}
                       prefetch={draftMode ? 'none' : 'intent'}
-                      className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-current group-hover:decoration-2 group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-current"
+                      className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-current"
                     >
                       {post.title}
                     </Link>
                   </h2>
-                  {post.excerpt ? <p className="mt-3 line-clamp-3 text-background/80">{post.excerpt}</p> : null}
+                  {post.excerpt ? <p className="mt-2 line-clamp-3 text-muted">{post.excerpt}</p> : null}
                 </li>
               ))}
             </ul>
@@ -128,7 +128,7 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
             // Real links, so search engines can follow them to every post.
             <nav
               aria-label="Blog pages"
-              className="mt-12 flex items-center justify-between gap-6 text-sm font-semibold uppercase tracking-[0.14em]"
+              className="mt-12 flex items-center justify-between gap-6 text-sm font-semibold"
             >
               {pageNumber > 1 ? (
                 <SmartLink
