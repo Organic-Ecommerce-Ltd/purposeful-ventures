@@ -1,5 +1,5 @@
 import {type RouteConfig, index, route} from '@react-router/dev/routes'
-import {BLOG_PATH, DRAFT_MODE_PATHS} from '../sanity/siteConfig.ts'
+import {ANNOUNCEMENTS_PATH, BLOG_PATH, CASE_STUDIES_PATH, DRAFT_MODE_PATHS} from '../sanity/siteConfig.ts'
 
 /** Route paths have no leading slash. */
 const routePath = (path: string) => path.replace(/^\//, '')
@@ -11,6 +11,10 @@ export default [
   // Blog routes are defined before the page splat so they win.
   route(routePath(BLOG_PATH), 'routes/blog._index.tsx'),
   route(`${routePath(BLOG_PATH)}/:slug`, 'routes/blog.$slug.tsx'),
+
+  // Case studies and announcements, below their index pages (which are ordinary pages).
+  route(`${routePath(CASE_STUDIES_PATH)}/:slug`, 'routes/item.tsx', {id: 'routes/case-study'}),
+  route(`${routePath(ANNOUNCEMENTS_PATH)}/:slug`, 'routes/item.tsx', {id: 'routes/announcement'}),
 
   // Presentation handshake: Studio opens the enable route to turn draft mode on.
   route(routePath(DRAFT_MODE_PATHS.enable), 'routes/api.draft-mode.enable.tsx'),

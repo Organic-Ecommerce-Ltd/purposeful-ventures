@@ -116,7 +116,8 @@ function toRecord(document: Item): SearchRecord | undefined {
   if (!id || !href || !isSearchType(type)) return undefined
 
   const parts: Text[] = []
-  if (type === 'page') {
+  // Pages, case studies and announcements are built from blocks; posts have a body.
+  if (type === 'page' || type === 'caseStudy' || type === 'announcement') {
     for (const block of asArray(document.blocks)) {
       if (!isItem(block)) continue
       const text = blockText(block)

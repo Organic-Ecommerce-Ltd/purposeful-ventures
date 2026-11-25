@@ -1,5 +1,6 @@
 import {ComposeIcon} from '@sanity/icons/Compose'
 import {defineField, defineType} from 'sanity'
+import {tagsField} from '../objects/tags'
 import {postSlugField} from '../slug'
 
 export const post = defineType({
@@ -31,6 +32,7 @@ export const post = defineType({
       description: 'Shown at the top of the post and on the blog index. Also the default share image.',
     }),
     defineField({name: 'body', type: 'richText'}),
+    tagsField,
     defineField({name: 'seo', type: 'seo'}),
   ],
   orderings: [

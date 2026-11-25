@@ -1,6 +1,13 @@
 import type {SchemaTypeDefinition} from 'sanity'
 import {blockTypes} from './blocks'
+import {announcement} from './documents/announcement'
+import {caseStudy} from './documents/caseStudy'
 import {globalBlock} from './documents/globalBlock'
+import {organisation} from './documents/organisation'
+import {person} from './documents/person'
+import {report} from './documents/report'
+import {tag} from './documents/tag'
+import {testimonial} from './documents/testimonial'
 import {page} from './documents/page'
 import {post} from './documents/post'
 import {redirect} from './documents/redirect'
@@ -28,6 +35,13 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   post,
   redirect,
   globalBlock,
+  caseStudy,
+  announcement,
+  report,
+  organisation,
+  person,
+  testimonial,
+  tag,
   // page builder
   pageBuilder,
   ...blockTypes,

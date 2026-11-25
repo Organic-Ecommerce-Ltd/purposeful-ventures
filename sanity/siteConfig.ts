@@ -28,6 +28,14 @@ export const SITE_DEV_ORIGIN = 'http://localhost:5173'
 /** The blog: an index here, and each post at <BLOG_PATH>/<slug>. */
 export const BLOG_PATH = '/blog'
 
+/**
+ * Case studies, each at <CASE_STUDIES_PATH>/<slug>, and announcements, at <ANNOUNCEMENTS_PATH>/<slug> (the
+ * wireframes' addresses). The index at each path is an ordinary page with a content feed; the documents below it
+ * are served by app/routes/item.tsx, which comes before the pages in app/routes.ts.
+ */
+export const CASE_STUDIES_PATH = '/our-work/case-studies'
+export const ANNOUNCEMENTS_PATH = '/insights/announcements'
+
 /** Posts on each page of the blog index (/blog, /blog?page=2, ...). */
 export const POSTS_PER_PAGE = 12
 

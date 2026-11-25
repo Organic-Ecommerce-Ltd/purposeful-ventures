@@ -3,6 +3,7 @@ import {defineField, defineType, getPublishedId} from 'sanity'
 import {MAX_PAGE_DEPTH, PAGE_PATH_SELECT, pagePathFromSelection} from '../../pagePaths'
 import {API_VERSION, BLOG_PATH} from '../../siteConfig'
 import {chainIds, IS_BLOG_PAGE, parentPickerFilter, subtreeHeight} from '../pageHierarchy'
+import {tagsField} from '../objects/tags'
 import {pageSlugField} from '../slug'
 
 export const page = defineType({
@@ -56,7 +57,21 @@ export const page = defineType({
     }),
 
     pageSlugField,
-    defineField({name: 'pageBuilder', title: 'Page content', type: 'pageBuilder'}),
+    defineField({
+      name: 'pageBuilder',
+      title: 'Page content',
+      type: 'pageBuilder',
+      // The wireframes: every page ends with a clear next step.
+      validation: (rule) =>
+        rule.custom((blocks) => {
+          const last = (blocks as Array<{_type?: string}> | undefined)?.at(-1)
+          // A global block may well be the site's banner: it isn't looked into.
+          return !last || last._type === 'ctaBanner' || last._type === 'reference'
+            ? true
+            : {message: 'End the page with a call to action banner.', level: 'warning'}
+        }),
+    }),
+    tagsField,
     defineField({name: 'seo', type: 'seo'}),
   ],
   orderings: [

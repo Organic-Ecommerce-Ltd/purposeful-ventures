@@ -7,6 +7,8 @@ interface PageBuilderProps {
   blocks: PageBuilderItem[] | null | undefined
   /** The page's title, for a hero without a heading of its own. */
   pageTitle?: string | null
+  /** The position of the first block, for pages whose `<h1>` comes before the blocks (case studies): 1. */
+  startIndex?: number
   documentId: string
   documentType: string
 }
@@ -22,7 +24,7 @@ interface PageBuilderProps {
  *    the only place it is edited.
  *  - an empty page is still clickable, which is how an editor gets to "add the first block".
  */
-export function PageBuilder({blocks, pageTitle, documentId, documentType}: PageBuilderProps) {
+export function PageBuilder({blocks, pageTitle, startIndex = 0, documentId, documentType}: PageBuilderProps) {
   const dataAttribute = useDataAttribute()
   const draftMode = useDraftMode()
   const arrayAttribute = dataAttribute({id: documentId, type: documentType, path: 'pageBuilder'})
@@ -37,7 +39,8 @@ export function PageBuilder({blocks, pageTitle, documentId, documentType}: PageB
 
   return (
     <div data-sanity={arrayAttribute}>
-      {blocks.map((item, index) => {
+      {blocks.map((item, position) => {
+        const index = position + startIndex
         // Keyed path: stays correct when blocks are reordered.
         const itemPath = `pageBuilder[_key=="${item._key}"]`
         const onPage = (field?: string) =>

@@ -24,7 +24,7 @@
  * Free of dependencies (apart from siteConfig.ts and slugify.ts) so it loads in Node, the browser and the Studio.
  */
 
-import {BLOG_PATH, DRAFT_MODE_PATHS, STUDIO_BASE_PATH} from './siteConfig.ts'
+import {ANNOUNCEMENTS_PATH, BLOG_PATH, CASE_STUDIES_PATH, DRAFT_MODE_PATHS, STUDIO_BASE_PATH} from './siteConfig.ts'
 import {slugify} from './slugify.ts'
 
 /** The root page with this slug (and no parent) is the homepage, served at `/`. */
@@ -52,7 +52,7 @@ export const BLOG_SLUG = firstSegment(BLOG_PATH)
  * Document types with a page of their own, so links can point to them. `DOCUMENT_HREF_GROQ` resolves each
  * one's address; a test checks every document type with a slug is listed.
  */
-export const LINKABLE_TYPES = ['page', 'post'] as const
+export const LINKABLE_TYPES = ['page', 'post', 'caseStudy', 'announcement'] as const
 
 /** First URL segments owned by the app. A top-level page can't use them. */
 export const RESERVED_ROOT_SLUGS: readonly string[] = [
@@ -166,6 +166,12 @@ export function isHomePage(page: {slug?: string | null; parent?: unknown}): bool
 /** A post's path: /blog/<slug>. */
 export const postPath = (slug: string) => `${BLOG_PATH}/${slug}`
 
+/** A case study's path: /our-work/case-studies/<slug>. */
+export const caseStudyPath = (slug: string) => `${CASE_STUDIES_PATH}/${slug}`
+
+/** An announcement's path: /insights/announcements/<slug>. */
+export const announcementPath = (slug: string) => `${ANNOUNCEMENTS_PATH}/${slug}`
+
 /**
  * GROQ, in the context of a page: its path (`/`, `/portfolio/case-studies`). The query-side twin of
  * `joinPath`; pagePaths.test.ts keeps the two in step. Use it as
@@ -190,10 +196,12 @@ export const PAGE_ANCESTORS_GROQ = /* groq */ `*[_type == "page"
 /** GROQ, in the context of a post: its path. The query-side twin of `postPath`. */
 export const POST_HREF_GROQ = /* groq */ `"${BLOG_PATH}/" + slug.current`
 
-/** GROQ, in the context of a page or a post: its path. */
+/** GROQ, in the context of a page, post, case study or announcement: its path. */
 export const DOCUMENT_HREF_GROQ = /* groq */ `select(
   _type == "post" => ${POST_HREF_GROQ},
-  _type == "page" => ${PAGE_HREF_GROQ}
+  _type == "page" => ${PAGE_HREF_GROQ},
+  _type == "caseStudy" && defined(slug.current) => "${CASE_STUDIES_PATH}/" + slug.current,
+  _type == "announcement" && defined(slug.current) => "${ANNOUNCEMENTS_PATH}/" + slug.current
 )`
 
 // ---------------------------------------------------------------------------------------------

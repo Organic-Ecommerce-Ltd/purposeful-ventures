@@ -7,8 +7,15 @@ import {
   type DocumentLocationsState,
   type PresentationPluginOptions,
 } from 'sanity/presentation'
-import {PAGE_BY_PATH_FILTER, PAGE_HREF_GROQ, parsePagePath, postPath} from '../pagePaths'
-import {BLOG_PATH} from '../siteConfig'
+import {
+  announcementPath,
+  caseStudyPath,
+  PAGE_BY_PATH_FILTER,
+  PAGE_HREF_GROQ,
+  parsePagePath,
+  postPath,
+} from '../pagePaths'
+import {ANNOUNCEMENTS_PATH, BLOG_PATH, CASE_STUDIES_PATH} from '../siteConfig'
 
 /** The page a path belongs to, found the same way the site finds it (see PAGE_BY_PATH_FILTER). */
 function pageAt(path: string) {
@@ -31,6 +38,14 @@ const mainDocuments = defineDocuments([
   {
     route: `${BLOG_PATH}/:slug`,
     filter: `_type == "post" && slug.current == $slug`,
+  },
+  {
+    route: `${CASE_STUDIES_PATH}/:slug`,
+    filter: `_type == "caseStudy" && slug.current == $slug`,
+  },
+  {
+    route: `${ANNOUNCEMENTS_PATH}/:slug`,
+    filter: `_type == "announcement" && slug.current == $slug`,
   },
   {
     // One or more segments: /one, /one/two, /one/two/three ...
@@ -94,6 +109,19 @@ function usedOn(pages: Page[]): Locations {
   }
 }
 
+/** Where a case study or announcement is shown: its own page, and the index above it. */
+function itemLocations(type: string, pathOf: (slug: string) => string, index: {title: string; href: string}) {
+  return (params: LocationParams, documentStore: DocumentStore) =>
+    follow<{title: string | null; slug: string | null} | null>(documentStore, params, {
+      fetch: `*[_id == $id][0]{ title, "slug": slug.current }`,
+      listen: `*[_type == "${type}"]`,
+    }).pipe(
+      map((item) =>
+        item?.slug ? {locations: [{title: item.title || 'Untitled', href: pathOf(item.slug)}, index]} : null,
+      ),
+    )
+}
+
 /**
  * Per document type, where it is shown on the site. A page's address comes from its parents' slugs as well
  * as its own, so anything that depends on one listens to every page.
@@ -124,6 +152,9 @@ const locationsByType: Record<
           : null,
       ),
     ),
+
+  caseStudy: itemLocations('caseStudy', caseStudyPath, {title: 'Case studies', href: CASE_STUDIES_PATH}),
+  announcement: itemLocations('announcement', announcementPath, {title: 'Announcements', href: ANNOUNCEMENTS_PATH}),
 
   // Static state. The location lets editors open the settings in Presentation, where the
   // header and footer are click-to-edit.

@@ -4,6 +4,7 @@ import {SITE_SETTINGS_ID, SITE_SETTINGS_TYPE} from '../../../sanity/siteConfig'
 import {
   imageFragment,
   linkFragment,
+  mediaFragment,
   linkWithLabelFragment,
   pageBuilderFragment,
   richTextFragment,
@@ -50,6 +51,24 @@ export const PAGE_QUERY = defineQuery(/* groq */ `
 `)
 
 /**
+ * A case study or an announcement by its slug (`$type` is the document type): its fixed fields, then its page
+ * builder, for app/routes/item.tsx.
+ */
+export const ITEM_QUERY = defineQuery(/* groq */ `
+  *[_type == $type && _type in ["caseStudy", "announcement"] && slug.current == $slug][0]{
+    _id,
+    _type,
+    title,
+    date,
+    summary,
+    media{ ${mediaFragment} },
+    "tags": tags[]->{ _id, title, group },
+    ${pageBuilderFragment},
+    ${seoFragment}
+  }
+`)
+
+/**
  * One page of the blog, newest first, and how many posts there are in all (for the page links).
  * `$start` and `$end` come from `sliceFor` in app/lib/pagination.ts.
  */
@@ -84,7 +103,7 @@ export const POST_QUERY = defineQuery(/* groq */ `
  * engines (`seo.noIndex`) is marked `hidden`, and `sitemapEntries` (app/lib/sitemap.ts) leaves it out.
  */
 export const SITEMAP_QUERY = defineQuery(/* groq */ `
-  *[_type in ["page", "post"] && defined(slug.current)]{
+  *[_type in ["page", "post", "caseStudy", "announcement"] && defined(slug.current)]{
     _type,
     _updatedAt,
     "hidden": seo.noIndex == true,
@@ -136,12 +155,12 @@ const searchBlockFragment = /* groq */ `{
  * proposal landing page.
  */
 export const SEARCH_QUERY = defineQuery(/* groq */ `
-  *[_type in ["page", "post"] && defined(slug.current) && seo.noIndex != true]{
+  *[_type in ["page", "post", "caseStudy", "announcement"] && defined(slug.current) && seo.noIndex != true]{
     _id,
     _type,
     title,
     "href": ${DOCUMENT_HREF_GROQ},
-    excerpt,
+    "excerpt": coalesce(excerpt, summary),
     "seoDescription": seo.description,
     "mainImageCaption": mainImage.caption,
     "body": body[] ${searchRichTextFragment},
@@ -159,6 +178,6 @@ export const SEARCH_QUERY = defineQuery(/* groq */ `
  * global blocks (a test checks).
  */
 export const SEARCH_STAMP_QUERY = defineQuery(/* groq */ `{
-  "count": count(*[_type in ["page", "post", "globalBlock"]]),
-  "updatedAt": *[_type in ["page", "post", "globalBlock"]] | order(_updatedAt desc)[0]._updatedAt
+  "count": count(*[_type in ["page", "post", "caseStudy", "announcement", "globalBlock"]]),
+  "updatedAt": *[_type in ["page", "post", "caseStudy", "announcement", "globalBlock"]] | order(_updatedAt desc)[0]._updatedAt
 }`)

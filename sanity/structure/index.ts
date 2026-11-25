@@ -88,6 +88,15 @@ export const structure: StructureResolver = (S, context) =>
       // Blocks made once and placed on any number of pages (sanity/schemaTypes/documents/globalBlock.ts).
       S.documentTypeListItem('globalBlock').title('Global blocks').icon(EarthGlobeIcon),
       S.divider(),
+      // Content blocks pick from: case studies and announcements also have pages of their own.
+      S.documentTypeListItem('caseStudy').title('Case studies'),
+      S.documentTypeListItem('announcement').title('Announcements'),
+      S.documentTypeListItem('report').title('Reports'),
+      S.documentTypeListItem('organisation').title('Organisations'),
+      S.documentTypeListItem('person').title('People'),
+      S.documentTypeListItem('testimonial').title('Testimonials'),
+      S.documentTypeListItem('tag').title('Tags'),
+      S.divider(),
       S.documentTypeListItem('redirect').title('Redirects').icon(TransferIcon),
     ])
 

@@ -7,7 +7,12 @@
  * What can be searched, and what visitors see each called in results and in the type filter (`?type=post`).
  * Add a type here when it becomes searchable (see docs/search.md).
  */
-export const SEARCH_TYPE_LABELS = {page: 'Page', post: 'Post'} as const
+export const SEARCH_TYPE_LABELS = {
+  page: 'Page',
+  post: 'Post',
+  caseStudy: 'Case study',
+  announcement: 'Announcement',
+} as const
 
 export type SearchType = keyof typeof SEARCH_TYPE_LABELS
 
