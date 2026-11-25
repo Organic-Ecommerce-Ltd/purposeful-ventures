@@ -144,7 +144,14 @@ const searchRichTextFragment = /* groq */ `{
 /** A page builder block as search reads it (see `BLOCK_TEXT` in app/lib/search/records.ts). */
 const searchBlockFragment = /* groq */ `{
   _type,
-  _type == "textBlock" => { "content": content[] ${searchRichTextFragment} }
+  "content": content[] ${searchRichTextFragment},
+  _type == "cardGrid" => { "items": items[]{ title, text } },
+  _type == "quotes" => { "items": items[]{ _type == "reference" => @->{ quote, name, role, organisation }, _type == "quoteItem" => { quote, name, role, organisation } } },
+  _type == "stats" => { "items": items[]{ number, label, source } },
+  _type == "accordion" => { "items": items[]{ title, "content": content[] ${searchRichTextFragment} } },
+  _type == "timeline" => { "items": items[]{ year, title, "content": content[] ${searchRichTextFragment} } },
+  _type == "notice" => { label },
+  _type == "embed" => { title }
 }`
 
 /**

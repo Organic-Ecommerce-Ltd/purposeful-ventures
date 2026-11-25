@@ -1,0 +1,39 @@
+import {Container} from '../Container'
+import {Media} from '../Media'
+import {Stat} from '../Stat'
+import {BlockHeader} from './BlockHeader'
+import {headingLevelAt, Section} from './Section'
+import type {BlockProps} from './types'
+
+/**
+ * B09 Stats: figures, each with its label and source, divided by rules rather than boxed; an optional infographic
+ * beside them (after them below md).
+ */
+export function Stats({block, index, dataSanity}: BlockProps<'stats'>) {
+  const items = (block.items ?? []).filter((item) => item.number)
+  if (!items.length && !block.content?.length) return null
+  return (
+    <Section settings={block.settings} data-sanity={dataSanity()}>
+      <Container>
+        <BlockHeader content={block.content} headingLevel={headingLevelAt(index)} dataSanity={dataSanity('content')} />
+        <div className={`grid gap-10 ${block.media ? 'md:grid-cols-[2fr_1fr] md:items-start' : ''}`}>
+          <ul
+            data-sanity={dataSanity('items')}
+            className={`grid gap-8 sm:grid-cols-2 ${block.media ? '' : 'lg:grid-cols-3'}`}
+          >
+            {items.map((item) => (
+              <li key={item._key} className="border-t border-current pt-5">
+                <Stat stat={item} />
+              </li>
+            ))}
+          </ul>
+          {block.media ? (
+            <div data-sanity={dataSanity('media')}>
+              <Media media={block.media} layout="third" />
+            </div>
+          ) : null}
+        </div>
+      </Container>
+    </Section>
+  )
+}

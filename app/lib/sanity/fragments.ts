@@ -197,13 +197,205 @@ export const textBlockFragment = /* groq */ `
 `
 
 /**
+ * What a content feed, featured story or card shows of a case study, announcement, report, organisation or post.
+ * `textLength` is how much it has to read, for its reading time; `tagRefs` what feeds filter on.
+ */
+export const feedItemFragment = /* groq */ `
+  _id,
+  _type,
+  title,
+  "href": ${DOCUMENT_HREF_GROQ},
+  "summary": coalesce(summary, excerpt),
+  "date": coalesce(date, publishedAt),
+  media{ ${mediaFragment} },
+  "image": coalesce(mainImage, logo){ ${imageFragment} },
+  "tags": tags[]->{ _id, title, group },
+  "tagRefs": tags[]._ref,
+  "file": file.asset->{ url, size, extension },
+  "textLength": length(pt::text(coalesce(body, pageBuilder[].content[]))),
+  quote,
+  outcome,
+  website,
+  visibility,
+  organisationType
+`
+
+export const heroFragment = /* groq */ `
+  _type == "hero" => {
+    variant,
+    content[] ${richTextFragment},
+    media{ ${mediaFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const textMediaFragment = /* groq */ `
+  _type == "textMedia" => {
+    content[] ${richTextFragment},
+    media{ ${mediaFragment} },
+    mediaPosition,
+    ratio,
+    verticalAlign,
+    ${sectionSettingsFragment}
+  }
+`
+
+export const cardGridFragment = /* groq */ `
+  _type == "cardGrid" => {
+    content[] ${richTextFragment},
+    ${cardsFragment},
+    ${sectionSettingsFragment}
+  }
+`
+
+/**
+ * A content feed: its chosen items, or the newest of its type for the page to filter by its tags (`pageTags`, the
+ * page's own; `^` is the page here, or the global block it sits in). Filtering, sorting and the limit happen in
+ * app/lib/feeds.ts: GROQ can't take a slice's length from a field.
+ */
+export const contentFeedFragment = /* groq */ `
+  _type == "contentFeed" => {
+    content[] ${richTextFragment},
+    docType,
+    layout,
+    source,
+    sort,
+    limit,
+    "filters": filters[]._ref,
+    "pageTags": ^.tags[]._ref,
+    "chosen": items[]->{ ${feedItemFragment} },
+    "candidates": *[_type == ^.docType && _type in ["caseStudy", "announcement", "report", "organisation", "post"]]
+      | order(coalesce(date, publishedAt, _createdAt) desc) [0...48]{ ${feedItemFragment} },
+    viewAll{ ${linkWithLabelFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const featuredStoriesFragment = /* groq */ `
+  _type == "featuredStories" => {
+    content[] ${richTextFragment},
+    source,
+    "featured": featured->{ ${feedItemFragment} },
+    "more": more[]->{ ${feedItemFragment} },
+    "candidates": *[_type == "caseStudy"] | order(coalesce(date, _createdAt) desc) [0...48]{ ${feedItemFragment} },
+    viewAll{ ${linkWithLabelFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const logoWallFragment = /* groq */ `
+  _type == "logoWall" => {
+    content[] ${richTextFragment},
+    source,
+    organisationType,
+    "filters": filters[]._ref,
+    "pageTags": ^.tags[]._ref,
+    "chosen": items[]->{ ${feedItemFragment} },
+    "candidates": *[_type == "organisation"] | order(title asc) [0...200]{ ${feedItemFragment} },
+    showFilters,
+    limit,
+    link{ ${linkWithLabelFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const quotesFragment = /* groq */ `
+  _type == "quotes" => {
+    content[] ${richTextFragment},
+    items[]{
+      _key,
+      _type == "reference" => @->{ quote, name, role, organisation },
+      _type == "quoteItem" => { quote, name, role, organisation }
+    },
+    media{ ${mediaFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const statsFragment = /* groq */ `
+  _type == "stats" => {
+    content[] ${richTextFragment},
+    items[]{ _key, number, label, source },
+    media{ ${mediaFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const ctaBannerFragment = /* groq */ `
+  _type == "ctaBanner" => {
+    content[] ${richTextFragment},
+    ${sectionSettingsFragment}
+  }
+`
+
+export const accordionFragment = /* groq */ `
+  _type == "accordion" => {
+    content[] ${richTextFragment},
+    items[]{ _key, title, content[] ${richTextFragment} },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const timelineFragment = /* groq */ `
+  _type == "timeline" => {
+    content[] ${richTextFragment},
+    items[]{ _key, year, title, content[] ${richTextFragment}, media{ ${mediaFragment} } },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const peopleGridFragment = /* groq */ `
+  _type == "peopleGrid" => {
+    content[] ${richTextFragment},
+    groups,
+    showFilter,
+    "portfolio": portfolio._ref,
+    "people": *[_type == "person" && optIn == true] | order(order asc, title asc) [0...200]{
+      _id, title, role, groups, photo{ ${imageFragment} }, "tagRefs": tags[]._ref
+    },
+    ${sectionSettingsFragment}
+  }
+`
+
+export const embedBlockFragment = /* groq */ `
+  _type == "embed" => {
+    content[] ${richTextFragment},
+    ${embedFragment},
+    ${sectionSettingsFragment}
+  }
+`
+
+export const noticeFragment = /* groq */ `
+  _type == "notice" => {
+    label,
+    tone,
+    content[] ${richTextFragment},
+    ${sectionSettingsFragment}
+  }
+`
+
+/**
  * A block, whichever type it is: on a page, or inside a global block. Use it inside a block's projection:
  * `pageBuilder[]{ ${blockFragment} }`.
  */
 export const blockFragment = /* groq */ `
   _key,
   _type,
-  ${textBlockFragment}
+  ${heroFragment},
+  ${textMediaFragment},
+  ${textBlockFragment},
+  ${cardGridFragment},
+  ${contentFeedFragment},
+  ${featuredStoriesFragment},
+  ${logoWallFragment},
+  ${quotesFragment},
+  ${statsFragment},
+  ${ctaBannerFragment},
+  ${accordionFragment},
+  ${timelineFragment},
+  ${peopleGridFragment},
+  ${embedBlockFragment},
+  ${noticeFragment}
 `
 
 /**

@@ -93,8 +93,43 @@ export function richTextToText(value: unknown): Text {
  * Each page builder block's text, by block type. A new block type needs an entry here (TypeScript says so, and
  * a test checks every block has one), or its words can't be searched.
  */
+/** A block's text, then the same fields of each of its items (and its items' own rich text). */
+function withItems(block: Item, fields: string[]): Text {
+  const text = richTextToText(block.content)
+  for (const item of asArray(block.items)) {
+    if (!isItem(item)) continue
+    addFields(text, item, fields)
+    addRichText(text, item.content)
+  }
+  return text
+}
+
+function withField(block: Item, field: string): Text {
+  const text = emptyText()
+  add(text, block[field], 'body')
+  const content = richTextToText(block.content)
+  return {headings: content.headings, body: [...text.body, ...content.body], lines: [...text.lines, ...content.lines]}
+}
+
+/** Feeds list documents that are found as themselves: only their own heading counts. */
+const ownText = (block: Item) => richTextToText(block.content)
+
 export const BLOCK_TEXT = {
-  textBlock: (block) => richTextToText(block.content),
+  hero: ownText,
+  textMedia: ownText,
+  textBlock: ownText,
+  cardGrid: (block) => withItems(block, ['title', 'text']),
+  contentFeed: ownText,
+  featuredStories: ownText,
+  logoWall: ownText,
+  quotes: (block) => withItems(block, ['quote', 'name', 'role', 'organisation']),
+  stats: (block) => withItems(block, ['number', 'label', 'source']),
+  ctaBanner: ownText,
+  accordion: (block) => withItems(block, ['title']),
+  timeline: (block) => withItems(block, ['year', 'title']),
+  peopleGrid: ownText,
+  embed: (block) => withField(block, 'title'),
+  notice: (block) => withField(block, 'label'),
 } satisfies Record<Exclude<PageBuilder[number]['_type'], 'reference'>, (block: Item) => Text>
 
 function blockText(block: Item): Text | undefined {
