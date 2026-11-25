@@ -347,7 +347,7 @@
     }
   },
   {
-    "name": "divider",
+    "name": "sectionSettings",
     "type": "type",
     "value": {
       "type": "object",
@@ -356,61 +356,52 @@
           "type": "objectAttribute",
           "value": {
             "type": "string",
-            "value": "divider"
+            "value": "sectionSettings"
           }
         },
-        "style": {
+        "background": {
           "type": "objectAttribute",
           "value": {
             "type": "union",
             "of": [
               {
                 "type": "string",
-                "value": "line"
+                "value": "white"
               },
               {
                 "type": "string",
-                "value": "dots"
+                "value": "light"
               },
               {
                 "type": "string",
-                "value": "space"
+                "value": "dark"
               }
             ]
           },
           "optional": true
-        }
-      }
-    }
-  },
-  {
-    "name": "pullQuote",
-    "type": "type",
-    "value": {
-      "type": "object",
-      "attributes": {
-        "_type": {
-          "type": "objectAttribute",
-          "value": {
-            "type": "string",
-            "value": "pullQuote"
-          }
         },
-        "quote": {
+        "spacing": {
           "type": "objectAttribute",
           "value": {
-            "type": "string"
-          },
-          "optional": false
-        },
-        "attribution": {
-          "type": "objectAttribute",
-          "value": {
-            "type": "string"
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "default"
+              },
+              {
+                "type": "string",
+                "value": "compact"
+              },
+              {
+                "type": "string",
+                "value": "none"
+              }
+            ]
           },
           "optional": true
         },
-        "role": {
+        "anchorId": {
           "type": "objectAttribute",
           "value": {
             "type": "string"
@@ -421,7 +412,7 @@
     }
   },
   {
-    "name": "video",
+    "name": "cards",
     "type": "type",
     "value": {
       "type": "object",
@@ -430,8 +421,134 @@
           "type": "objectAttribute",
           "value": {
             "type": "string",
-            "value": "video"
+            "value": "cards"
           }
+        },
+        "columns": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "2"
+              },
+              {
+                "type": "string",
+                "value": "3"
+              },
+              {
+                "type": "string",
+                "value": "4"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "items": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "array",
+            "of": {
+              "type": "object",
+              "attributes": {
+                "_key": {
+                  "type": "objectAttribute",
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              },
+              "rest": {
+                "type": "inline",
+                "name": "card"
+              }
+            }
+          },
+          "optional": true
+        }
+      }
+    }
+  },
+  {
+    "name": "card",
+    "type": "type",
+    "value": {
+      "type": "object",
+      "attributes": {
+        "_type": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string",
+            "value": "card"
+          }
+        },
+        "link": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "inline",
+            "name": "link"
+          },
+          "optional": true
+        },
+        "title": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "text": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "media": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "inline",
+            "name": "media"
+          },
+          "optional": true
+        }
+      }
+    }
+  },
+  {
+    "name": "embedSource",
+    "type": "type",
+    "value": {
+      "type": "object",
+      "attributes": {
+        "_type": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string",
+            "value": "embedSource"
+          }
+        },
+        "provider": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "teamtailor"
+              },
+              {
+                "type": "string",
+                "value": "video"
+              },
+              {
+                "type": "string",
+                "value": "other"
+              }
+            ]
+          },
+          "optional": true
         },
         "url": {
           "type": "objectAttribute",
@@ -447,35 +564,18 @@
           },
           "optional": false
         },
-        "caption": {
+        "fallbackLink": {
           "type": "objectAttribute",
           "value": {
-            "type": "string"
+            "type": "inline",
+            "name": "linkWithLabel"
           },
           "optional": true
         },
-        "aspect": {
+        "consentNote": {
           "type": "objectAttribute",
           "value": {
-            "type": "union",
-            "of": [
-              {
-                "type": "string",
-                "value": "16:9"
-              },
-              {
-                "type": "string",
-                "value": "4:3"
-              },
-              {
-                "type": "string",
-                "value": "1:1"
-              },
-              {
-                "type": "string",
-                "value": "9:16"
-              }
-            ]
+            "type": "string"
           },
           "optional": true
         }
@@ -560,10 +660,6 @@
               {
                 "type": "string",
                 "value": "secondary"
-              },
-              {
-                "type": "string",
-                "value": "outline"
               }
             ]
           },
@@ -573,7 +669,7 @@
     }
   },
   {
-    "name": "callout",
+    "name": "stat",
     "type": "type",
     "value": {
       "type": "object",
@@ -582,31 +678,154 @@
           "type": "objectAttribute",
           "value": {
             "type": "string",
-            "value": "callout"
+            "value": "stat"
           }
         },
-        "tone": {
+        "number": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "label": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "source": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": false
+        }
+      }
+    }
+  },
+  {
+    "name": "quote",
+    "type": "type",
+    "value": {
+      "type": "object",
+      "attributes": {
+        "_type": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string",
+            "value": "quote"
+          }
+        },
+        "quote": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "name": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "role": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "organisation": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        }
+      }
+    }
+  },
+  {
+    "name": "media",
+    "type": "type",
+    "value": {
+      "type": "object",
+      "attributes": {
+        "_type": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string",
+            "value": "media"
+          }
+        },
+        "kind": {
           "type": "objectAttribute",
           "value": {
             "type": "union",
             "of": [
               {
                 "type": "string",
-                "value": "info"
+                "value": "image"
               },
               {
                 "type": "string",
-                "value": "tip"
+                "value": "loop"
               },
               {
                 "type": "string",
-                "value": "warning"
-              },
-              {
-                "type": "string",
-                "value": "note"
+                "value": "embed"
               }
             ]
+          },
+          "optional": true
+        },
+        "image": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "inline",
+            "name": "imageWithAlt"
+          },
+          "optional": true
+        },
+        "video": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "object",
+            "attributes": {
+              "asset": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "inline",
+                  "name": "sanity.fileAsset.reference"
+                },
+                "optional": true
+              },
+              "media": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "unknown"
+                },
+                "optional": true
+              },
+              "_type": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "string",
+                  "value": "file"
+                }
+              }
+            }
+          },
+          "optional": true
+        },
+        "url": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
           },
           "optional": true
         },
@@ -617,258 +836,20 @@
           },
           "optional": true
         },
-        "body": {
+        "caption": {
           "type": "objectAttribute",
           "value": {
-            "type": "array",
-            "of": {
-              "type": "object",
-              "attributes": {
-                "children": {
-                  "type": "objectAttribute",
-                  "value": {
-                    "type": "array",
-                    "of": {
-                      "type": "object",
-                      "attributes": {
-                        "marks": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "array",
-                            "of": {
-                              "type": "string"
-                            }
-                          },
-                          "optional": true
-                        },
-                        "text": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "_type": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string",
-                            "value": "span"
-                          }
-                        }
-                      },
-                      "rest": {
-                        "type": "object",
-                        "attributes": {
-                          "_key": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "optional": true
-                },
-                "style": {
-                  "type": "objectAttribute",
-                  "value": {
-                    "type": "union",
-                    "of": [
-                      {
-                        "type": "string",
-                        "value": "normal"
-                      }
-                    ]
-                  },
-                  "optional": true
-                },
-                "listItem": {
-                  "type": "objectAttribute",
-                  "value": {
-                    "type": "union",
-                    "of": [
-                      {
-                        "type": "string",
-                        "value": "bullet"
-                      }
-                    ]
-                  },
-                  "optional": true
-                },
-                "markDefs": {
-                  "type": "objectAttribute",
-                  "value": {
-                    "type": "array",
-                    "of": {
-                      "type": "object",
-                      "attributes": {
-                        "linkType": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "union",
-                            "of": [
-                              {
-                                "type": "string",
-                                "value": "internal"
-                              },
-                              {
-                                "type": "string",
-                                "value": "url"
-                              },
-                              {
-                                "type": "string",
-                                "value": "email"
-                              },
-                              {
-                                "type": "string",
-                                "value": "phone"
-                              },
-                              {
-                                "type": "string",
-                                "value": "file"
-                              }
-                            ]
-                          },
-                          "optional": true
-                        },
-                        "internal": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "union",
-                            "of": [
-                              {
-                                "type": "inline",
-                                "name": "page.reference"
-                              },
-                              {
-                                "type": "inline",
-                                "name": "post.reference"
-                              }
-                            ]
-                          },
-                          "optional": true
-                        },
-                        "anchor": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "url": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "email": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "subject": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "phone": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "file": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "inline",
-                            "name": "link.file"
-                          },
-                          "optional": true
-                        },
-                        "newTab": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "boolean"
-                          },
-                          "optional": true
-                        },
-                        "style": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "union",
-                            "of": [
-                              {
-                                "type": "string",
-                                "value": "underline"
-                              },
-                              {
-                                "type": "string",
-                                "value": "bold"
-                              }
-                            ]
-                          },
-                          "optional": true
-                        },
-                        "_type": {
-                          "type": "objectAttribute",
-                          "value": {
-                            "type": "string",
-                            "value": "link"
-                          }
-                        }
-                      },
-                      "rest": {
-                        "type": "object",
-                        "attributes": {
-                          "_key": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "optional": true
-                },
-                "level": {
-                  "type": "objectAttribute",
-                  "value": {
-                    "type": "number"
-                  },
-                  "optional": true
-                },
-                "_type": {
-                  "type": "objectAttribute",
-                  "value": {
-                    "type": "string",
-                    "value": "block"
-                  }
-                }
-              },
-              "rest": {
-                "type": "object",
-                "attributes": {
-                  "_key": {
-                    "type": "objectAttribute",
-                    "value": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
+            "type": "string"
           },
-          "optional": false
+          "optional": true
+        },
+        "display": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "inline",
+            "name": "imageDisplay"
+          },
+          "optional": true
         }
       }
     }
@@ -1240,6 +1221,10 @@
                     },
                     {
                       "type": "string",
+                      "value": "eyebrow"
+                    },
+                    {
+                      "type": "string",
                       "value": "h1"
                     },
                     {
@@ -1253,10 +1238,6 @@
                     {
                       "type": "string",
                       "value": "h4"
-                    },
-                    {
-                      "type": "string",
-                      "value": "blockquote"
                     }
                   ]
                 },
@@ -1274,10 +1255,6 @@
                     {
                       "type": "string",
                       "value": "number"
-                    },
-                    {
-                      "type": "string",
-                      "value": "check"
                     }
                   ]
                 },
@@ -1288,218 +1265,123 @@
                 "value": {
                   "type": "array",
                   "of": {
-                    "type": "union",
-                    "of": [
-                      {
-                        "type": "object",
-                        "attributes": {
-                          "linkType": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "union",
-                              "of": [
-                                {
-                                  "type": "string",
-                                  "value": "internal"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "url"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "email"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "phone"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "file"
-                                }
-                              ]
-                            },
-                            "optional": true
-                          },
-                          "internal": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "union",
-                              "of": [
-                                {
-                                  "type": "inline",
-                                  "name": "page.reference"
-                                },
-                                {
-                                  "type": "inline",
-                                  "name": "post.reference"
-                                }
-                              ]
-                            },
-                            "optional": true
-                          },
-                          "anchor": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            },
-                            "optional": true
-                          },
-                          "url": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            },
-                            "optional": true
-                          },
-                          "email": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            },
-                            "optional": true
-                          },
-                          "subject": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            },
-                            "optional": true
-                          },
-                          "phone": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string"
-                            },
-                            "optional": true
-                          },
-                          "file": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "inline",
-                              "name": "link.file"
-                            },
-                            "optional": true
-                          },
-                          "newTab": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "boolean"
-                            },
-                            "optional": true
-                          },
-                          "style": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "union",
-                              "of": [
-                                {
-                                  "type": "string",
-                                  "value": "underline"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "bold"
-                                }
-                              ]
-                            },
-                            "optional": true
-                          },
-                          "_type": {
-                            "type": "objectAttribute",
-                            "value": {
+                    "type": "object",
+                    "attributes": {
+                      "linkType": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "union",
+                          "of": [
+                            {
                               "type": "string",
-                              "value": "link"
+                              "value": "internal"
+                            },
+                            {
+                              "type": "string",
+                              "value": "url"
+                            },
+                            {
+                              "type": "string",
+                              "value": "email"
+                            },
+                            {
+                              "type": "string",
+                              "value": "phone"
+                            },
+                            {
+                              "type": "string",
+                              "value": "file"
                             }
-                          }
+                          ]
                         },
-                        "rest": {
-                          "type": "object",
-                          "attributes": {
-                            "_key": {
-                              "type": "objectAttribute",
-                              "value": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
+                        "optional": true
                       },
-                      {
-                        "type": "object",
-                        "attributes": {
-                          "text": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "union",
-                              "of": [
-                                {
-                                  "type": "string",
-                                  "value": "accent"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "blue"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "coral"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "muted"
-                                }
-                              ]
+                      "internal": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "union",
+                          "of": [
+                            {
+                              "type": "inline",
+                              "name": "page.reference"
                             },
-                            "optional": true
-                          },
-                          "background": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "union",
-                              "of": [
-                                {
-                                  "type": "string",
-                                  "value": "accent"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "blue"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "coral"
-                                },
-                                {
-                                  "type": "string",
-                                  "value": "ink"
-                                }
-                              ]
-                            },
-                            "optional": true
-                          },
-                          "_type": {
-                            "type": "objectAttribute",
-                            "value": {
-                              "type": "string",
-                              "value": "color"
+                            {
+                              "type": "inline",
+                              "name": "post.reference"
                             }
-                          }
+                          ]
                         },
-                        "rest": {
-                          "type": "object",
-                          "attributes": {
-                            "_key": {
-                              "type": "objectAttribute",
-                              "value": {
-                                "type": "string"
-                              }
-                            }
+                        "optional": true
+                      },
+                      "anchor": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "url": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "email": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "subject": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "phone": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "file": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "inline",
+                          "name": "link.file"
+                        },
+                        "optional": true
+                      },
+                      "newTab": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "boolean"
+                        },
+                        "optional": true
+                      },
+                      "_type": {
+                        "type": "objectAttribute",
+                        "value": {
+                          "type": "string",
+                          "value": "link"
+                        }
+                      }
+                    },
+                    "rest": {
+                      "type": "object",
+                      "attributes": {
+                        "_key": {
+                          "type": "objectAttribute",
+                          "value": {
+                            "type": "string"
                           }
                         }
                       }
-                    ]
+                    }
                   }
                 },
                 "optional": true
@@ -1543,7 +1425,7 @@
             },
             "rest": {
               "type": "inline",
-              "name": "imageWithAlt"
+              "name": "media"
             }
           },
           {
@@ -1558,7 +1440,22 @@
             },
             "rest": {
               "type": "inline",
-              "name": "callout"
+              "name": "quote"
+            }
+          },
+          {
+            "type": "object",
+            "attributes": {
+              "_key": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "string"
+                }
+              }
+            },
+            "rest": {
+              "type": "inline",
+              "name": "stat"
             }
           },
           {
@@ -1588,7 +1485,7 @@
             },
             "rest": {
               "type": "inline",
-              "name": "video"
+              "name": "embedSource"
             }
           },
           {
@@ -1603,22 +1500,7 @@
             },
             "rest": {
               "type": "inline",
-              "name": "pullQuote"
-            }
-          },
-          {
-            "type": "object",
-            "attributes": {
-              "_key": {
-                "type": "objectAttribute",
-                "value": {
-                  "type": "string"
-                }
-              }
-            },
-            "rest": {
-              "type": "inline",
-              "name": "divider"
+              "name": "cards"
             }
           }
         ]

@@ -1,51 +1,11 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
-import {BUTTON_STYLES, CALLOUT_TONES, DIVIDER_STYLES, VIDEO_ASPECTS, studioList} from '../../richTextOptions'
-import {parseVideo} from '../../video'
-import {linkAnnotation, requireLink} from './link'
+import {BUTTON_STYLES, studioList} from '../../richTextOptions'
+import {requireLink} from './link'
 
 /**
- * Objects that can sit between paragraphs in rich text, besides images: a callout, buttons, a video,
- * a pull quote and a divider. Each is rendered in app/components/RichText.tsx.
+ * Buttons: a link with a label, in a button style. Rich text offers a group of them between paragraphs;
+ * blocks get theirs through rich text too. Rendered by app/components/Buttons.tsx.
  */
-
-/** A small rich text for inside a callout: paragraphs, bullets, bold, italic, links. No headings or images. */
-const calloutBody = defineArrayMember({
-  type: 'block',
-  styles: [{title: 'Normal', value: 'normal'}],
-  lists: [{title: 'Bullet', value: 'bullet'}],
-  marks: {
-    decorators: [
-      {title: 'Bold', value: 'strong'},
-      {title: 'Italic', value: 'em'},
-    ],
-    annotations: [linkAnnotation],
-  },
-})
-
-export const callout = defineType({
-  name: 'callout',
-  title: 'Callout',
-  type: 'object',
-  fields: [
-    defineField({
-      name: 'tone',
-      type: 'string',
-      options: {list: studioList(CALLOUT_TONES), layout: 'radio', direction: 'horizontal'},
-      initialValue: 'info',
-    }),
-    defineField({name: 'title', type: 'string', description: 'Optional heading for the callout.'}),
-    defineField({
-      name: 'body',
-      type: 'array',
-      of: [calloutBody],
-      validation: (rule) => rule.required().min(1),
-    }),
-  ],
-  preview: {
-    select: {title: 'title', tone: 'tone'},
-    prepare: ({title, tone}) => ({title: title || 'Callout', subtitle: `Callout (${tone ?? 'info'})`}),
-  },
-})
 
 export const button = defineType({
   name: 'button',
@@ -81,7 +41,8 @@ export const buttonGroup = defineType({
       name: 'buttons',
       type: 'array',
       of: [defineArrayMember({type: 'button'})],
-      validation: (rule) => rule.required().min(1),
+      // The wireframes' "up to two buttons": a primary and a secondary action.
+      validation: (rule) => rule.required().min(1).max(2),
     }),
   ],
   preview: {
@@ -91,67 +52,4 @@ export const buttonGroup = defineType({
       subtitle: 'Buttons',
     }),
   },
-})
-
-export const video = defineType({
-  name: 'video',
-  title: 'Video',
-  type: 'object',
-  fields: [
-    defineField({
-      name: 'url',
-      title: 'YouTube or Vimeo link',
-      type: 'url',
-      validation: (rule) =>
-        rule
-          .required()
-          .custom((value) =>
-            !value || parseVideo(value)
-              ? true
-              : 'Use a YouTube or Vimeo link, e.g. https://www.youtube.com/watch?v=...',
-          ),
-    }),
-    defineField({
-      name: 'title',
-      type: 'string',
-      description: 'Describes the video for screen readers (it names the embed). Required.',
-      validation: (rule) => rule.required(),
-    }),
-    defineField({name: 'caption', type: 'string'}),
-    defineField({
-      name: 'aspect',
-      title: 'Shape',
-      type: 'string',
-      options: {list: studioList(VIDEO_ASPECTS), layout: 'radio', direction: 'horizontal'},
-      initialValue: '16:9',
-    }),
-  ],
-  preview: {select: {title: 'title', subtitle: 'url'}},
-})
-
-export const pullQuote = defineType({
-  name: 'pullQuote',
-  title: 'Pull quote',
-  type: 'object',
-  fields: [
-    defineField({name: 'quote', type: 'text', rows: 3, validation: (rule) => rule.required()}),
-    defineField({name: 'attribution', type: 'string', description: 'Who said it.'}),
-    defineField({name: 'role', type: 'string', description: 'Their role or organisation.'}),
-  ],
-  preview: {select: {title: 'quote', subtitle: 'attribution'}},
-})
-
-export const divider = defineType({
-  name: 'divider',
-  title: 'Divider',
-  type: 'object',
-  fields: [
-    defineField({
-      name: 'style',
-      type: 'string',
-      options: {list: studioList(DIVIDER_STYLES), layout: 'radio', direction: 'horizontal'},
-      initialValue: 'line',
-    }),
-  ],
-  preview: {select: {style: 'style'}, prepare: ({style}) => ({title: 'Divider', subtitle: style ?? 'line'})},
 })

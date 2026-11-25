@@ -1,8 +1,8 @@
 import {stegaClean} from '@sanity/client/stega'
 import {toPlainText} from '@portabletext/react'
 import {slugify} from '../../sanity/slugify'
-import type {SanityImageData} from './sanity/image'
-import type {ButtonValue} from './sanity/links'
+import type {ImageDisplayValue, SanityImageData} from './sanity/image'
+import type {ButtonValue, LinkValue} from './sanity/links'
 
 /**
  * Types and helpers for Portable Text, kept free of React so any component (or test) can use them.
@@ -28,18 +28,43 @@ export interface RichTextBlock {
   }> | null
 }
 
-/** An image between paragraphs: an `imageWithAlt` with its asset expanded (see `richTextFragment`). */
-export interface RichTextImage extends SanityImageData {
-  _type: 'imageWithAlt'
+/** The `media` type (image, looping video or embedded video) as `mediaFragment` returns it. */
+export interface MediaValue {
+  kind?: string | null
+  image?: SanityImageData | null
+  video?: {url?: string | null; mimeType?: string | null} | null
+  url?: string | null
+  title?: string | null
+  caption?: string | null
+  display?: ImageDisplayValue | null
+}
+
+export interface RichTextMedia extends MediaValue {
+  _type: 'media'
   _key: string
 }
 
-export interface RichTextCallout {
-  _type: 'callout'
+export interface QuoteValue {
+  quote?: string | null
+  name?: string | null
+  role?: string | null
+  organisation?: string | null
+}
+
+export interface RichTextQuote extends QuoteValue {
+  _type: 'quote'
   _key: string
-  tone?: string | null
-  title?: string | null
-  body?: ReadonlyArray<RichTextBlock> | null
+}
+
+export interface StatValue {
+  number?: string | null
+  label?: string | null
+  source?: string | null
+}
+
+export interface RichTextStat extends StatValue {
+  _type: 'stat'
+  _key: string
 }
 
 /** Buttons side by side, each resolved by `buttonFragment`. */
@@ -49,37 +74,58 @@ export interface RichTextButtonGroup {
   buttons?: ReadonlyArray<ButtonValue> | null
 }
 
-export interface RichTextVideo {
-  _type: 'video'
-  _key: string
+export interface EmbedValue {
+  provider?: string | null
   url?: string | null
   title?: string | null
-  caption?: string | null
-  aspect?: string | null
+  fallbackLink?: {label?: string | null; link?: LinkValue | null} | null
+  consentNote?: string | null
 }
 
-export interface RichTextPullQuote {
-  _type: 'pullQuote'
+export interface RichTextEmbed extends EmbedValue {
+  _type: 'embedSource'
   _key: string
-  quote?: string | null
-  attribution?: string | null
-  role?: string | null
 }
 
-export interface RichTextDivider {
-  _type: 'divider'
+/** What a card shows of the document it links to (`documentCardFragment`). */
+export interface CardTarget {
+  _id?: string | null
+  _type?: string | null
+  title?: string | null
+  href?: string | null
+  summary?: string | null
+  intro?: ReadonlyArray<RichTextBlock> | null
+  media?: MediaValue | null
+  image?: SanityImageData | null
+}
+
+export interface CardValue {
   _key: string
-  style?: string | null
+  title?: string | null
+  text?: string | null
+  media?: MediaValue | null
+  link?: LinkValue | null
+  target?: CardTarget | null
+}
+
+export interface CardsValue {
+  columns?: string | null
+  items?: ReadonlyArray<CardValue> | null
+}
+
+export interface RichTextCards extends CardsValue {
+  _type: 'cards'
+  _key: string
 }
 
 export type RichTextNode =
   | RichTextBlock
-  | RichTextImage
-  | RichTextCallout
+  | RichTextMedia
+  | RichTextQuote
+  | RichTextStat
   | RichTextButtonGroup
-  | RichTextVideo
-  | RichTextPullQuote
-  | RichTextDivider
+  | RichTextEmbed
+  | RichTextCards
 
 export type RichTextValue = ReadonlyArray<RichTextNode>
 
@@ -92,7 +138,7 @@ function cleanBlock(block: RichTextBlock): RichTextBlock {
     ...block,
     style: clean(block.style),
     listItem: clean(block.listItem),
-    // Link targets and colour choices are all structure, never shown as text.
+    // Link targets are structure, never shown as text.
     markDefs: block.markDefs?.map((def) => stegaClean(def) as MarkDef),
     children: block.children?.map((child) => ({
       ...child,
@@ -101,18 +147,26 @@ function cleanBlock(block: RichTextBlock): RichTextBlock {
   }
 }
 
+/** A media value with its structural strings (kind, link, shape) cleaned: the caption and title keep their stega. */
+export function cleanMedia<T extends MediaValue>(media: T): T {
+  return {
+    ...media,
+    kind: clean(media.kind),
+    url: clean(media.url),
+    display: media.display ? (stegaClean(media.display) as ImageDisplayValue) : media.display,
+  }
+}
+
 /**
  * Stega is fine in text (it makes spans click-to-edit) but breaks anything Portable Text SWITCHES on:
  * a stega-encoded "h2" no longer equals "h2". Clean the structural strings (styles, list types, marks,
- * link targets, colours, option values) and leave the text, titles and captions alone.
+ * link targets, option values) and leave the text, titles and captions alone.
  */
 export function cleanRichText(value: RichTextValue): RichTextValue {
   return value.map((node): RichTextNode => {
     switch (node._type) {
       case 'block':
         return cleanBlock(node)
-      case 'callout':
-        return {...node, tone: clean(node.tone), body: node.body?.map(cleanBlock)}
       case 'buttonGroup':
         // The labels keep their stega (visible text, click-to-edit); the style and the link are cleaned.
         return {
@@ -123,10 +177,12 @@ export function cleanRichText(value: RichTextValue): RichTextValue {
             link: button.link ? (stegaClean(button.link) as typeof button.link) : button.link,
           })),
         }
-      case 'video':
-        return {...node, url: clean(node.url), aspect: clean(node.aspect)}
-      case 'divider':
-        return {...node, style: clean(node.style)}
+      case 'media':
+        return cleanMedia(node)
+      case 'embedSource':
+        return {...node, provider: clean(node.provider), url: clean(node.url)}
+      case 'cards':
+        return {...node, columns: clean(node.columns), items: node.items?.map((item) => ({...item, media: item.media && cleanMedia(item.media)}))}
       default:
         return node
     }

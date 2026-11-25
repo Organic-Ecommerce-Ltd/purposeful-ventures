@@ -27,7 +27,7 @@ export function PageBuilder({blocks, documentId, documentType}: PageBuilderProps
 
   if (!blocks?.length) {
     return draftMode ? (
-      <section data-sanity={arrayAttribute} className="bg-paper px-5 py-32 text-center text-ink md:px-10">
+      <section data-sanity={arrayAttribute} className="bg-background px-5 py-32 text-center text-foreground md:px-10">
         <p className="text-xl">This page has no content yet. Click here to add a block.</p>
       </section>
     ) : null
@@ -100,7 +100,7 @@ function Block({
 /** Something only editors see, in place of a block that can't be shown. */
 function Notice({children, dataSanity}: {children: ReactNode; dataSanity?: string}) {
   return (
-    <p data-sanity={dataSanity} className="bg-accent p-4 text-ink">
+    <p data-sanity={dataSanity} className="bg-surface-strong p-4 text-foreground">
       {children}
     </p>
   )

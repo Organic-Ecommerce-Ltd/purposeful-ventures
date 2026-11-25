@@ -21,14 +21,14 @@ export function TextBlock({block, index, dataSanity}: BlockProps<'textBlock'>) {
       // Rich text colours and buttons switch to dark-background variants inside a dark section.
       data-tone={isDark ? 'dark' : 'light'}
       className={[
-        isDark ? 'bg-ink text-paper' : 'bg-paper text-ink',
+        isDark ? 'bg-foreground text-background' : 'bg-background text-foreground',
         isHero ? 'pb-20 pt-16 md:pb-32 md:pt-28' : 'py-20 md:py-32',
       ].join(' ')}
     >
       <Container data-sanity={dataSanity('content')}>
         {/* The first block holds the page title (an <h1>); later blocks sit one level below it. */}
         {/* Headings get ids from their text ("Our team" is #our-team), so links can jump to a section. */}
-        <RichText value={block.content} headingLevel={index === 0 ? 1 : 2} lead={isHero} anchors />
+        <RichText value={block.content} headingLevel={index === 0 ? 1 : 2} size={isHero ? "lg" : "base"} anchors />
       </Container>
     </section>
   )

@@ -96,7 +96,7 @@ export const seoFragment = /* groq */ `
 `
 
 /**
- * A text block's `markDefs` (links and colours), with links resolved like any link: a page follows its
+ * A text block's `markDefs` (links), with links resolved like any link: a page follows its
  * parent chain, a post goes to /blog/<slug>, and a deleted target simply yields no href.
  */
 export const markDefsFragment = /* groq */ `markDefs[]{
@@ -113,15 +113,71 @@ export const buttonFragment = /* groq */ `
 `
 
 /**
+ * A `media` (image, looping video or embedded video), for <Media> (app/components/Media.tsx). Use it as
+ * `media{ ${mediaFragment} }`.
+ */
+export const mediaFragment = /* groq */ `
+  kind,
+  image{ ${imageFragment} },
+  "video": video.asset->{ url, mimeType },
+  url,
+  title,
+  caption,
+  display{ ${imageDisplayFragment} }
+`
+
+/**
+ * What a card shows of a document it links to: its title, address, summary and media. Pages have no summary
+ * field, so their first paragraphs (`intro`) stand in, and their hero's media. Use it as
+ * `link.internal->{ ${documentCardFragment} }`.
+ */
+export const documentCardFragment = /* groq */ `
+  _id,
+  _type,
+  title,
+  "href": ${DOCUMENT_HREF_GROQ},
+  "summary": coalesce(summary, excerpt, seo.description),
+  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{
+    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }
+  },
+  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){ ${mediaFragment} },
+  "image": mainImage{ ${imageFragment} }
+`
+
+/** A card grid's fields (the block's, and the card grid component's in rich text). */
+export const cardsFragment = /* groq */ `
+  columns,
+  items[]{
+    _key,
+    title,
+    text,
+    media{ ${mediaFragment} },
+    link{ ${linkFragment} },
+    "target": link.internal->{ ${documentCardFragment} }
+  }
+`
+
+/** An embed's fields (the block's, and the embed component's in rich text). */
+export const embedFragment = /* groq */ `
+  provider,
+  url,
+  title,
+  fallbackLink{ ${linkWithLabelFragment} },
+  consentNote
+`
+
+/**
  * Projection for a Portable Text array: everything as stored, with what the frontend needs resolved:
- * links, images (their dimensions, for <SanityImage>), buttons, and the links inside callouts. Use it as `content[] ${richTextFragment}`.
+ * links, media (images' dimensions, video files' addresses), buttons, embeds' fallback links and the documents
+ * cards link to. Use it as `content[] ${richTextFragment}`.
  */
 export const richTextFragment = /* groq */ `{
   ...,
   _type == "block" => { ${markDefsFragment} },
-  _type == "imageWithAlt" => { ${imageFragment} },
+  _type == "media" => { _key, _type, ${mediaFragment} },
   _type == "buttonGroup" => { _key, _type, buttons[]{ ${buttonFragment} } },
-  _type == "callout" => { ..., body[]{ ..., ${markDefsFragment} } }
+  _type == "embedSource" => { _key, _type, ${embedFragment} },
+  _type == "cards" => { _key, _type, ${cardsFragment} }
 }`
 
 /**

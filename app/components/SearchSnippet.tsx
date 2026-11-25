@@ -6,7 +6,7 @@ export function SearchSnippet({parts}: {parts: SnippetPart[]}) {
     <>
       {parts.map((part, index) =>
         part.match ? (
-          <mark key={index} className="bg-accent text-ink">
+          <mark key={index} className="bg-surface-strong text-foreground">
             {part.text}
           </mark>
         ) : (

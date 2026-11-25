@@ -12,13 +12,9 @@ import {
   ANNOTATIONS,
   BLOCK_TYPES,
   BUTTON_STYLES,
-  CALLOUT_TONES,
   DECORATORS,
-  DIVIDER_STYLES,
-  LINK_STYLES,
   LIST_TYPES,
-  MARKER_COLORS,
-  TEXT_COLORS,
+  MEDIA_KINDS,
   TEXT_STYLES,
   VIDEO_ASPECTS,
   findOption,
@@ -104,11 +100,10 @@ describe('the renderer renders everything the vocabulary offers', () => {
       block(
         {
           markDefs: [
-            {_key: 'l', _type: 'link', linkType: 'internal', href: '/somewhere', anchor: 'part', style: 'underline'},
-            {_key: 'e', _type: 'link', linkType: 'email', email: 'hello@example.com', style: 'bold'},
-            {_key: 'c', _type: 'color', text: 'blue', background: 'accent'},
+            {_key: 'l', _type: 'link', linkType: 'internal', href: '/somewhere', anchor: 'part'},
+            {_key: 'e', _type: 'link', linkType: 'email', email: 'hello@example.com'},
           ],
-          children: [span('a', ['l']), span('b', ['e']), span('c', ['c'])],
+          children: [span('a', ['l']), span('b', ['e'])],
         },
         '',
       ),
@@ -116,137 +111,105 @@ describe('the renderer renders everything the vocabulary offers', () => {
     expect(problems).toEqual([])
     expect(html).toContain('href="/somewhere#part"')
     expect(html).toContain('href="mailto:hello@example.com"')
-    expect(html).toContain('rt-link-bold')
-    expect(html).toContain('rt-text-blue')
   })
 
-  it('each block between paragraphs', () => {
+  it('each text style carries its type style, whatever heading level it renders as', () => {
+    const {html} = render([block({style: 'h1'}, 'Big'), block({style: 'eyebrow'}, 'Small caps')])
+    expect(html).toMatch(/<h2[^>]*class="type-h1/) // a section's text: Heading 1 is an <h2> that looks like a Heading 1
+    expect(html).toContain('class="type-eyebrow"')
+  })
+
+  it('each component between paragraphs', () => {
     const image = {
       _type: 'imageWithAlt',
-      _key: 'img',
       alt: 'Alt text',
       asset: {_id: 'image-abc-1200x800-jpg', metadata: {lqip: null, dimensions: {width: 1200, height: 800}}},
     }
-    const callout = {_type: 'callout', _key: 'co', tone: 'tip', title: 'Heads up', body: [block({}, 'inside')]}
+    const media = {_type: 'media', _key: 'me', kind: 'image', image, caption: 'A caption'}
+    const video = {_type: 'media', _key: 'vi', kind: 'embed', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'A video'}
+    const quote = {_type: 'quote', _key: 'qu', quote: 'Quoted', name: 'Someone', role: 'Role', organisation: 'Org'}
+    const stat = {_type: 'stat', _key: 'st', number: '120+', label: 'Schools', source: 'Report, 2026'}
     const buttons = {
       _type: 'buttonGroup',
       _key: 'bu',
       buttons: [
-        {_key: 'b1', label: 'Press me', style: 'secondary', link: {linkType: 'url', href: '/go'}},
-        {
-          _key: 'b2',
-          label: 'Or me',
-          style: 'outline',
-          link: {linkType: 'url', href: 'https://example.com', newTab: true},
-        },
+        {_key: 'b1', label: 'Press me', style: 'primary', link: {linkType: 'url', href: '/go'}},
+        {_key: 'b2', label: 'Or me', style: 'secondary', link: {linkType: 'url', href: 'https://example.com', newTab: true}},
       ],
     }
-    const video = {
-      _type: 'video',
-      _key: 'vi',
-      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      title: 'A video',
-      aspect: '4:3',
+    const embed = {_type: 'embedSource', _key: 'em', provider: 'teamtailor', url: 'https://jobs.teamtailor.com/x', title: 'Jobs'}
+    const cards = {
+      _type: 'cards',
+      _key: 'ca',
+      columns: '4',
+      items: [
+        {_key: 'c1', title: 'Own title', text: 'Own text', link: {linkType: 'url', href: '/a'}},
+        {_key: 'c2', link: {linkType: 'internal', href: '/b'}, target: {title: 'Linked page', summary: 'Its summary'}},
+      ],
     }
-    const pullQuote = {_type: 'pullQuote', _key: 'pq', quote: 'Quoted', attribution: 'Someone'}
-    const divider = {_type: 'divider', _key: 'di', style: 'dots'}
 
-    const {html, problems} = render([image, callout, buttons, video, pullQuote, divider])
+    const {html, problems} = render([media, video, quote, stat, buttons, embed, cards])
     expect(problems).toEqual([])
-    expect(html).not.toContain('<iframe')
-    // Videos start as a poster linking to the video: no player is loaded until someone presses play.
     for (const expected of [
       'Alt text',
-      'Heads up',
-      'inside',
-      'Press me',
-      'Or me',
-      'target="_blank"',
-      'youtube.com/watch?v=dQw4w9WgXcQ',
+      'A caption',
       'Play video: A video',
       'Quoted',
-      'rt-divider',
+      'Someone, Role, Org',
+      '120+',
+      'Report, 2026',
+      'btn btn-primary',
+      'btn btn-secondary',
+      'target="_blank"',
+      'src="https://jobs.teamtailor.com/x"',
+      'Own title',
+      'Linked page',
+      'Its summary',
+      'lg:grid-cols-4',
     ]) {
       expect(html).toContain(expected)
     }
   })
 
   it('only knows the vocabulary: a value it was never offered renders the default look', () => {
-    expect(pickOption(CALLOUT_TONES, 'sparkly', 'info')).toBe('info')
-    expect(findOption(TEXT_COLORS, 'neon')).toBeUndefined()
-    const {html} = render([block({}, 'x', ['c']), {_type: 'callout', _key: 'c', tone: 'sparkly', body: [block({})]}])
-    expect(html).toContain('data-callout="info"')
-    expect(html).not.toContain('sparkly')
+    expect(pickOption(MEDIA_KINDS, 'hologram', 'image')).toBe('image')
+    expect(findOption(BUTTON_STYLES, 'outline')).toBeUndefined()
+    const {html} = render([
+      block({style: 'blockquote'}, 'old quote'),
+      {_type: 'buttonGroup', _key: 'b', buttons: [{_key: 'x', label: 'Old', style: 'outline', link: {linkType: 'url', href: '/x'}}]},
+      {_type: 'cards', _key: 'c', columns: '7', items: [{_key: 'i', title: 'T'}]},
+    ])
+    expect(html).toContain('old quote')
+    expect(html).toContain('btn btn-primary')
+    expect(html).not.toContain('outline')
+    expect(html).toContain('lg:grid-cols-3')
+  })
+
+  it('never lets an embed frame a page outside the allowed origins', () => {
+    const {html} = render([
+      {
+        _type: 'embedSource',
+        _key: 'e',
+        provider: 'other',
+        url: 'https://evil.example/x',
+        title: 'Elsewhere',
+        fallbackLink: {label: 'Open it', link: {linkType: 'url', href: 'https://evil.example/x'}},
+      },
+    ])
+    expect(html).not.toContain('<iframe')
+    expect(html).toContain('Open it')
   })
 })
 
-describe('the stylesheet styles everything the renderer can emit', () => {
-  const everything = () => {
-    const withColours = [...TEXT_COLORS, ...MARKER_COLORS].map(({value}, i) => ({
-      markDef: {
-        _key: `k${i}`,
-        _type: 'color',
-        text: values(TEXT_COLORS).includes(value) ? value : undefined,
-        background: values(MARKER_COLORS).includes(value) ? value : undefined,
-      },
-      i,
-    }))
-    const colour = block(
-      {
-        markDefs: withColours.map((c) => c.markDef),
-        children: withColours.map((c) => span(`c${c.i}`, [c.markDef._key])),
-      },
-      '',
-    )
-    const links = block(
-      {
-        markDefs: values(LINK_STYLES).map((style, i) => ({
-          _key: `link${i}`,
-          _type: 'link',
-          linkType: 'url',
-          href: '/x',
-          style,
-        })),
-        children: values(LINK_STYLES).map((_, i) => span(`l${i}`, [`link${i}`])),
-      },
-      '',
-    )
-    const marks = block({}, 'm', values(DECORATORS))
-    const lists = values(LIST_TYPES).map((listItem) => block({listItem, level: 1}))
-    const blocks = [
-      {
-        _type: 'buttonGroup',
-        _key: 'buttons',
-        buttons: values(BUTTON_STYLES).map((style) => ({
-          _key: `b-${style}`,
-          label: 'x',
-          style,
-          link: {linkType: 'url', href: '/x'},
-        })),
-      },
-      ...values(CALLOUT_TONES).map((tone) => ({_type: 'callout', _key: `c-${tone}`, tone, body: [block({})]})),
-      ...values(DIVIDER_STYLES).map((style) => ({_type: 'divider', _key: `d-${style}`, style})),
-    ]
-    return render([colour, links, marks, ...lists, ...blocks]).html
-  }
-
-  it('has a rule for every rt-* class', () => {
-    const html = everything()
-    const classes = [...new Set(html.match(/\brt-[a-z-]+/g))]
-    expect(classes.length).toBeGreaterThan(15)
-    const missing = classes.filter((name) => !new RegExp(`\\.${name}(?![\\w-])`).test(css))
-    expect(missing).toEqual([])
+describe('the stylesheet', () => {
+  it('has every type style the renderer uses', () => {
+    for (const style of ['display', 'h1', 'h2', 'h3', 'h4', 'lead', 'small', 'eyebrow']) {
+      expect(css, style).toContain(`@utility type-${style} {`)
+    }
   })
 
-  it('has a rule for every callout tone, divider style and the checklist', () => {
-    for (const tone of values(CALLOUT_TONES)) expect(css, tone).toContain(`.rt-callout[data-callout='${tone}']`)
-    for (const style of values(DIVIDER_STYLES)) expect(css, style).toContain(`.rt-divider[data-style='${style}']`)
-    expect(css).toContain("ul[data-list='check']")
-  })
-
-  it('has a look for every colour on light and dark', () => {
-    for (const color of values(TEXT_COLORS)) expect(css, color).toContain(`.rt-text-${color}`)
-    for (const color of values(MARKER_COLORS)) expect(css, color).toContain(`.rt-bg-${color}`)
+  it('has every button style', () => {
+    for (const style of values(BUTTON_STYLES)) expect(css, style).toContain(`.btn-${style} {`)
   })
 
   it('has every video shape as a Tailwind class', () => {

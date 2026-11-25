@@ -16,16 +16,10 @@ const image: SanityImageData = {
 
 describe('the page’s measurements', () => {
   it('are read from the classes that set them', () => {
-    expect(CONTAINER_WIDTH).toBe(1536) // max-w-384 = 96rem
+    expect(CONTAINER_WIDTH).toBe(1232) // max-w-308
     expect(GUTTER).toEqual({base: 20, md: 40}) // px-5, md:px-10
-    expect(CONTENT_WIDTH).toBe(1456)
-    expect(PROSE_WIDTH).toBe(736) // max-w-184 = 46rem
-  })
-
-  it('match the stylesheet’s measure for running text', () => {
-    const css = readFileSync('app/app.css', 'utf8')
-    const measure = /\.prose-editorial > :is\(p, ul\) \{\s*max-width: ([\d.]+)rem;/.exec(css)?.[1]
-    expect(Number(measure) * 16).toBe(PROSE_WIDTH)
+    expect(CONTENT_WIDTH).toBe(1152) // the wireframes' content width
+    expect(PROSE_WIDTH).toBe(760) // max-w-190: the wireframes' narrow text
   })
 
   it('are written out once: no other file spells the container classes', () => {
@@ -37,7 +31,7 @@ describe('the page’s measurements', () => {
         else if (
           /\.(tsx?|css)$/.test(path) &&
           path !== 'app/lib/layout.ts' &&
-          /max-w-384/.test(readFileSync(path, 'utf8'))
+          /max-w-308/.test(readFileSync(path, 'utf8'))
         ) {
           offenders.push(path)
         }
@@ -49,23 +43,23 @@ describe('the page’s measurements', () => {
 })
 
 describe('image layouts', () => {
-  it('describe the container exactly: 1456px of content from 1536px, less the gutters below', () => {
+  it('describe the container exactly: 1152px of content from 1232px, less the gutters below', () => {
     expect(IMAGE_LAYOUTS.container).toBe(
-      '(min-width: 1536px) 1456px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
+      '(min-width: 1232px) 1152px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
     )
   })
 
-  it('describe the text column: 736px, once there is room for it', () => {
+  it('describe the text column: 760px, once there is room for it', () => {
     expect(IMAGE_LAYOUTS.prose).toBe(
-      '(min-width: 816px) 736px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
+      '(min-width: 840px) 760px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
     )
   })
 
   it('divide the container for columns', () => {
-    expect(IMAGE_LAYOUTS.half).toContain('(min-width: 1536px) 728px')
+    expect(IMAGE_LAYOUTS.half).toContain('(min-width: 1232px) 576px')
     expect(IMAGE_LAYOUTS.half).toContain('calc((100vw - 80px) / 2)')
-    expect(IMAGE_LAYOUTS.third).toContain('(min-width: 1536px) 486px')
-    expect(IMAGE_LAYOUTS.quarter).toContain('(min-width: 1536px) 364px')
+    expect(IMAGE_LAYOUTS.third).toContain('(min-width: 1232px) 384px')
+    expect(IMAGE_LAYOUTS.quarter).toContain('(min-width: 1232px) 288px')
     // Stacked below md, so a column is the whole width there.
     expect(IMAGE_LAYOUTS.half.endsWith('calc(100vw - 40px)')).toBe(true)
   })
@@ -86,27 +80,22 @@ describe('<Container>', () => {
 })
 
 describe('inline images in rich text', () => {
-  const withImage = [{_type: 'imageWithAlt' as const, _key: 'i1', ...image}]
+  const withImage = [{_type: 'media' as const, _key: 'i1', kind: 'image', image}]
   const sizesOf = (html: string) => /sizes="([^"]*)"/.exec(html)?.[1]
   const sizesAttribute = (layout: keyof typeof IMAGE_LAYOUTS) => resolveSizes(layout).replaceAll('&', '&amp;')
 
-  it('are told the width they are displayed at: the container, not a 736px column', () => {
-    // The live bug: they filled the container (up to 1456px) but were told 736px, so a wide screen
+  it('are told the width they are displayed at: the container, not a 760px column', () => {
+    // An old bug: they filled the container but were told the column's width, so a wide screen
     // downloaded an image half as wide as it needed.
     const html = renderToStaticMarkup(createElement(RichText, {value: withImage}))
     expect(sizesOf(html)).toBe(sizesAttribute('container'))
-    expect(html).toContain('1456px')
-    expect(html).not.toContain('736px')
+    expect(html).toContain('1152px')
+    expect(html).not.toContain('760px')
   })
 
-  it('are kept to the column, and told so, when the text is a column', () => {
+  it('are told the column’s width when the text is a column', () => {
     const html = renderToStaticMarkup(createElement(RichText, {value: withImage, imageLayout: 'prose'}))
     expect(sizesOf(html)).toBe(sizesAttribute('prose'))
-    expect(html).toContain(PROSE_CLASSES)
-  })
-
-  it('are not capped when the layout is the container', () => {
-    expect(renderToStaticMarkup(createElement(RichText, {value: withImage}))).not.toContain(PROSE_CLASSES)
   })
 })
 

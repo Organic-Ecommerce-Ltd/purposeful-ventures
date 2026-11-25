@@ -50,7 +50,7 @@ export function VideoEmbed({url, title, aspect, caption, className = ''}: VideoE
   return (
     <figure className={className}>
       <div
-        className={`relative overflow-hidden bg-ink ${ASPECT_CLASSES[pickOption(VIDEO_ASPECTS, stegaClean(aspect), '16:9')]}`}
+        className={`relative overflow-hidden bg-foreground ${ASPECT_CLASSES[pickOption(VIDEO_ASPECTS, stegaClean(aspect), '16:9')]}`}
       >
         {playing ? (
           <iframe
@@ -70,11 +70,11 @@ export function VideoEmbed({url, title, aspect, caption, className = ''}: VideoE
               event.preventDefault()
               setPlaying(true)
             }}
-            className="group absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-paper focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-accent"
+            className="group absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-background focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
           >
             <span
               aria-hidden="true"
-              className="flex size-16 items-center justify-center rounded-full bg-accent text-ink transition-transform group-hover:scale-110 md:size-20"
+              className="flex size-16 items-center justify-center rounded-full bg-surface-strong text-foreground transition-transform group-hover:scale-110 md:size-20"
             >
               <svg viewBox="0 0 24 24" className="ml-1 size-7 md:size-8" fill="currentColor">
                 <path d="M8 5.5v13l11-6.5z" />

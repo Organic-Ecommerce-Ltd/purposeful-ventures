@@ -10,7 +10,7 @@ import {SmartLink} from './SmartLink'
 export function Button({button, className = ''}: {button: ButtonValue; className?: string}) {
   const style = pickOption(BUTTON_STYLES, button.style, 'primary')
   return (
-    <SmartLink link={button.link} className={`rt-button rt-button-${style} ${className}`.trim()}>
+    <SmartLink link={button.link} className={`btn btn-${style} ${className}`.trim()}>
       {button.label}
     </SmartLink>
   )

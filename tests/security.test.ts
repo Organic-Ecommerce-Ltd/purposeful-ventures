@@ -2,7 +2,7 @@ import {RouterContextProvider} from 'react-router'
 import {describe, expect, it} from 'vitest'
 import {contentSecurityPolicy, getNonce, securityMiddleware} from '../app/lib/security.server'
 import {frameAncestors} from '../sanity/siteConfig'
-import {PLAYER_ORIGINS} from '../sanity/video'
+import {EMBED_ORIGINS, PLAYER_ORIGINS} from '../sanity/video'
 
 const directives = (policy: string) =>
   Object.fromEntries(policy.split('; ').map((directive) => [directive.split(' ')[0], directive.split(' ').slice(1)]))
@@ -16,9 +16,10 @@ describe('the content security policy', () => {
     expect(policy['base-uri']).toEqual(["'self'"])
   })
 
-  it('allows what the site uses: Sanity’s image CDN, and the two video players', () => {
+  it('allows what the site uses: Sanity’s CDN for images and looping videos, the two video players, Teamtailor', () => {
     expect(policy['img-src']).toContain('https://cdn.sanity.io')
-    expect(policy['frame-src']).toEqual([...PLAYER_ORIGINS])
+    expect(policy['media-src']).toContain('https://cdn.sanity.io')
+    expect(policy['frame-src']).toEqual([...PLAYER_ORIGINS, ...EMBED_ORIGINS])
   })
 
   it('lets only Studio frame the site, as the static files do', () => {

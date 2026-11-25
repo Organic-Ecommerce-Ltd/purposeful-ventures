@@ -90,9 +90,11 @@ export const SITEMAP_QUERY = defineQuery(/* groq */ `
     "hidden": seo.noIndex == true,
     "path": ${DOCUMENT_HREF_GROQ},
     "images": array::compact([mainImage.asset->url, seo.image.asset->url])
-      + coalesce(body[_type == "imageWithAlt"].asset->url, [])
-      + coalesce(pageBuilder[].content[_type == "imageWithAlt"].asset->url, [])
-      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "imageWithAlt"].asset->url, [])
+      + coalesce(body[_type == "media"].image.asset->url, [])
+      + coalesce(pageBuilder[].media.image.asset->url, [])
+      + coalesce(pageBuilder[].content[_type == "media"].image.asset->url, [])
+      + coalesce(pageBuilder[_type == "reference"]->block[].media.image.asset->url, [])
+      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "media"].image.asset->url, [])
   }
 `)
 
@@ -112,11 +114,12 @@ export const REDIRECT_QUERY = defineQuery(/* groq */ `
 const searchRichTextFragment = /* groq */ `{
   _type,
   _type == "block" => { style, "children": children[]{ text } },
-  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },
-  _type == "pullQuote" => { quote, attribution, role },
-  _type == "video" => { title, caption },
-  _type == "imageWithAlt" => { caption },
-  _type == "buttonGroup" => { "buttons": buttons[]{ label } }
+  _type == "media" => { title, caption },
+  _type == "quote" => { quote, name, role, organisation },
+  _type == "stat" => { number, label, source },
+  _type == "buttonGroup" => { "buttons": buttons[]{ label } },
+  _type == "embedSource" => { title },
+  _type == "cards" => { "items": items[]{ title, text } }
 }`
 
 /** A page builder block as search reads it (see `BLOCK_TEXT` in app/lib/search/records.ts). */

@@ -6,13 +6,11 @@
  *  - the renderer (app/components/RichText.tsx) has a rendering for exactly these, which TypeScript
  *    enforces: its tables are typed by these lists, so adding a value here is a compile error until
  *    the renderer handles it;
- *  - the stylesheet (app/app.css) has a rule for every colour, tone and style, which
- *    tests/richTextVocabulary.test.ts checks.
+ *  - the stylesheet (app/app.css) styles it through Tailwind Typography (`prose`) and the type tokens.
  * The seed script draws its example content from here too.
  *
- * The values are what is stored in the dataset, so renaming one orphans existing content. Colours are a
- * small brand palette, not free choice, so the site stays coherent, and each has a light-background and
- * a dark-background look so it is always legible.
+ * The values are what is stored in the dataset, so renaming one orphans existing content (the
+ * wireframe-vocabulary migration in migrations/ shows how to move content when a value goes).
  *
  * Free of imports so Node scripts can load it.
  */
@@ -48,18 +46,17 @@ export const TEXT_STYLES = [
   {title: 'Normal', value: 'normal'},
   {title: 'Lead paragraph', value: 'lead'},
   {title: 'Small print', value: 'small'},
-  {title: 'Heading 1 (hero)', value: 'h1'},
+  {title: 'Eyebrow', value: 'eyebrow'},
+  {title: 'Heading 1', value: 'h1'},
   {title: 'Heading 2', value: 'h2'},
   {title: 'Heading 3', value: 'h3'},
-  {title: 'Heading 4 (label)', value: 'h4'},
-  {title: 'Quote', value: 'blockquote'},
+  {title: 'Heading 4', value: 'h4'},
 ] as const satisfies readonly Option[]
 export type TextStyle = ValueOf<typeof TEXT_STYLES>
 
 export const LIST_TYPES = [
   {title: 'Bullet', value: 'bullet'},
-  {title: 'Numbered (steps)', value: 'number'},
-  {title: 'Checklist', value: 'check'},
+  {title: 'Numbered', value: 'number'},
 ] as const satisfies readonly Option[]
 export type ListType = ValueOf<typeof LIST_TYPES>
 
@@ -68,79 +65,30 @@ export const DECORATORS = [
   {title: 'Bold', value: 'strong'},
   {title: 'Italic', value: 'em'},
   {title: 'Underline', value: 'underline'},
-  {title: 'Strikethrough', value: 'strike-through'},
-  {title: 'Code', value: 'code'},
-  {title: 'Superscript', value: 'sup'},
-  {title: 'Subscript', value: 'sub'},
-  {title: 'Highlight', value: 'highlight'},
-  {title: 'Serif italic', value: 'serif'},
-  {title: 'Caps', value: 'caps'},
 ] as const satisfies readonly Option[]
 export type Decorator = ValueOf<typeof DECORATORS>
 
 /** Things attached to a run of text, with data of their own (the `_type` of a mark definition). */
-export const ANNOTATIONS = ['link', 'color'] as const
+export const ANNOTATIONS = ['link'] as const
 export type Annotation = (typeof ANNOTATIONS)[number]
 
-/** Blocks that sit between paragraphs (the `_type` of an array member). */
-export const BLOCK_TYPES = ['imageWithAlt', 'callout', 'buttonGroup', 'video', 'pullQuote', 'divider'] as const
+/**
+ * Components that sit between paragraphs (the `_type` of an array member): the wireframes' atoms, plus the
+ * card grid. Each is a schema type of its own, also used by blocks.
+ */
+export const BLOCK_TYPES = ['media', 'quote', 'stat', 'buttonGroup', 'embedSource', 'cards'] as const
 export type BlockType = (typeof BLOCK_TYPES)[number]
 
 // ---------------------------------------------------------------------------------------------
-// Colour
+// Styles of blocks and their parts
 // ---------------------------------------------------------------------------------------------
-
-/** Colour for a run of text. */
-export const TEXT_COLORS = [
-  {title: 'Accent (lime)', value: 'accent'},
-  {title: 'Blue', value: 'blue'},
-  {title: 'Coral', value: 'coral'},
-  {title: 'Muted', value: 'muted'},
-] as const satisfies readonly Option[]
-export type TextColor = ValueOf<typeof TEXT_COLORS>
-
-/** Marker-pen background behind a run of text. */
-export const MARKER_COLORS = [
-  {title: 'Accent (lime)', value: 'accent'},
-  {title: 'Blue', value: 'blue'},
-  {title: 'Coral', value: 'coral'},
-  {title: 'Ink (inverted)', value: 'ink'},
-] as const satisfies readonly Option[]
-export type MarkerColor = ValueOf<typeof MARKER_COLORS>
-
-// ---------------------------------------------------------------------------------------------
-// Styles of links and blocks
-// ---------------------------------------------------------------------------------------------
-
-/** How a link looks in running text. Where it goes is the link's own business (sanity/linkRule.ts). */
-export const LINK_STYLES = [
-  {title: 'Underline', value: 'underline'},
-  {title: 'Bold', value: 'bold'},
-] as const satisfies readonly Option[]
-export type LinkStyle = ValueOf<typeof LINK_STYLES>
 
 /** How a button looks, in rich text and in any block with buttons. */
 export const BUTTON_STYLES = [
   {title: 'Primary', value: 'primary'},
   {title: 'Secondary', value: 'secondary'},
-  {title: 'Outline', value: 'outline'},
 ] as const satisfies readonly Option[]
 export type ButtonStyle = ValueOf<typeof BUTTON_STYLES>
-
-export const CALLOUT_TONES = [
-  {title: 'Info', value: 'info'},
-  {title: 'Tip', value: 'tip'},
-  {title: 'Warning', value: 'warning'},
-  {title: 'Note', value: 'note'},
-] as const satisfies readonly Option[]
-export type CalloutTone = ValueOf<typeof CALLOUT_TONES>
-
-export const DIVIDER_STYLES = [
-  {title: 'Line', value: 'line'},
-  {title: 'Dots', value: 'dots'},
-  {title: 'Extra space', value: 'space'},
-] as const satisfies readonly Option[]
-export type DividerStyle = ValueOf<typeof DIVIDER_STYLES>
 
 export const VIDEO_ASPECTS = [
   {title: 'Widescreen (16:9)', value: '16:9'},
@@ -172,3 +120,153 @@ export const IMAGE_RATIOS = [
   {title: 'Tall (2:3)', value: '2:3'},
 ] as const satisfies readonly Option[]
 export type ImageRatio = ValueOf<typeof IMAGE_RATIOS>
+
+// ---------------------------------------------------------------------------------------------
+// Media (the `media` type: the one image and video component)
+// ---------------------------------------------------------------------------------------------
+
+export const MEDIA_KINDS = [
+  {title: 'Image', value: 'image'},
+  {title: 'Looping video', value: 'loop'},
+  {title: 'Embedded video (YouTube or Vimeo)', value: 'embed'},
+] as const satisfies readonly Option[]
+export type MediaKind = ValueOf<typeof MEDIA_KINDS>
+
+// ---------------------------------------------------------------------------------------------
+// Sections (every block's `settings`)
+// ---------------------------------------------------------------------------------------------
+
+export const BACKGROUNDS = [
+  {title: 'White', value: 'white'},
+  {title: 'Light', value: 'light'},
+  {title: 'Dark', value: 'dark'},
+] as const satisfies readonly Option[]
+export type Background = ValueOf<typeof BACKGROUNDS>
+
+export const SPACINGS = [
+  {title: 'Default', value: 'default'},
+  {title: 'Compact', value: 'compact'},
+  {title: 'None', value: 'none'},
+] as const satisfies readonly Option[]
+export type Spacing = ValueOf<typeof SPACINGS>
+
+// ---------------------------------------------------------------------------------------------
+// Block options
+// ---------------------------------------------------------------------------------------------
+
+export const HERO_VARIANTS = [
+  {title: 'Text', value: 'text'},
+  {title: 'Split (text and media side by side)', value: 'split'},
+  {title: 'Media (text over full-width media)', value: 'media'},
+] as const satisfies readonly Option[]
+export type HeroVariant = ValueOf<typeof HERO_VARIANTS>
+
+export const MEDIA_POSITIONS = [
+  {title: 'Left', value: 'left'},
+  {title: 'Right', value: 'right'},
+] as const satisfies readonly Option[]
+export type MediaPosition = ValueOf<typeof MEDIA_POSITIONS>
+
+export const SPLIT_RATIOS = [
+  {title: '50/50', value: '50-50'},
+  {title: '60/40 (text wider)', value: '60-40'},
+] as const satisfies readonly Option[]
+export type SplitRatio = ValueOf<typeof SPLIT_RATIOS>
+
+export const VERTICAL_ALIGNS = [
+  {title: 'Top', value: 'top'},
+  {title: 'Centre', value: 'center'},
+] as const satisfies readonly Option[]
+export type VerticalAlign = ValueOf<typeof VERTICAL_ALIGNS>
+
+export const TEXT_WIDTHS = [
+  {title: 'Narrow (760px)', value: 'narrow'},
+  {title: 'Wide (1152px)', value: 'wide'},
+] as const satisfies readonly Option[]
+export type TextWidth = ValueOf<typeof TEXT_WIDTHS>
+
+export const GRID_COLUMNS = [
+  {title: '2 columns', value: '2'},
+  {title: '3 columns', value: '3'},
+  {title: '4 columns', value: '4'},
+] as const satisfies readonly Option[]
+export type GridColumns = ValueOf<typeof GRID_COLUMNS>
+
+export const NOTICE_TONES = [
+  {title: 'Info', value: 'info'},
+  {title: 'Important', value: 'important'},
+] as const satisfies readonly Option[]
+export type NoticeTone = ValueOf<typeof NOTICE_TONES>
+
+export const EMBED_PROVIDERS = [
+  {title: 'Teamtailor jobs', value: 'teamtailor'},
+  {title: 'Video (YouTube or Vimeo)', value: 'video'},
+  {title: 'Other', value: 'other'},
+] as const satisfies readonly Option[]
+export type EmbedProvider = ValueOf<typeof EMBED_PROVIDERS>
+
+export const FEED_LAYOUTS = [
+  {title: 'Grid', value: 'grid'},
+  {title: 'List', value: 'list'},
+] as const satisfies readonly Option[]
+export type FeedLayout = ValueOf<typeof FEED_LAYOUTS>
+
+export const SOURCES = [
+  {title: 'Automatic (from tags)', value: 'auto'},
+  {title: 'Chosen by hand', value: 'chosen'},
+] as const satisfies readonly Option[]
+export type Source = ValueOf<typeof SOURCES>
+
+/** What a content feed lists. Each is a document type. */
+export const FEED_TYPES = [
+  {title: 'Case studies', value: 'caseStudy'},
+  {title: 'Announcements', value: 'announcement'},
+  {title: 'Reports', value: 'report'},
+  {title: 'Organisations', value: 'organisation'},
+  {title: 'Blog posts', value: 'post'},
+] as const satisfies readonly Option[]
+export type FeedType = ValueOf<typeof FEED_TYPES>
+
+export const FEED_SORTS = [
+  {title: 'Newest first', value: 'newest'},
+  {title: 'Oldest first', value: 'oldest'},
+  {title: 'A to Z', value: 'title'},
+] as const satisfies readonly Option[]
+export type FeedSort = ValueOf<typeof FEED_SORTS>
+
+// ---------------------------------------------------------------------------------------------
+// Tags and content types
+// ---------------------------------------------------------------------------------------------
+
+/** What kind of tag a tag is. Filters and feeds work by group. */
+export const TAG_GROUPS = [
+  {title: 'Portfolio', value: 'portfolio'},
+  {title: 'Level of support', value: 'support'},
+  {title: 'Pillar', value: 'pillar'},
+  {title: 'Way of working', value: 'way-of-working'},
+  {title: 'Status', value: 'status'},
+] as const satisfies readonly Option[]
+export type TagGroup = ValueOf<typeof TAG_GROUPS>
+
+export const ORGANISATION_TYPES = [
+  {title: 'Funder', value: 'funder'},
+  {title: 'Partner', value: 'partner'},
+  {title: 'Portfolio organisation', value: 'portfolio'},
+] as const satisfies readonly Option[]
+export type OrganisationType = ValueOf<typeof ORGANISATION_TYPES>
+
+/** Who may see an organisation's name and logo (Visibility rules, F7 and F20). */
+export const VISIBILITIES = [
+  {title: 'Listed: name and logo shown', value: 'listed'},
+  {title: 'Anonymised: counted, never named', value: 'anonymised'},
+  {title: 'Hidden', value: 'hidden'},
+] as const satisfies readonly Option[]
+export type Visibility = ValueOf<typeof VISIBILITIES>
+
+export const PEOPLE_GROUPS = [
+  {title: 'Management Team', value: 'management'},
+  {title: 'Incubation leads', value: 'incubation'},
+  {title: 'CEOs', value: 'ceos'},
+  {title: 'Trustees', value: 'trustees'},
+] as const satisfies readonly Option[]
+export type PeopleGroup = ValueOf<typeof PEOPLE_GROUPS>

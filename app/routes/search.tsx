@@ -53,7 +53,7 @@ function searchHref(query: string, type: SearchType | null, page = 1) {
 }
 
 const FILTER_LINK =
-  'rounded-full border border-ink px-4 py-1.5 text-sm font-semibold uppercase tracking-[0.14em] aria-[current=true]:bg-ink aria-[current=true]:text-paper hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+  'rounded-full border border-foreground px-4 py-1.5 text-sm font-semibold uppercase tracking-[0.14em] aria-[current=true]:bg-foreground aria-[current=true]:text-background hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
 
 export default function Search({loaderData}: Route.ComponentProps) {
   const {query, type, page, response, unavailable, tooShort} = loaderData
@@ -75,7 +75,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
   >
 
   return (
-    <section className="bg-paper pb-20 pt-16 text-ink md:pb-28 md:pt-24">
+    <section className="bg-background pb-20 pt-16 text-foreground md:pb-28 md:pt-24">
       <Container>
         <h1 className="text-[clamp(3rem,10vw,8rem)] font-black uppercase leading-[0.86] tracking-[-0.045em]">Search</h1>
 
@@ -93,12 +93,12 @@ export default function Search({loaderData}: Route.ComponentProps) {
             defaultValue={query}
             maxLength={MAX_QUERY_LENGTH}
             placeholder="Search the site"
-            className="min-w-0 flex-1 border border-ink bg-paper px-4 py-3 text-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="min-w-0 flex-1 border border-foreground bg-background px-4 py-3 text-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           />
           {type ? <input type="hidden" name="type" value={type} /> : null}
           <button
             type="submit"
-            className="rounded-full bg-ink px-6 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-paper hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="rounded-full bg-foreground px-6 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-background hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
             Search
           </button>
@@ -116,7 +116,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
 
         <div className="mt-12 max-w-3xl" aria-live="polite" aria-busy={searching}>
           {slow ? (
-            <p className="mb-6 text-sm font-semibold uppercase tracking-[0.14em] text-ink/70">Searching…</p>
+            <p className="mb-6 text-sm font-semibold uppercase tracking-[0.14em] text-foreground/70">Searching…</p>
           ) : null}
           {tooShort ? (
             <p className="text-xl">Type at least {MIN_QUERY_LENGTH} letters to search.</p>
@@ -126,22 +126,22 @@ export default function Search({loaderData}: Route.ComponentProps) {
             <p className="text-xl">No results for “{query}”. Try fewer or different words.</p>
           ) : response ? (
             <>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ink/70">
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground/70">
                 {response.total === 1 ? '1 result' : `${response.total} results`} for “{query}”
               </p>
-              <ol className="mt-6 divide-y divide-ink/15 border-y border-ink/15">
+              <ol className="mt-6 divide-y divide-foreground/15 border-y border-foreground/15">
                 {response.results.map((result) => (
                   <li key={result.id} className="group relative py-6">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink/60">{result.typeLabel}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground/60">{result.typeLabel}</p>
                     <h2 className="mt-1 text-2xl font-bold leading-tight tracking-[-0.02em]">
                       <Link
                         to={result.href}
-                        className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"
+                        className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-current group-hover:decoration-2 group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-foreground"
                       >
                         {result.title}
                       </Link>
                     </h2>
-                    <p className="mt-2 text-ink/80">
+                    <p className="mt-2 text-foreground/80">
                       <SearchSnippet parts={result.snippet} />
                     </p>
                   </li>
@@ -163,7 +163,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
                   ) : (
                     <span />
                   )}
-                  <span className="text-ink/60">
+                  <span className="text-foreground/60">
                     Page {page} of {pages}
                   </span>
                   {page < pages ? (

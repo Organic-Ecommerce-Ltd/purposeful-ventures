@@ -243,7 +243,7 @@ describe('the site’s queries on the seeded content', () => {
     expect(targets).toEqual(
       expect.arrayContaining([
         '/portfolio',
-        '/style-guide#lists-steps-and-checks',
+        '/style-guide#lists',
         '/blog/five-questions-every-open-day-should-answer',
         'https://example.com',
         'mailto:hello@example.com',

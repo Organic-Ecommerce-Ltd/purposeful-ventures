@@ -9,7 +9,13 @@ import {imageDisplay} from './objects/imageDisplay'
 import {imageWithAlt} from './objects/imageWithAlt'
 import {link, linkWithLabel} from './objects/link'
 import {navItem} from './objects/navItem'
-import {button, buttonGroup, callout, divider, pullQuote, video} from './objects/richTextObjects'
+import {button, buttonGroup} from './objects/richTextObjects'
+import {card, cards} from './objects/cards'
+import {embedSource} from './objects/embedSource'
+import {media} from './objects/media'
+import {quote} from './objects/quote'
+import {sectionSettings} from './objects/sectionSettings'
+import {stat} from './objects/stat'
 import {seo} from './objects/seo'
 import {socialLink} from './objects/socialLink'
 import {pageBuilder} from './pageBuilder'
@@ -30,12 +36,15 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   seo,
   imageWithAlt,
   imageDisplay,
-  callout,
+  media,
+  quote,
+  stat,
   button,
   buttonGroup,
-  video,
-  pullQuote,
-  divider,
+  embedSource,
+  card,
+  cards,
+  sectionSettings,
   link,
   linkWithLabel,
   navItem,

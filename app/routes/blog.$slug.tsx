@@ -69,7 +69,7 @@ export default function Post({loaderData}: Route.ComponentProps) {
 
   return (
     <article>
-      <header className="bg-paper pb-12 pt-16 text-ink md:pb-20 md:pt-28">
+      <header className="bg-background pb-12 pt-16 text-foreground md:pb-20 md:pt-28">
         <Container>
           <p className="mb-6 flex flex-wrap items-center gap-x-4 text-sm font-semibold uppercase tracking-[0.22em]">
             <Link to={BLOG_PATH} className="underline-offset-4 hover:underline">
@@ -96,7 +96,7 @@ export default function Post({loaderData}: Route.ComponentProps) {
       </header>
 
       {post.mainImage?.asset ? (
-        <figure data-sanity={field('mainImage')} className="bg-paper pb-12 md:pb-20">
+        <figure data-sanity={field('mainImage')} className="bg-background pb-12 md:pb-20">
           <Container>
             {/* The hero image is the page's Largest Contentful Paint: load it first. */}
             <SanityImage
@@ -110,7 +110,7 @@ export default function Post({loaderData}: Route.ComponentProps) {
         </figure>
       ) : null}
 
-      <div data-sanity={field('body')} className="bg-paper pb-24 text-ink md:pb-36">
+      <div data-sanity={field('body')} className="bg-background pb-24 text-foreground md:pb-36">
         <Container>
           <RichText value={post.body} headingLevel={2} />
         </Container>

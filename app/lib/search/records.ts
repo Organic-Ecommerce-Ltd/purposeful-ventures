@@ -37,6 +37,16 @@ function add(text: Text, value: unknown, as: 'headings' | 'body') {
 
 const HEADING_STYLES = new Set(['h1', 'h2', 'h3', 'h4'])
 
+/** Fields of an item, as body text, in this order. */
+function addFields(text: Text, item: Item, fields: string[]) {
+  for (const field of fields) add(text, item[field], 'body')
+}
+
+/** The same fields of each item in a list (cards, stats, quotes ...), as body text. */
+function addItems(text: Text, items: unknown, fields: string[]) {
+  for (const item of asArray(items)) if (isItem(item)) addFields(text, item, fields)
+}
+
 /** A Portable Text block's words: its spans, joined. */
 const spanText = (block: Item) =>
   asArray(block.children)
@@ -50,24 +60,17 @@ const spanText = (block: Item) =>
  */
 const RICH_TEXT_TEXT = {
   block: (item, text) => add(text, spanText(item), HEADING_STYLES.has(asString(item.style)) ? 'headings' : 'body'),
-  callout: (item, text) => {
-    add(text, item.title, 'headings')
-    addRichText(text, item.body)
-  },
-  pullQuote: (item, text) => {
-    add(text, item.quote, 'body')
-    add(text, item.attribution, 'body')
-    add(text, item.role, 'body')
-  },
-  video: (item, text) => {
+  media: (item, text) => {
     add(text, item.title, 'body')
     add(text, item.caption, 'body')
   },
-  imageWithAlt: (item, text) => add(text, item.caption, 'body'),
+  quote: (item, text) => addFields(text, item, ['quote', 'name', 'role', 'organisation']),
+  stat: (item, text) => addFields(text, item, ['number', 'label', 'source']),
   buttonGroup: (item, text) => {
     for (const button of asArray(item.buttons)) if (isItem(button)) add(text, button.label, 'body')
   },
-  divider: () => {},
+  embedSource: (item, text) => add(text, item.title, 'body'),
+  cards: (item, text) => addItems(text, item.items, ['title', 'text']),
 } satisfies Record<RichText[number]['_type'], (item: Item, text: Text) => void>
 
 function addRichText(text: Text, value: unknown) {

@@ -77,7 +77,7 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
       {blog ? <PageBuilder blocks={blog.pageBuilder} documentId={blog._id} documentType="page" /> : null}
       {blog?.pageBuilder?.length ? null : (
         // No content yet (or no blog page in the Studio): its title, so the page still has a heading.
-        <section className="bg-paper pb-16 pt-16 text-ink md:pb-24 md:pt-28">
+        <section className="bg-background pb-16 pt-16 text-foreground md:pb-24 md:pt-28">
           <Container>
             <h1 className="text-[clamp(3.25rem,12.5vw,11.5rem)] font-black uppercase leading-[0.86] tracking-[-0.045em]">
               {blog?.title || 'Blog'}
@@ -86,7 +86,7 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
         </section>
       )}
 
-      <section className="bg-ink py-12 text-paper md:py-20">
+      <section className="bg-foreground py-12 text-background md:py-20">
         <Container>
           {posts.length === 0 ? (
             <p className="text-xl">No posts yet. Publish one in the Studio and it will appear here.</p>
@@ -100,12 +100,12 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
                   className="group relative flex flex-col"
                 >
                   {/* The box holds its shape without an image, so the grid stays even. */}
-                  <div className="relative aspect-3/2 overflow-hidden bg-paper/10">
+                  <div className="relative aspect-3/2 overflow-hidden bg-background/10">
                     <SanityImage image={post.mainImage} layout="third" fill mobileVersion={false} />
                   </div>
                   <time
                     dateTime={stegaClean(post.publishedAt)}
-                    className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-paper/70"
+                    className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-background/70"
                   >
                     {formatDate(post.publishedAt)}
                   </time>
@@ -113,12 +113,12 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
                     <Link
                       to={postPath(stegaClean(post.slug))}
                       prefetch={draftMode ? 'none' : 'intent'}
-                      className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
+                      className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-current group-hover:decoration-2 group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-current"
                     >
                       {post.title}
                     </Link>
                   </h2>
-                  {post.excerpt ? <p className="mt-3 line-clamp-3 text-paper/80">{post.excerpt}</p> : null}
+                  {post.excerpt ? <p className="mt-3 line-clamp-3 text-background/80">{post.excerpt}</p> : null}
                 </li>
               ))}
             </ul>

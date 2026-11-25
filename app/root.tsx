@@ -10,8 +10,6 @@ import {
   useRouteLoaderData,
   type ShouldRevalidateFunction,
 } from 'react-router'
-import interTightLatin from '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url'
-import instrumentSerifItalicLatin from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url'
 import type {Route} from './+types/root'
 import './app.css'
 import {SITE_NAME} from '../sanity/siteConfig'
@@ -31,11 +29,7 @@ export const links: Route.LinksFunction = () => [
   {rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml'},
   // Static files (public/), so these common automatic requests never reach the server.
   {rel: 'apple-touch-icon', href: '/apple-touch-icon.png'},
-  // The typefaces above the fold, preloaded so the browser fetches them with the HTML instead of waiting
-  // for the stylesheet. They are the same files app.css uses (Vite gives both the same hashed URL). The
-  // italic serif is the headlines' emphasis: arriving late, it would reflow the text around it.
-  {rel: 'preload', as: 'font', type: 'font/woff2', href: interTightLatin, crossOrigin: 'anonymous'},
-  {rel: 'preload', as: 'font', type: 'font/woff2', href: instrumentSerifItalicLatin, crossOrigin: 'anonymous'},
+  // No web fonts: the wireframe styling uses the system sans-serif (app/app.css). The brand's typeface goes here.
 ]
 
 // Every request: security headers and the nonce (app/lib/security.server.ts), then the draft-mode decision
@@ -91,7 +85,7 @@ function Chrome({data, children}: {data: RootData; children: ReactNode}) {
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-foreground focus:px-4 focus:py-2 focus:text-background"
       >
         Skip to content
       </a>
@@ -157,7 +151,7 @@ export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <section className="bg-paper py-28 text-ink md:py-40">
+    <section className="bg-background py-28 text-foreground md:py-40">
       <Container>
         <p className="mb-6 text-sm font-semibold uppercase tracking-[0.22em]">Error {status}</p>
         <h1 className="mb-8 text-balance text-[clamp(3rem,11vw,10rem)] font-black uppercase leading-[0.88] tracking-[-0.045em]">
@@ -166,12 +160,12 @@ export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
         <p className="max-w-2xl whitespace-pre-line text-xl">{details}</p>
         <a
           href="/"
-          className="mt-10 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-paper hover:bg-accent hover:text-ink"
+          className="mt-10 inline-flex rounded-full bg-foreground px-6 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-background hover:bg-muted"
         >
           Back to home
         </a>
         {stack ? (
-          <pre className="mt-10 w-full overflow-x-auto bg-ink p-4 text-xs text-paper">
+          <pre className="mt-10 w-full overflow-x-auto bg-foreground p-4 text-xs text-background">
             <code>{stack}</code>
           </pre>
         ) : null}

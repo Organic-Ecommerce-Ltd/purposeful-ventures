@@ -11,7 +11,7 @@ type Site = NonNullable<SITE_SETTINGS_QUERY_RESULT>
 type NavItem = NonNullable<Site['headerNav']>[number]
 
 const NAV_LINK =
-  'text-sm font-semibold uppercase tracking-[0.14em] underline-offset-[0.4em] decoration-2 hover:underline aria-[current=page]:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
+  'text-sm font-semibold uppercase tracking-[0.14em] underline-offset-[0.4em] decoration-2 hover:underline aria-[current=page]:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground'
 
 function Chevron() {
   return (
@@ -90,13 +90,13 @@ function NavDropdown({item, open, setOpen, dataSanity}: DropdownProps) {
         </summary>
         {/* The padding bridges the gap to the summary so the pointer can cross it. */}
         <div ref={menuRef} className="absolute left-0 top-full z-50 pt-3">
-          <ul className="min-w-56 border border-ink bg-paper p-2 shadow-[6px_6px_0_0_var(--color-ink)]">
+          <ul className="min-w-56 border border-foreground bg-background p-2 shadow-[6px_6px_0_0_var(--color-foreground)]">
             {item.children?.map((child) => (
               <li key={child._key}>
                 <SmartLink
                   nav
                   link={child.link}
-                  className={`${NAV_LINK} block px-3 py-3 hover:bg-accent hover:no-underline`}
+                  className={`${NAV_LINK} block px-3 py-3 hover:bg-surface-strong hover:no-underline`}
                 >
                   {child.label}
                 </SmartLink>
@@ -164,14 +164,14 @@ export function SiteHeader({site}: {site: Site | null}) {
 
   const cta = site?.headerCta
   const ctaClass =
-    'inline-flex items-center rounded-full bg-ink px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+    'inline-flex items-center rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.14em] text-background transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 border-b border-ink/15 bg-paper/90 text-ink backdrop-blur">
+    <header ref={headerRef} className="sticky top-0 z-40 border-b border-foreground/15 bg-background/90 text-foreground backdrop-blur">
       <Container className="flex h-18 items-center justify-between gap-6">
         <Link
           to="/"
-          className="text-xl font-black uppercase tracking-[-0.03em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          className="text-xl font-black uppercase tracking-[-0.03em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
           data-sanity={settingsAttr('title')}
         >
           {site?.title ?? SITE_NAME}
@@ -220,7 +220,7 @@ export function SiteHeader({site}: {site: Site | null}) {
               setMobileOpen(false)
               setSearchOpen(true)
             }}
-            className="inline-flex size-11 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="inline-flex size-11 items-center justify-center rounded-full hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           >
             <MagnifyingGlass className="size-5" />
           </a>
@@ -250,19 +250,19 @@ export function SiteHeader({site}: {site: Site | null}) {
           >
             <summary
               ref={toggleRef}
-              className={`${SUMMARY} inline-flex items-center border border-ink px-4 py-2.5 text-sm font-semibold uppercase tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
+              className={`${SUMMARY} inline-flex items-center border border-foreground px-4 py-2.5 text-sm font-semibold uppercase tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground`}
             >
               <span className="group-open:hidden">Menu</span>
               <span className="hidden group-open:inline">Close</span>
             </summary>
-            <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-y border-ink/15 bg-paper">
+            <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-y border-foreground/15 bg-background">
               <Container as="nav" aria-label="Primary" className="py-6">
                 <ul className="space-y-1">
                   {items.map((item) => (
                     <li key={item._key} data-sanity={settingsAttr(`headerNav[_key=="${item._key}"]`)}>
                       {item.children?.length ? (
                         <>
-                          <p className="pt-4 text-xs font-semibold uppercase tracking-[0.22em] text-ink/60">
+                          <p className="pt-4 text-xs font-semibold uppercase tracking-[0.22em] text-foreground/60">
                             {item.label}
                           </p>
                           <ul>

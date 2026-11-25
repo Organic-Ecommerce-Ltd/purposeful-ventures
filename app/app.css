@@ -1,19 +1,40 @@
-@import '@fontsource-variable/inter-tight';
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
+/*
+ * Neutral wireframe styling: black, white and greys, one sans-serif. The brand comes later, as a change to these
+ * tokens, not to components. Blocks use the colour tokens (`bg-background`, `text-foreground`, `bg-surface`,
+ * `border-line`, `text-muted`) and the type styles (`type-h1` ... `type-eyebrow`), which rich text uses too.
+ */
 @theme {
-  --font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-  /* High contrast on purpose: near-black ink, warm paper, one loud accent. */
-  --color-ink: #0b0b0c;
-  --color-paper: #f5f2ec;
-  --color-accent: #d8ff3e;
-  --color-blue: #2d3bff;
-  --color-coral: #ff5b3a;
+  --color-foreground: #111111;
+  --color-background: #ffffff;
+  --color-muted: #5f5f5f;
+  --color-line: #d4d4d4;
+  /* The light section background, and placeholders. */
+  --color-surface: #f2f2f2;
+  /* Hover and highlight on light backgrounds. */
+  --color-surface-strong: #e2e2e2;
+
+  /* The type scale. Each is a Tailwind font size (`text-h1`) and a full type style (`type-h1`, below). */
+  --text-display: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
+  --text-display--line-height: 1.05;
+  --text-h1: clamp(2.25rem, 1.7rem + 2.2vw, 3.25rem);
+  --text-h1--line-height: 1.1;
+  --text-h2: clamp(1.75rem, 1.45rem + 1.2vw, 2.375rem);
+  --text-h2--line-height: 1.15;
+  --text-h3: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.25;
+  --text-h4: 1.125rem;
+  --text-h4--line-height: 1.35;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-lead--line-height: 1.5;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1.4;
 }
 
 @layer base {
@@ -23,12 +44,7 @@
   }
 
   body {
-    @apply bg-paper font-sans text-ink antialiased;
-  }
-
-  ::selection {
-    background: var(--color-accent);
-    color: var(--color-ink);
+    @apply bg-background font-sans text-foreground antialiased;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -44,325 +60,198 @@
   }
 }
 
-/*
- * Editorial treatment for Portable Text (see app/components/RichText.tsx).
- * Layered on top of @tailwindcss/typography's `.prose`, and deliberately unlayered so it
- * wins over the plugin. Everything follows `currentColor`, so light and dark sections
- * need no `prose-invert`.
- */
-.prose-editorial {
-  --tw-prose-body: currentColor;
-  --tw-prose-headings: currentColor;
-  --tw-prose-lead: currentColor;
-  --tw-prose-links: currentColor;
-  --tw-prose-bold: currentColor;
-  --tw-prose-counters: currentColor;
-  --tw-prose-bullets: currentColor;
-  --tw-prose-hr: currentColor;
-  --tw-prose-quotes: currentColor;
-  --tw-prose-code: currentColor;
+/* Type styles: the same look inside rich text and anywhere else. */
+@utility type-display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
-
-/* Emphasis inside headings switches to a lowercase italic serif: the "mixed" headline look. */
-.prose-editorial :is(h1, h2, h3) em {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  text-transform: none;
+@utility type-h1 {
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@utility type-h2 {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  font-weight: 700;
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-
-.prose-editorial h1 em {
-  font-size: 1.06em;
-}
-
-/* Readable measure for running text; headings stay full width. */
-.prose-editorial > :is(p, ul) {
-  max-width: 46rem;
-}
-
-/* The paragraph right after a hero headline reads as an intro. */
-.rt-lead > p:first-of-type {
-  max-width: 40ch;
-  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-}
-
-/* Bullets: small accent squares. */
-.prose-editorial ul {
-  list-style: none;
-  padding-left: 0;
-}
-
-.prose-editorial ul > li {
-  position: relative;
-  margin: 0.55em 0;
-  padding-left: 1.6em;
-}
-
-.prose-editorial ul > li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.62em;
-  width: 0.6em;
-  height: 0.6em;
-  background: var(--color-accent);
-  border: 1px solid currentColor;
-}
-
-/* Numbered lists become numbered process steps: 01, 02, 03. */
-.prose-editorial ol {
-  max-width: 60rem;
-  margin: 2.5rem 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-
-.prose-editorial ol > li {
-  counter-increment: step;
-  display: grid;
-  grid-template-columns: clamp(3.5rem, 8vw, 6rem) 1fr;
-  align-items: baseline;
-  margin: 0;
-  padding: 1.1rem 0;
-  border-top: 1px solid color-mix(in oklab, currentColor 35%, transparent);
-  font-size: 1.15em;
+@utility type-h3 {
+  font-size: var(--text-h3);
+  line-height: var(--text-h3--line-height);
   font-weight: 600;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
-
-.prose-editorial ol > li:last-child {
-  border-bottom: 1px solid color-mix(in oklab, currentColor 35%, transparent);
+@utility type-h4 {
+  font-size: var(--text-h4);
+  line-height: var(--text-h4--line-height);
+  font-weight: 600;
 }
-
-.prose-editorial ol > li::before {
-  content: counter(step, decimal-leading-zero);
-  font-family: var(--font-serif);
-  font-size: 1.6em;
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1;
+@utility type-lead {
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
 }
-
-/*
- * Rich text features (see app/components/RichText.tsx). Colours are tone-aware: wrap a dark section in
- * `data-tone="dark"` and text colours switch to lighter variants, so they stay legible on either.
- */
-.prose-editorial {
-  --rt-blue: #2d3bff;
-  --rt-coral: #d8431f;
-  --rt-muted: color-mix(in oklab, currentColor 55%, transparent);
+@utility type-small {
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
 }
-
-[data-tone='dark'] .prose-editorial,
-[data-tone='dark'].prose-editorial {
-  --rt-blue: #9fa8ff;
-  --rt-coral: #ff9a82;
-}
-
-/* Marker-pen backgrounds (also the Highlight mark). Defined before the text colours so a run with
-   both keeps its chosen text colour. */
-.rt-bg {
-  padding: 0.04em 0.28em;
-  border-radius: 0.15em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-.rt-bg-accent {
-  background: var(--color-accent);
-  color: var(--color-ink);
-}
-.rt-bg-blue {
-  background: var(--color-blue);
-  color: #fff;
-}
-.rt-bg-coral {
-  background: var(--color-coral);
-  color: var(--color-ink);
-}
-.rt-bg-ink {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-[data-tone='dark'] .rt-bg-ink {
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
-
-/* Text colours. "Accent" is lime: it pops as text on dark, and as a marker underline on light, where lime
-   text would be unreadable. */
-.rt-text-blue {
-  color: var(--rt-blue);
-}
-.rt-text-coral {
-  color: var(--rt-coral);
-}
-.rt-text-muted {
-  color: var(--rt-muted);
-}
-.rt-text-accent {
-  color: var(--color-ink);
-  background-image: linear-gradient(transparent 58%, var(--color-accent) 58%);
-}
-[data-tone='dark'] .rt-text-accent {
-  color: var(--color-accent);
-  background-image: none;
-}
-
-/* Typographic marks. */
-.rt-serif {
-  font-family: var(--font-serif);
-  font-size: 1.08em;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-.rt-caps {
-  font-size: 0.8em;
+@utility type-eyebrow {
+  font-size: var(--text-eyebrow);
+  line-height: var(--text-eyebrow--line-height);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.rt-code {
-  padding: 0.1em 0.35em;
-  border-radius: 0.25em;
-  background: color-mix(in oklab, currentColor 12%, transparent);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.88em;
-}
-.prose-editorial code::before,
-.prose-editorial code::after {
-  content: none;
-}
 
-/* Links in running text: underlined (the default), or bold. How they look is the text's choice; where they
-   go is the link's (see app/components/SmartLink.tsx). */
-.rt-link {
-  /* The typography plugin makes links medium weight: an underlined link keeps the text's own weight. */
-  font-weight: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.22em;
-}
-.rt-link:hover {
-  text-decoration-color: var(--color-accent);
-}
-.rt-link-bold {
-  font-weight: 700;
-  text-decoration-line: none;
-}
-.rt-link-bold:hover {
-  text-decoration-line: underline;
+/*
+ * Rich text is Tailwind Typography (`prose`), with its colours on the tokens. Text styles carry their type style
+ * as a class (app/components/RichText.tsx), which wins over prose's own heading sizes: an editor's "Heading 1"
+ * looks the same whichever heading level it is in the page outline. On a dark section the colours follow
+ * `data-tone="dark"` (set by app/components/blocks/Section.tsx).
+ */
+@layer utilities {
+  .prose {
+    --tw-prose-body: var(--color-foreground);
+    --tw-prose-headings: var(--color-foreground);
+    --tw-prose-lead: var(--color-foreground);
+    --tw-prose-links: var(--color-foreground);
+    --tw-prose-bold: var(--color-foreground);
+    --tw-prose-counters: var(--color-muted);
+    --tw-prose-bullets: var(--color-foreground);
+    --tw-prose-hr: var(--color-line);
+    --tw-prose-quotes: var(--color-foreground);
+    --tw-prose-captions: var(--color-muted);
+  }
+
+  [data-tone='dark'] .prose {
+    --tw-prose-body: var(--color-background);
+    --tw-prose-headings: var(--color-background);
+    --tw-prose-lead: var(--color-background);
+    --tw-prose-links: var(--color-background);
+    --tw-prose-bold: var(--color-background);
+    --tw-prose-counters: var(--color-line);
+    --tw-prose-bullets: var(--color-background);
+    --tw-prose-captions: var(--color-line);
+  }
+
+  .prose :is(.type-h1, .type-h2, .type-h3, .type-h4, .type-lead, .type-small, .type-eyebrow) {
+    color: inherit;
+  }
+  .prose :is(.type-h1) {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+  }
+  .prose :is(.type-h2) {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+  .prose :is(.type-h3) {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+  .prose :is(.type-h4) {
+    font-size: var(--text-h4);
+    line-height: var(--text-h4--line-height);
+  }
+  .prose :is(.type-lead) {
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+  }
+  .prose :is(.type-small) {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .prose :is(.type-eyebrow) {
+    margin-bottom: 0.75em;
+    font-size: var(--text-eyebrow);
+    line-height: var(--text-eyebrow--line-height);
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Small text (cards, accordion answers, timeline entries): headings step down to fit. */
+  .prose-sm :is(.type-h1, .type-h2) {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+  .prose-sm :is(.type-h3, .type-h4) {
+    font-size: var(--text-h4);
+    line-height: var(--text-h4--line-height);
+  }
+
+  /* Large text (heroes, call to action banners): the first heading becomes a display heading. */
+  .prose-lg :is(.type-h1) {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+  }
+
+  .prose a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .prose a:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 /* Buttons (app/components/Buttons.tsx): in rich text, and in any block with buttons. */
-.rt-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.7em 1.4em;
-  border: 2px solid transparent;
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-.rt-button-primary {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-.rt-button-primary:hover {
-  background: var(--color-accent);
-  color: var(--color-ink);
-}
-.rt-button-secondary {
-  background: var(--color-accent);
-  color: var(--color-ink);
-}
-.rt-button-secondary:hover {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-.rt-button-outline {
-  border-color: currentColor;
-  color: inherit;
-}
-.rt-button-outline:hover {
-  background: color-mix(in oklab, currentColor 12%, transparent);
-}
-[data-tone='dark'] .rt-button-primary {
-  background: var(--color-accent);
-  color: var(--color-ink);
-}
-[data-tone='dark'] .rt-button-primary:hover {
-  background: var(--color-paper);
-}
-[data-tone='dark'] .rt-button-secondary {
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
-[data-tone='dark'] .rt-button-secondary:hover {
-  background: var(--color-accent);
-}
-
-/* Callouts. */
-.rt-callout {
-  --callout: currentColor;
-  margin: 2.5rem 0;
-  padding: 1.25rem 1.5rem;
-  border-left: 0.35rem solid var(--callout);
-  border-radius: 0 0.5rem 0.5rem 0;
-  background: color-mix(in oklab, var(--callout) 12%, transparent);
-}
-.rt-callout[data-callout='info'] {
-  --callout: var(--rt-blue);
-}
-.rt-callout[data-callout='tip'] {
-  --callout: var(--color-accent);
-}
-.rt-callout[data-callout='warning'] {
-  --callout: var(--rt-coral);
-}
-/* A plain note takes the text colour (the default above), so it stands out least. */
-.rt-callout[data-callout='note'] {
-  --callout: currentColor;
-}
-
-/* Dividers. */
-.rt-divider[data-style='line'] {
-  margin: 3rem 0;
-  border-top: 1px solid color-mix(in oklab, currentColor 35%, transparent);
-}
-.rt-divider[data-style='dots'] {
-  margin: 3rem 0;
-  text-align: center;
-  line-height: 1;
-}
-.rt-divider[data-style='dots']::before {
-  content: '•••';
-  letter-spacing: 0.6em;
-  opacity: 0.6;
-}
-.rt-divider[data-style='space'] {
-  height: 4rem;
-}
-
-/* Checklists replace the accent-square bullet with a tick. */
-.prose-editorial ul[data-list='check'] > li::before {
-  top: 0;
-  width: auto;
-  height: auto;
-  border: 0;
-  background: none;
-  content: '✓';
-  font-weight: 800;
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid var(--color-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .btn-primary {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+  .btn-primary:hover {
+    background: var(--color-muted);
+    border-color: var(--color-muted);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--color-foreground);
+  }
+  .btn-secondary:hover {
+    background: var(--color-surface-strong);
+  }
+  [data-tone='dark'] .btn {
+    border-color: var(--color-background);
+  }
+  [data-tone='dark'] .btn-primary {
+    background: var(--color-background);
+    color: var(--color-foreground);
+  }
+  [data-tone='dark'] .btn-primary:hover {
+    background: var(--color-surface-strong);
+  }
+  [data-tone='dark'] .btn-secondary {
+    color: var(--color-background);
+  }
+  [data-tone='dark'] .btn-secondary:hover {
+    background: color-mix(in oklab, var(--color-background) 15%, transparent);
+  }
 }

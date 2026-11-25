@@ -104,13 +104,13 @@ describe('<Buttons>', () => {
       createElement(Buttons, {
         buttons: [
           {_key: 'a', label: 'Book a visit', style: 'primary', link: {linkType: 'internal', href: '/contact'}},
-          {_key: 'b', label: 'Call us', style: 'outline', link: {linkType: 'phone', phone: '+44 20 7946 0000'}},
+          {_key: 'b', label: 'Call us', style: 'secondary', link: {linkType: 'phone', phone: '+44 20 7946 0000'}},
         ],
       }),
     )
     expect(out).toMatch(/^<div class="flex flex-wrap/)
-    expect(out).toContain('rt-button rt-button-primary')
-    expect(out).toContain('rt-button rt-button-outline')
+    expect(out).toContain('btn btn-primary')
+    expect(out).toContain('btn btn-secondary')
     expect(out).toContain('href="tel:+442079460000"')
   })
 

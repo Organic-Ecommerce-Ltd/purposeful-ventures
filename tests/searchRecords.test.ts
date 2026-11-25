@@ -78,14 +78,15 @@ describe('search records', () => {
     expect(records.map((r) => r.type)).not.toContain('globalBlock')
   })
 
-  it('keeps the text of callouts and pull quotes', async () => {
+  it('keeps the text of quotes, stats and card grids', async () => {
     const record = await recordFor(
       [
         page('notes', {
           pageBuilder: [
             textBlock('t', [
-              {_type: 'callout', _key: 'c', tone: 'info', title: 'Note', body: [block('cb', 'Callout words')]},
-              {_type: 'pullQuote', _key: 'q', quote: 'Quoted words', attribution: 'Harriet', role: 'CEO'},
+              {_type: 'stat', _key: 's', number: '120+', label: 'Stat words', source: 'Note'},
+              {_type: 'cards', _key: 'c', items: [{_key: 'i', title: 'Card title', text: 'Callout words'}]},
+              {_type: 'quote', _key: 'q', quote: 'Quoted words', name: 'Harriet', role: 'CEO'},
             ]),
           ],
         }),
@@ -93,7 +94,7 @@ describe('search records', () => {
       'page-notes',
     )
     const text = `${record.headings}\n${record.body}`
-    for (const words of ['Note', 'Callout words', 'Quoted words', 'Harriet', 'CEO']) expect(text).toContain(words)
+    for (const words of ['Note', 'Stat words', 'Card title', 'Callout words', 'Quoted words', 'Harriet', 'CEO']) expect(text).toContain(words)
   })
 
   it('gives the home page the address /', async () => {
@@ -201,7 +202,7 @@ describe('search records: everything visible, in page order, whatever the data',
       page('gallery', {
         pageBuilder: [
           textBlock('t', [
-            {_type: 'imageWithAlt', _key: 'i', alt: 'Hidden alt words', caption: 'Pupils at Northgate'},
+            {_type: 'media', _key: 'i', kind: 'image', image: {_type: 'imageWithAlt', alt: 'Hidden alt words'}, caption: 'Pupils at Northgate'},
             {_type: 'buttonGroup', _key: 'b', buttons: [{_type: 'button', _key: 'b1', label: 'Read the report'}]},
           ]),
         ],

@@ -78,24 +78,38 @@ export type Link = {
   newTab?: boolean
 }
 
-export type Divider = {
-  _type: 'divider'
-  style?: 'line' | 'dots' | 'space'
+export type SectionSettings = {
+  _type: 'sectionSettings'
+  background?: 'white' | 'light' | 'dark'
+  spacing?: 'default' | 'compact' | 'none'
+  anchorId?: string
 }
 
-export type PullQuote = {
-  _type: 'pullQuote'
-  quote: string
-  attribution?: string
-  role?: string
+export type Cards = {
+  _type: 'cards'
+  columns?: '2' | '3' | '4'
+  items?: Array<
+    {
+      _key: string
+    } & Card
+  >
 }
 
-export type Video = {
-  _type: 'video'
+export type Card = {
+  _type: 'card'
+  link?: Link
+  title?: string
+  text?: string
+  media?: Media
+}
+
+export type EmbedSource = {
+  _type: 'embedSource'
+  provider?: 'teamtailor' | 'video' | 'other'
   url: string
   title: string
-  caption?: string
-  aspect?: '16:9' | '4:3' | '1:1' | '9:16'
+  fallbackLink?: LinkWithLabel
+  consentNote?: string
 }
 
 export type ButtonGroup = {
@@ -111,40 +125,37 @@ export type Button = {
   _type: 'button'
   label: string
   link?: Link
-  style?: 'primary' | 'secondary' | 'outline'
+  style?: 'primary' | 'secondary'
 }
 
-export type Callout = {
-  _type: 'callout'
-  tone?: 'info' | 'tip' | 'warning' | 'note'
+export type Stat = {
+  _type: 'stat'
+  number: string
+  label: string
+  source: string
+}
+
+export type Quote = {
+  _type: 'quote'
+  quote: string
+  name?: string
+  role?: string
+  organisation?: string
+}
+
+export type Media = {
+  _type: 'media'
+  kind?: 'image' | 'loop' | 'embed'
+  image?: ImageWithAlt
+  video?: {
+    asset?: SanityFileAssetReference
+    media?: unknown
+    _type: 'file'
+  }
+  url?: string
   title?: string
-  body: Array<{
-    children?: Array<{
-      marks?: Array<string>
-      text?: string
-      _type: 'span'
-      _key: string
-    }>
-    style?: 'normal'
-    listItem?: 'bullet'
-    markDefs?: Array<{
-      linkType?: 'internal' | 'url' | 'email' | 'phone' | 'file'
-      internal?: PageReference | PostReference
-      anchor?: string
-      url?: string
-      email?: string
-      subject?: string
-      phone?: string
-      file?: LinkFile
-      newTab?: boolean
-      style?: 'underline' | 'bold'
-      _type: 'link'
-      _key: string
-    }>
-    level?: number
-    _type: 'block'
-    _key: string
-  }>
+  caption?: string
+  display?: ImageDisplay
 }
 
 export type ImageDisplay = {
@@ -194,52 +205,43 @@ export type RichText = Array<
         _type: 'span'
         _key: string
       }>
-      style?: 'normal' | 'lead' | 'small' | 'h1' | 'h2' | 'h3' | 'h4' | 'blockquote'
-      listItem?: 'bullet' | 'number' | 'check'
-      markDefs?: Array<
-        | {
-            linkType?: 'internal' | 'url' | 'email' | 'phone' | 'file'
-            internal?: PageReference | PostReference
-            anchor?: string
-            url?: string
-            email?: string
-            subject?: string
-            phone?: string
-            file?: LinkFile
-            newTab?: boolean
-            style?: 'underline' | 'bold'
-            _type: 'link'
-            _key: string
-          }
-        | {
-            text?: 'accent' | 'blue' | 'coral' | 'muted'
-            background?: 'accent' | 'blue' | 'coral' | 'ink'
-            _type: 'color'
-            _key: string
-          }
-      >
+      style?: 'normal' | 'lead' | 'small' | 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4'
+      listItem?: 'bullet' | 'number'
+      markDefs?: Array<{
+        linkType?: 'internal' | 'url' | 'email' | 'phone' | 'file'
+        internal?: PageReference | PostReference
+        anchor?: string
+        url?: string
+        email?: string
+        subject?: string
+        phone?: string
+        file?: LinkFile
+        newTab?: boolean
+        _type: 'link'
+        _key: string
+      }>
       level?: number
       _type: 'block'
       _key: string
     }
   | ({
       _key: string
-    } & ImageWithAlt)
+    } & Media)
   | ({
       _key: string
-    } & Callout)
+    } & Quote)
+  | ({
+      _key: string
+    } & Stat)
   | ({
       _key: string
     } & ButtonGroup)
   | ({
       _key: string
-    } & Video)
+    } & EmbedSource)
   | ({
       _key: string
-    } & PullQuote)
-  | ({
-      _key: string
-    } & Divider)
+    } & Cards)
 >
 
 export type TextBlock = {
@@ -472,12 +474,15 @@ export type AllSanitySchemaTypes =
   | PageReference
   | PostReference
   | Link
-  | Divider
-  | PullQuote
-  | Video
+  | SectionSettings
+  | Cards
+  | Card
+  | EmbedSource
   | ButtonGroup
   | Button
-  | Callout
+  | Stat
+  | Quote
+  | Media
   | ImageDisplay
   | SanityImageAssetReference
   | ImageWithAlt
@@ -573,7 +578,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
 
 // Source: app/lib/sanity/queries.ts
 // Variable: PAGE_QUERY
-// Query: *[_type == "page"  && slug.current == $slug  && array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/") == $path][0]{    _id,    title,      pageBuilder[]{      _key,  _type,    _type == "textBlock" => {    content[] {  ...,  _type == "block" => { markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} },  _type == "imageWithAlt" => {   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  _type == "buttonGroup" => { _key, _type, buttons[]{   _key,  label,  style,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } } },  _type == "callout" => { ..., body[]{ ..., markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} } }}  },      _type == "reference" => {    "chosen": defined(_ref),    "globalBlock": @->{      _id,      "block": block[0]{   _key,  _type,    _type == "textBlock" => {    content[] {  ...,  _type == "block" => { markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} },  _type == "imageWithAlt" => {   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  _type == "buttonGroup" => { _key, _type, buttons[]{   _key,  label,  style,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } } },  _type == "callout" => { ..., body[]{ ..., markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} } }}  } }    }  }  },      seo{    title,    description,    image{   asset->{    _id,    metadata{ dimensions{ width, height } }  },  alt,  hotspot,  crop },    noIndex  },    "ancestors": *[_type == "page"  && slug.current in $ancestorSlugs  && array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/") in $ancestorPaths]{    title,    "href": select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))  }  }
+// Query: *[_type == "page"  && slug.current == $slug  && array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/") == $path][0]{    _id,    title,      pageBuilder[]{      _key,  _type,    _type == "textBlock" => {    content[] {  ...,  _type == "block" => { markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} },  _type == "media" => { _key, _type,   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },  _type == "buttonGroup" => { _key, _type, buttons[]{   _key,  label,  style,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } } },  _type == "embedSource" => { _key, _type,   provider,  url,  title,  fallbackLink{   label,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } },  consentNote },  _type == "cards" => { _key, _type,   columns,  items[]{    _key,    title,    text,    media{   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },    link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab },    "target": link.internal->{   _id,  _type,  title,  "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),  "summary": coalesce(summary, excerpt, seo.description),  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }  },  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },  "image": mainImage{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } } }  } }}  },      _type == "reference" => {    "chosen": defined(_ref),    "globalBlock": @->{      _id,      "block": block[0]{   _key,  _type,    _type == "textBlock" => {    content[] {  ...,  _type == "block" => { markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} },  _type == "media" => { _key, _type,   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },  _type == "buttonGroup" => { _key, _type, buttons[]{   _key,  label,  style,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } } },  _type == "embedSource" => { _key, _type,   provider,  url,  title,  fallbackLink{   label,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } },  consentNote },  _type == "cards" => { _key, _type,   columns,  items[]{    _key,    title,    text,    media{   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },    link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab },    "target": link.internal->{   _id,  _type,  title,  "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),  "summary": coalesce(summary, excerpt, seo.description),  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }  },  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },  "image": mainImage{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } } }  } }}  } }    }  }  },      seo{    title,    description,    image{   asset->{    _id,    metadata{ dimensions{ width, height } }  },  alt,  hotspot,  crop },    noIndex  },    "ancestors": *[_type == "page"  && slug.current in $ancestorSlugs  && array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/") in $ancestorPaths]{    title,    "href": select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))  }  }
 export type PAGE_QUERY_RESULT = {
   _id: string
   title: string
@@ -595,31 +600,22 @@ export type PAGE_QUERY_RESULT = {
                     _type: 'span'
                     _key: string
                   }>
-                  style?: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small'
-                  listItem?: 'bullet' | 'check' | 'number'
-                  markDefs: Array<
-                    | {
-                        text?: 'accent' | 'blue' | 'coral' | 'muted'
-                        background?: 'accent' | 'blue' | 'coral' | 'ink'
-                        _type: 'color'
-                        _key: string
-                      }
-                    | {
-                        linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
-                        internal?: PageReference | PostReference
-                        anchor: string | null
-                        url?: string
-                        email: string | null
-                        subject: string | null
-                        phone: string | null
-                        file?: LinkFile
-                        newTab: boolean | null
-                        style?: 'bold' | 'underline'
-                        _type: 'link'
-                        _key: string
-                        href: string | null | '/'
-                      }
-                  > | null
+                  style?: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small'
+                  listItem?: 'bullet' | 'number'
+                  markDefs: Array<{
+                    linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
+                    internal?: PageReference | PostReference
+                    anchor: string | null
+                    url?: string
+                    email: string | null
+                    subject: string | null
+                    phone: string | null
+                    file?: LinkFile
+                    newTab: boolean | null
+                    _type: 'link'
+                    _key: string
+                    href: string | null | '/'
+                  }> | null
                   level?: number
                   _type: 'block'
                   _key: string
@@ -630,7 +626,7 @@ export type PAGE_QUERY_RESULT = {
                   buttons: Array<{
                     _key: string
                     label: string
-                    style: 'outline' | 'primary' | 'secondary' | null
+                    style: 'primary' | 'secondary' | null
                     link: {
                       linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
                       href: string | null | '/'
@@ -644,62 +640,155 @@ export type PAGE_QUERY_RESULT = {
                 }
               | {
                   _key: string
-                  _type: 'callout'
-                  tone?: 'info' | 'note' | 'tip' | 'warning'
-                  title?: string
-                  body: Array<{
-                    children?: Array<{
-                      marks?: Array<string>
-                      text?: string
-                      _type: 'span'
-                      _key: string
-                    }>
-                    style?: 'normal'
-                    listItem?: 'bullet'
-                    markDefs: Array<{
+                  _type: 'cards'
+                  columns: '2' | '3' | '4' | null
+                  items: Array<{
+                    _key: string
+                    title: string | null
+                    text: string | null
+                    media: {
+                      kind: 'embed' | 'image' | 'loop' | null
+                      image: {
+                        asset: {
+                          _id: string
+                          metadata: {
+                            lqip: string | null
+                            dimensions: {
+                              width: number
+                              height: number
+                            } | null
+                          } | null
+                        } | null
+                        alt: string | null
+                        caption: string | null
+                        hotspot: SanityImageHotspot | null
+                        crop: SanityImageCrop | null
+                        mobile: {
+                          asset: {
+                            _id: string
+                            metadata: {
+                              lqip: string | null
+                              dimensions: {
+                                width: number
+                                height: number
+                              } | null
+                            } | null
+                          } | null
+                          hotspot: SanityImageHotspot | null
+                          crop: SanityImageCrop | null
+                        } | null
+                      } | null
+                      video: {
+                        url: string
+                        mimeType: string
+                      } | null
+                      url: string | null
+                      title: string | null
+                      caption: string | null
+                      display: {
+                        aspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                        mobileAspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                        fit: 'contain' | 'cover' | null
+                      } | null
+                    } | null
+                    link: {
                       linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
-                      internal?: PageReference | PostReference
+                      href: string | null | '/'
                       anchor: string | null
-                      url?: string
                       email: string | null
                       subject: string | null
                       phone: string | null
-                      file?: LinkFile
                       newTab: boolean | null
-                      style?: 'bold' | 'underline'
-                      _type: 'link'
-                      _key: string
+                    } | null
+                    target:
+                      | {
+                          _id: string
+                          _type: 'page'
+                          title: string
+                          href: string | '/'
+                          summary: string | null
+                          intro: Array<{
+                            _type: 'block'
+                            _key: string
+                            style: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
+                            listItem: 'bullet' | 'number' | null
+                            children: Array<{
+                              _type: 'span'
+                              _key: string
+                              text: string | null
+                              marks: Array<string> | null
+                            }> | null
+                          }> | null
+                          media: null
+                          image: null
+                        }
+                      | {
+                          _id: string
+                          _type: 'post'
+                          title: string
+                          href: string
+                          summary: string | null
+                          intro: null
+                          media: null
+                          image: {
+                            asset: {
+                              _id: string
+                              metadata: {
+                                lqip: string | null
+                                dimensions: {
+                                  width: number
+                                  height: number
+                                } | null
+                              } | null
+                            } | null
+                            alt: string | null
+                            caption: string | null
+                            hotspot: SanityImageHotspot | null
+                            crop: SanityImageCrop | null
+                            mobile: {
+                              asset: {
+                                _id: string
+                                metadata: {
+                                  lqip: string | null
+                                  dimensions: {
+                                    width: number
+                                    height: number
+                                  } | null
+                                } | null
+                              } | null
+                              hotspot: SanityImageHotspot | null
+                              crop: SanityImageCrop | null
+                            } | null
+                          } | null
+                        }
+                      | null
+                  }> | null
+                }
+              | {
+                  _key: string
+                  _type: 'embedSource'
+                  provider: 'other' | 'teamtailor' | 'video' | null
+                  url: string
+                  title: string
+                  fallbackLink: {
+                    label: string
+                    link: {
+                      linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
                       href: string | null | '/'
-                    }> | null
-                    level?: number
-                    _type: 'block'
-                    _key: string
-                  }>
-                }
-              | {
-                  _key: string
-                  _type: 'divider'
-                  style?: 'dots' | 'line' | 'space'
-                }
-              | {
-                  _key: string
-                  _type: 'imageWithAlt'
-                  asset: {
-                    _id: string
-                    metadata: {
-                      lqip: string | null
-                      dimensions: {
-                        width: number
-                        height: number
-                      } | null
+                      anchor: string | null
+                      email: string | null
+                      subject: string | null
+                      phone: string | null
+                      newTab: boolean | null
                     } | null
                   } | null
-                  media?: unknown
-                  hotspot: SanityImageHotspot | null
-                  crop: SanityImageCrop | null
-                  alt: string | null
-                  caption: string | null
-                  mobile: {
+                  consentNote: string | null
+                }
+              | {
+                  _key: string
+                  _type: 'media'
+                  kind: 'embed' | 'image' | 'loop' | null
+                  image: {
                     asset: {
                       _id: string
                       metadata: {
@@ -710,24 +799,52 @@ export type PAGE_QUERY_RESULT = {
                         } | null
                       } | null
                     } | null
+                    alt: string | null
+                    caption: string | null
                     hotspot: SanityImageHotspot | null
                     crop: SanityImageCrop | null
+                    mobile: {
+                      asset: {
+                        _id: string
+                        metadata: {
+                          lqip: string | null
+                          dimensions: {
+                            width: number
+                            height: number
+                          } | null
+                        } | null
+                      } | null
+                      hotspot: SanityImageHotspot | null
+                      crop: SanityImageCrop | null
+                    } | null
+                  } | null
+                  video: {
+                    url: string
+                    mimeType: string
+                  } | null
+                  url: string | null
+                  title: string | null
+                  caption: string | null
+                  display: {
+                    aspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                    mobileAspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                    fit: 'contain' | 'cover' | null
                   } | null
                 }
               | {
                   _key: string
-                  _type: 'pullQuote'
+                  _type: 'quote'
                   quote: string
-                  attribution?: string
+                  name?: string
                   role?: string
+                  organisation?: string
                 }
               | {
                   _key: string
-                  _type: 'video'
-                  url: string
-                  title: string
-                  caption?: string
-                  aspect?: '1:1' | '16:9' | '4:3' | '9:16'
+                  _type: 'stat'
+                  number: string
+                  label: string
+                  source: string
                 }
             >
           } | null
@@ -744,31 +861,22 @@ export type PAGE_QUERY_RESULT = {
                 _type: 'span'
                 _key: string
               }>
-              style?: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small'
-              listItem?: 'bullet' | 'check' | 'number'
-              markDefs: Array<
-                | {
-                    text?: 'accent' | 'blue' | 'coral' | 'muted'
-                    background?: 'accent' | 'blue' | 'coral' | 'ink'
-                    _type: 'color'
-                    _key: string
-                  }
-                | {
-                    linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
-                    internal?: PageReference | PostReference
-                    anchor: string | null
-                    url?: string
-                    email: string | null
-                    subject: string | null
-                    phone: string | null
-                    file?: LinkFile
-                    newTab: boolean | null
-                    style?: 'bold' | 'underline'
-                    _type: 'link'
-                    _key: string
-                    href: string | null | '/'
-                  }
-              > | null
+              style?: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small'
+              listItem?: 'bullet' | 'number'
+              markDefs: Array<{
+                linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
+                internal?: PageReference | PostReference
+                anchor: string | null
+                url?: string
+                email: string | null
+                subject: string | null
+                phone: string | null
+                file?: LinkFile
+                newTab: boolean | null
+                _type: 'link'
+                _key: string
+                href: string | null | '/'
+              }> | null
               level?: number
               _type: 'block'
               _key: string
@@ -779,7 +887,7 @@ export type PAGE_QUERY_RESULT = {
               buttons: Array<{
                 _key: string
                 label: string
-                style: 'outline' | 'primary' | 'secondary' | null
+                style: 'primary' | 'secondary' | null
                 link: {
                   linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
                   href: string | null | '/'
@@ -793,62 +901,155 @@ export type PAGE_QUERY_RESULT = {
             }
           | {
               _key: string
-              _type: 'callout'
-              tone?: 'info' | 'note' | 'tip' | 'warning'
-              title?: string
-              body: Array<{
-                children?: Array<{
-                  marks?: Array<string>
-                  text?: string
-                  _type: 'span'
-                  _key: string
-                }>
-                style?: 'normal'
-                listItem?: 'bullet'
-                markDefs: Array<{
+              _type: 'cards'
+              columns: '2' | '3' | '4' | null
+              items: Array<{
+                _key: string
+                title: string | null
+                text: string | null
+                media: {
+                  kind: 'embed' | 'image' | 'loop' | null
+                  image: {
+                    asset: {
+                      _id: string
+                      metadata: {
+                        lqip: string | null
+                        dimensions: {
+                          width: number
+                          height: number
+                        } | null
+                      } | null
+                    } | null
+                    alt: string | null
+                    caption: string | null
+                    hotspot: SanityImageHotspot | null
+                    crop: SanityImageCrop | null
+                    mobile: {
+                      asset: {
+                        _id: string
+                        metadata: {
+                          lqip: string | null
+                          dimensions: {
+                            width: number
+                            height: number
+                          } | null
+                        } | null
+                      } | null
+                      hotspot: SanityImageHotspot | null
+                      crop: SanityImageCrop | null
+                    } | null
+                  } | null
+                  video: {
+                    url: string
+                    mimeType: string
+                  } | null
+                  url: string | null
+                  title: string | null
+                  caption: string | null
+                  display: {
+                    aspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                    mobileAspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                    fit: 'contain' | 'cover' | null
+                  } | null
+                } | null
+                link: {
                   linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
-                  internal?: PageReference | PostReference
+                  href: string | null | '/'
                   anchor: string | null
-                  url?: string
                   email: string | null
                   subject: string | null
                   phone: string | null
-                  file?: LinkFile
                   newTab: boolean | null
-                  style?: 'bold' | 'underline'
-                  _type: 'link'
-                  _key: string
+                } | null
+                target:
+                  | {
+                      _id: string
+                      _type: 'page'
+                      title: string
+                      href: string | '/'
+                      summary: string | null
+                      intro: Array<{
+                        _type: 'block'
+                        _key: string
+                        style: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
+                        listItem: 'bullet' | 'number' | null
+                        children: Array<{
+                          _type: 'span'
+                          _key: string
+                          text: string | null
+                          marks: Array<string> | null
+                        }> | null
+                      }> | null
+                      media: null
+                      image: null
+                    }
+                  | {
+                      _id: string
+                      _type: 'post'
+                      title: string
+                      href: string
+                      summary: string | null
+                      intro: null
+                      media: null
+                      image: {
+                        asset: {
+                          _id: string
+                          metadata: {
+                            lqip: string | null
+                            dimensions: {
+                              width: number
+                              height: number
+                            } | null
+                          } | null
+                        } | null
+                        alt: string | null
+                        caption: string | null
+                        hotspot: SanityImageHotspot | null
+                        crop: SanityImageCrop | null
+                        mobile: {
+                          asset: {
+                            _id: string
+                            metadata: {
+                              lqip: string | null
+                              dimensions: {
+                                width: number
+                                height: number
+                              } | null
+                            } | null
+                          } | null
+                          hotspot: SanityImageHotspot | null
+                          crop: SanityImageCrop | null
+                        } | null
+                      } | null
+                    }
+                  | null
+              }> | null
+            }
+          | {
+              _key: string
+              _type: 'embedSource'
+              provider: 'other' | 'teamtailor' | 'video' | null
+              url: string
+              title: string
+              fallbackLink: {
+                label: string
+                link: {
+                  linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
                   href: string | null | '/'
-                }> | null
-                level?: number
-                _type: 'block'
-                _key: string
-              }>
-            }
-          | {
-              _key: string
-              _type: 'divider'
-              style?: 'dots' | 'line' | 'space'
-            }
-          | {
-              _key: string
-              _type: 'imageWithAlt'
-              asset: {
-                _id: string
-                metadata: {
-                  lqip: string | null
-                  dimensions: {
-                    width: number
-                    height: number
-                  } | null
+                  anchor: string | null
+                  email: string | null
+                  subject: string | null
+                  phone: string | null
+                  newTab: boolean | null
                 } | null
               } | null
-              media?: unknown
-              hotspot: SanityImageHotspot | null
-              crop: SanityImageCrop | null
-              alt: string | null
-              caption: string | null
-              mobile: {
+              consentNote: string | null
+            }
+          | {
+              _key: string
+              _type: 'media'
+              kind: 'embed' | 'image' | 'loop' | null
+              image: {
                 asset: {
                   _id: string
                   metadata: {
@@ -859,24 +1060,52 @@ export type PAGE_QUERY_RESULT = {
                     } | null
                   } | null
                 } | null
+                alt: string | null
+                caption: string | null
                 hotspot: SanityImageHotspot | null
                 crop: SanityImageCrop | null
+                mobile: {
+                  asset: {
+                    _id: string
+                    metadata: {
+                      lqip: string | null
+                      dimensions: {
+                        width: number
+                        height: number
+                      } | null
+                    } | null
+                  } | null
+                  hotspot: SanityImageHotspot | null
+                  crop: SanityImageCrop | null
+                } | null
+              } | null
+              video: {
+                url: string
+                mimeType: string
+              } | null
+              url: string | null
+              title: string | null
+              caption: string | null
+              display: {
+                aspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                mobileAspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+                fit: 'contain' | 'cover' | null
               } | null
             }
           | {
               _key: string
-              _type: 'pullQuote'
+              _type: 'quote'
               quote: string
-              attribution?: string
+              name?: string
               role?: string
+              organisation?: string
             }
           | {
               _key: string
-              _type: 'video'
-              url: string
-              title: string
-              caption?: string
-              aspect?: '1:1' | '16:9' | '4:3' | '9:16'
+              _type: 'stat'
+              number: string
+              label: string
+              source: string
             }
         >
       }
@@ -952,7 +1181,7 @@ export type POSTS_QUERY_RESULT = {
 
 // Source: app/lib/sanity/queries.ts
 // Variable: POST_QUERY
-// Query: *[_type == "post" && slug.current == $slug][0]{    _id,    title,    publishedAt,    _updatedAt,    excerpt,    mainImage{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },    body[] {  ...,  _type == "block" => { markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} },  _type == "imageWithAlt" => {   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  _type == "buttonGroup" => { _key, _type, buttons[]{   _key,  label,  style,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } } },  _type == "callout" => { ..., body[]{ ..., markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} } }},      seo{    title,    description,    image{   asset->{    _id,    metadata{ dimensions{ width, height } }  },  alt,  hotspot,  crop },    noIndex  }  }
+// Query: *[_type == "post" && slug.current == $slug][0]{    _id,    title,    publishedAt,    _updatedAt,    excerpt,    mainImage{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },    body[] {  ...,  _type == "block" => { markDefs[]{  ...,  _type == "link" => {   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab }} },  _type == "media" => { _key, _type,   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },  _type == "buttonGroup" => { _key, _type, buttons[]{   _key,  label,  style,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } } },  _type == "embedSource" => { _key, _type,   provider,  url,  title,  fallbackLink{   label,  link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab } },  consentNote },  _type == "cards" => { _key, _type,   columns,  items[]{    _key,    title,    text,    media{   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },    link{   linkType,  "href": select(    linkType == "internal" => internal->{ "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))) }.href,    linkType == "url" => url,    linkType == "file" => file.asset->url  ),  anchor,  email,  subject,  phone,  newTab },    "target": link.internal->{   _id,  _type,  title,  "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),  "summary": coalesce(summary, excerpt, seo.description),  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }  },  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){   kind,  image{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } },  "video": video.asset->{ url, mimeType },  url,  title,  caption,  display{   aspectRatio,  mobileAspectRatio,  fit } },  "image": mainImage{   asset->{    _id,    metadata{      lqip,      dimensions{ width, height }    }  },  alt,  caption,  hotspot,  crop,  mobile{    asset->{      _id,      metadata{        lqip,        dimensions{ width, height }      }    },    hotspot,    crop  } } }  } }},      seo{    title,    description,    image{   asset->{    _id,    metadata{ dimensions{ width, height } }  },  alt,  hotspot,  crop },    noIndex  }  }
 export type POST_QUERY_RESULT = {
   _id: string
   title: string
@@ -997,31 +1226,22 @@ export type POST_QUERY_RESULT = {
           _type: 'span'
           _key: string
         }>
-        style?: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small'
-        listItem?: 'bullet' | 'check' | 'number'
-        markDefs: Array<
-          | {
-              text?: 'accent' | 'blue' | 'coral' | 'muted'
-              background?: 'accent' | 'blue' | 'coral' | 'ink'
-              _type: 'color'
-              _key: string
-            }
-          | {
-              linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
-              internal?: PageReference | PostReference
-              anchor: string | null
-              url?: string
-              email: string | null
-              subject: string | null
-              phone: string | null
-              file?: LinkFile
-              newTab: boolean | null
-              style?: 'bold' | 'underline'
-              _type: 'link'
-              _key: string
-              href: string | null | '/'
-            }
-        > | null
+        style?: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small'
+        listItem?: 'bullet' | 'number'
+        markDefs: Array<{
+          linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
+          internal?: PageReference | PostReference
+          anchor: string | null
+          url?: string
+          email: string | null
+          subject: string | null
+          phone: string | null
+          file?: LinkFile
+          newTab: boolean | null
+          _type: 'link'
+          _key: string
+          href: string | null | '/'
+        }> | null
         level?: number
         _type: 'block'
         _key: string
@@ -1032,7 +1252,7 @@ export type POST_QUERY_RESULT = {
         buttons: Array<{
           _key: string
           label: string
-          style: 'outline' | 'primary' | 'secondary' | null
+          style: 'primary' | 'secondary' | null
           link: {
             linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
             href: string | null | '/'
@@ -1046,62 +1266,155 @@ export type POST_QUERY_RESULT = {
       }
     | {
         _key: string
-        _type: 'callout'
-        tone?: 'info' | 'note' | 'tip' | 'warning'
-        title?: string
-        body: Array<{
-          children?: Array<{
-            marks?: Array<string>
-            text?: string
-            _type: 'span'
-            _key: string
-          }>
-          style?: 'normal'
-          listItem?: 'bullet'
-          markDefs: Array<{
+        _type: 'cards'
+        columns: '2' | '3' | '4' | null
+        items: Array<{
+          _key: string
+          title: string | null
+          text: string | null
+          media: {
+            kind: 'embed' | 'image' | 'loop' | null
+            image: {
+              asset: {
+                _id: string
+                metadata: {
+                  lqip: string | null
+                  dimensions: {
+                    width: number
+                    height: number
+                  } | null
+                } | null
+              } | null
+              alt: string | null
+              caption: string | null
+              hotspot: SanityImageHotspot | null
+              crop: SanityImageCrop | null
+              mobile: {
+                asset: {
+                  _id: string
+                  metadata: {
+                    lqip: string | null
+                    dimensions: {
+                      width: number
+                      height: number
+                    } | null
+                  } | null
+                } | null
+                hotspot: SanityImageHotspot | null
+                crop: SanityImageCrop | null
+              } | null
+            } | null
+            video: {
+              url: string
+              mimeType: string
+            } | null
+            url: string | null
+            title: string | null
+            caption: string | null
+            display: {
+              aspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+              mobileAspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+              fit: 'contain' | 'cover' | null
+            } | null
+          } | null
+          link: {
             linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
-            internal?: PageReference | PostReference
+            href: string | null | '/'
             anchor: string | null
-            url?: string
             email: string | null
             subject: string | null
             phone: string | null
-            file?: LinkFile
             newTab: boolean | null
-            style?: 'bold' | 'underline'
-            _type: 'link'
-            _key: string
+          } | null
+          target:
+            | {
+                _id: string
+                _type: 'page'
+                title: string
+                href: string | '/'
+                summary: string | null
+                intro: Array<{
+                  _type: 'block'
+                  _key: string
+                  style: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
+                  listItem: 'bullet' | 'number' | null
+                  children: Array<{
+                    _type: 'span'
+                    _key: string
+                    text: string | null
+                    marks: Array<string> | null
+                  }> | null
+                }> | null
+                media: null
+                image: null
+              }
+            | {
+                _id: string
+                _type: 'post'
+                title: string
+                href: string
+                summary: string | null
+                intro: null
+                media: null
+                image: {
+                  asset: {
+                    _id: string
+                    metadata: {
+                      lqip: string | null
+                      dimensions: {
+                        width: number
+                        height: number
+                      } | null
+                    } | null
+                  } | null
+                  alt: string | null
+                  caption: string | null
+                  hotspot: SanityImageHotspot | null
+                  crop: SanityImageCrop | null
+                  mobile: {
+                    asset: {
+                      _id: string
+                      metadata: {
+                        lqip: string | null
+                        dimensions: {
+                          width: number
+                          height: number
+                        } | null
+                      } | null
+                    } | null
+                    hotspot: SanityImageHotspot | null
+                    crop: SanityImageCrop | null
+                  } | null
+                } | null
+              }
+            | null
+        }> | null
+      }
+    | {
+        _key: string
+        _type: 'embedSource'
+        provider: 'other' | 'teamtailor' | 'video' | null
+        url: string
+        title: string
+        fallbackLink: {
+          label: string
+          link: {
+            linkType: 'email' | 'file' | 'internal' | 'phone' | 'url' | null
             href: string | null | '/'
-          }> | null
-          level?: number
-          _type: 'block'
-          _key: string
-        }>
-      }
-    | {
-        _key: string
-        _type: 'divider'
-        style?: 'dots' | 'line' | 'space'
-      }
-    | {
-        _key: string
-        _type: 'imageWithAlt'
-        asset: {
-          _id: string
-          metadata: {
-            lqip: string | null
-            dimensions: {
-              width: number
-              height: number
-            } | null
+            anchor: string | null
+            email: string | null
+            subject: string | null
+            phone: string | null
+            newTab: boolean | null
           } | null
         } | null
-        media?: unknown
-        hotspot: SanityImageHotspot | null
-        crop: SanityImageCrop | null
-        alt: string | null
-        caption: string | null
-        mobile: {
+        consentNote: string | null
+      }
+    | {
+        _key: string
+        _type: 'media'
+        kind: 'embed' | 'image' | 'loop' | null
+        image: {
           asset: {
             _id: string
             metadata: {
@@ -1112,24 +1425,52 @@ export type POST_QUERY_RESULT = {
               } | null
             } | null
           } | null
+          alt: string | null
+          caption: string | null
           hotspot: SanityImageHotspot | null
           crop: SanityImageCrop | null
+          mobile: {
+            asset: {
+              _id: string
+              metadata: {
+                lqip: string | null
+                dimensions: {
+                  width: number
+                  height: number
+                } | null
+              } | null
+            } | null
+            hotspot: SanityImageHotspot | null
+            crop: SanityImageCrop | null
+          } | null
+        } | null
+        video: {
+          url: string
+          mimeType: string
+        } | null
+        url: string | null
+        title: string | null
+        caption: string | null
+        display: {
+          aspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+          mobileAspectRatio: '1:1' | '16:9' | '2:3' | '3:2' | '4:3' | '4:5' | 'original' | null
+          fit: 'contain' | 'cover' | null
         } | null
       }
     | {
         _key: string
-        _type: 'pullQuote'
+        _type: 'quote'
         quote: string
-        attribution?: string
+        name?: string
         role?: string
+        organisation?: string
       }
     | {
         _key: string
-        _type: 'video'
-        url: string
-        title: string
-        caption?: string
-        aspect?: '1:1' | '16:9' | '4:3' | '9:16'
+        _type: 'stat'
+        number: string
+        label: string
+        source: string
       }
   > | null
   seo: {
@@ -1155,14 +1496,30 @@ export type POST_QUERY_RESULT = {
 
 // Source: app/lib/sanity/queries.ts
 // Variable: SITEMAP_QUERY
-// Query: *[_type in ["page", "post"] && defined(slug.current)]{    _type,    _updatedAt,    "hidden": seo.noIndex == true,    "path": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),    "images": array::compact([mainImage.asset->url, seo.image.asset->url])      + coalesce(body[_type == "imageWithAlt"].asset->url, [])      + coalesce(pageBuilder[].content[_type == "imageWithAlt"].asset->url, [])      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "imageWithAlt"].asset->url, [])  }
+// Query: *[_type in ["page", "post"] && defined(slug.current)]{    _type,    _updatedAt,    "hidden": seo.noIndex == true,    "path": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),    "images": array::compact([mainImage.asset->url, seo.image.asset->url])      + coalesce(body[_type == "media"].image.asset->url, [])      + coalesce(pageBuilder[].media.image.asset->url, [])      + coalesce(pageBuilder[].content[_type == "media"].image.asset->url, [])      + coalesce(pageBuilder[_type == "reference"]->block[].media.image.asset->url, [])      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "media"].image.asset->url, [])  }
 export type SITEMAP_QUERY_RESULT = Array<
   | {
       _type: 'page'
       _updatedAt: string
       hidden: boolean | false
       path: string | '/'
-      images: Array<string> | Array<string | null> | Array<string | null> | Array<string | null>
+      images:
+        | Array<string>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
+        | Array<string | null>
     }
   | {
       _type: 'post'
@@ -1191,7 +1548,7 @@ export type REDIRECT_QUERY_RESULT = {
 
 // Source: app/lib/sanity/queries.ts
 // Variable: SEARCH_QUERY
-// Query: *[_type in ["page", "post"] && defined(slug.current) && seo.noIndex != true]{    _id,    _type,    title,    "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),    excerpt,    "seoDescription": seo.description,    "mainImageCaption": mainImage.caption,    "body": body[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },  _type == "pullQuote" => { quote, attribution, role },  _type == "video" => { title, caption },  _type == "imageWithAlt" => { caption },  _type == "buttonGroup" => { "buttons": buttons[]{ label } }},    "blocks": pageBuilder[]{      _type == "reference" => { "global": true, ...@->block[0] {  _type,  _type == "textBlock" => { "content": content[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },  _type == "pullQuote" => { quote, attribution, role },  _type == "video" => { title, caption },  _type == "imageWithAlt" => { caption },  _type == "buttonGroup" => { "buttons": buttons[]{ label } }} }} },      _type != "reference" => {  _type,  _type == "textBlock" => { "content": content[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },  _type == "pullQuote" => { quote, attribution, role },  _type == "video" => { title, caption },  _type == "imageWithAlt" => { caption },  _type == "buttonGroup" => { "buttons": buttons[]{ label } }} }}    }  }
+// Query: *[_type in ["page", "post"] && defined(slug.current) && seo.noIndex != true]{    _id,    _type,    title,    "href": select(  _type == "post" => "/blog/" + slug.current,  _type == "page" => select(  slug.current == "home" && !defined(parent) => "/",  defined(slug.current) => "/" + array::join(array::compact([  parent->parent->parent->parent->slug.current,  parent->parent->parent->slug.current,  parent->parent->slug.current,  parent->slug.current,  slug.current]), "/"))),    excerpt,    "seoDescription": seo.description,    "mainImageCaption": mainImage.caption,    "body": body[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "media" => { title, caption },  _type == "quote" => { quote, name, role, organisation },  _type == "stat" => { number, label, source },  _type == "buttonGroup" => { "buttons": buttons[]{ label } },  _type == "embedSource" => { title },  _type == "cards" => { "items": items[]{ title, text } }},    "blocks": pageBuilder[]{      _type == "reference" => { "global": true, ...@->block[0] {  _type,  _type == "textBlock" => { "content": content[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "media" => { title, caption },  _type == "quote" => { quote, name, role, organisation },  _type == "stat" => { number, label, source },  _type == "buttonGroup" => { "buttons": buttons[]{ label } },  _type == "embedSource" => { title },  _type == "cards" => { "items": items[]{ title, text } }} }} },      _type != "reference" => {  _type,  _type == "textBlock" => { "content": content[] {  _type,  _type == "block" => { style, "children": children[]{ text } },  _type == "media" => { title, caption },  _type == "quote" => { quote, name, role, organisation },  _type == "stat" => { number, label, source },  _type == "buttonGroup" => { "buttons": buttons[]{ label } },  _type == "embedSource" => { title },  _type == "cards" => { "items": items[]{ title, text } }} }}    }  }
 export type SEARCH_QUERY_RESULT = Array<
   | {
       _id: string
@@ -1209,7 +1566,7 @@ export type SEARCH_QUERY_RESULT = Array<
             content: Array<
               | {
                   _type: 'block'
-                  style: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
+                  style: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
                   children: Array<{
                     text: string | null
                   }> | null
@@ -1221,33 +1578,33 @@ export type SEARCH_QUERY_RESULT = Array<
                   }>
                 }
               | {
-                  _type: 'callout'
-                  title: string | null
-                  body: Array<{
-                    _type: 'block'
-                    style: 'normal' | null
-                    children: Array<{
-                      text: string | null
-                    }> | null
-                  }>
+                  _type: 'cards'
+                  items: Array<{
+                    title: string | null
+                    text: string | null
+                  }> | null
                 }
               | {
-                  _type: 'divider'
-                }
-              | {
-                  _type: 'imageWithAlt'
-                  caption: string | null
-                }
-              | {
-                  _type: 'pullQuote'
-                  quote: string
-                  attribution: string | null
-                  role: string | null
-                }
-              | {
-                  _type: 'video'
+                  _type: 'embedSource'
                   title: string
+                }
+              | {
+                  _type: 'media'
+                  title: string | null
                   caption: string | null
+                }
+              | {
+                  _type: 'quote'
+                  quote: string
+                  name: string | null
+                  role: string | null
+                  organisation: string | null
+                }
+              | {
+                  _type: 'stat'
+                  number: string
+                  label: string
+                  source: string
                 }
             >
           }
@@ -1256,7 +1613,7 @@ export type SEARCH_QUERY_RESULT = Array<
             content: Array<
               | {
                   _type: 'block'
-                  style: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
+                  style: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
                   children: Array<{
                     text: string | null
                   }> | null
@@ -1268,33 +1625,33 @@ export type SEARCH_QUERY_RESULT = Array<
                   }>
                 }
               | {
-                  _type: 'callout'
-                  title: string | null
-                  body: Array<{
-                    _type: 'block'
-                    style: 'normal' | null
-                    children: Array<{
-                      text: string | null
-                    }> | null
-                  }>
+                  _type: 'cards'
+                  items: Array<{
+                    title: string | null
+                    text: string | null
+                  }> | null
                 }
               | {
-                  _type: 'divider'
-                }
-              | {
-                  _type: 'imageWithAlt'
-                  caption: string | null
-                }
-              | {
-                  _type: 'pullQuote'
-                  quote: string
-                  attribution: string | null
-                  role: string | null
-                }
-              | {
-                  _type: 'video'
+                  _type: 'embedSource'
                   title: string
+                }
+              | {
+                  _type: 'media'
+                  title: string | null
                   caption: string | null
+                }
+              | {
+                  _type: 'quote'
+                  quote: string
+                  name: string | null
+                  role: string | null
+                  organisation: string | null
+                }
+              | {
+                  _type: 'stat'
+                  number: string
+                  label: string
+                  source: string
                 }
             >
           }
@@ -1314,7 +1671,7 @@ export type SEARCH_QUERY_RESULT = Array<
       body: Array<
         | {
             _type: 'block'
-            style: 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
+            style: 'eyebrow' | 'h1' | 'h2' | 'h3' | 'h4' | 'lead' | 'normal' | 'small' | null
             children: Array<{
               text: string | null
             }> | null
@@ -1326,33 +1683,33 @@ export type SEARCH_QUERY_RESULT = Array<
             }>
           }
         | {
-            _type: 'callout'
-            title: string | null
-            body: Array<{
-              _type: 'block'
-              style: 'normal' | null
-              children: Array<{
-                text: string | null
-              }> | null
-            }>
+            _type: 'cards'
+            items: Array<{
+              title: string | null
+              text: string | null
+            }> | null
           }
         | {
-            _type: 'divider'
-          }
-        | {
-            _type: 'imageWithAlt'
-            caption: string | null
-          }
-        | {
-            _type: 'pullQuote'
-            quote: string
-            attribution: string | null
-            role: string | null
-          }
-        | {
-            _type: 'video'
+            _type: 'embedSource'
             title: string
+          }
+        | {
+            _type: 'media'
+            title: string | null
             caption: string | null
+          }
+        | {
+            _type: 'quote'
+            quote: string
+            name: string | null
+            role: string | null
+            organisation: string | null
+          }
+        | {
+            _type: 'stat'
+            number: string
+            label: string
+            source: string
           }
       > | null
       blocks: null
@@ -1371,12 +1728,12 @@ export type SEARCH_STAMP_QUERY_RESULT = {
 declare global {
   interface SanityQueries {
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]{\n    title,\n    headerNav[]{\n      _key,\n      label,\n      link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n },\n      children[]{\n        _key,\n        \n  label,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n\n      }\n    },\n    headerCta{ \n  label,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n },\n    footer{\n      ctaHeading,\n      ctaLink{ \n  label,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n },\n      locations,\n      socialLinks[]{ _key, label, url },\n      copyright,\n      "privacyHref": privacyPage->{ "href": select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n) }.href\n    }\n  }\n': SITE_SETTINGS_QUERY_RESULT
-    '\n  *[_type == "page"\n  && slug.current == $slug\n  && array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/") == $path][0]{\n    _id,\n    title,\n    \n  pageBuilder[]{\n    \n  _key,\n  _type,\n  \n  _type == "textBlock" => {\n    content[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "imageWithAlt" => { \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "callout" => { ..., body[]{ ..., markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} } }\n}\n  }\n\n,\n    \n  _type == "reference" => {\n    "chosen": defined(_ref),\n    "globalBlock": @->{\n      _id,\n      "block": block[0]{ \n  _key,\n  _type,\n  \n  _type == "textBlock" => {\n    content[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "imageWithAlt" => { \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "callout" => { ..., body[]{ ..., markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} } }\n}\n  }\n\n }\n    }\n  }\n\n  }\n,\n    \n  seo{\n    title,\n    description,\n    image{ \n  asset->{\n    _id,\n    metadata{ dimensions{ width, height } }\n  },\n  alt,\n  hotspot,\n  crop\n },\n    noIndex\n  }\n,\n    "ancestors": *[_type == "page"\n  && slug.current in $ancestorSlugs\n  && array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/") in $ancestorPaths]{\n    title,\n    "href": select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n  }\n  }\n': PAGE_QUERY_RESULT
+    '\n  *[_type == "page"\n  && slug.current == $slug\n  && array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/") == $path][0]{\n    _id,\n    title,\n    \n  pageBuilder[]{\n    \n  _key,\n  _type,\n  \n  _type == "textBlock" => {\n    content[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "media" => { _key, _type, \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "embedSource" => { _key, _type, \n  provider,\n  url,\n  title,\n  fallbackLink{ \n  label,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n },\n  consentNote\n },\n  _type == "cards" => { _key, _type, \n  columns,\n  items[]{\n    _key,\n    title,\n    text,\n    media{ \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n    link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n },\n    "target": link.internal->{ \n  _id,\n  _type,\n  title,\n  "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n  "summary": coalesce(summary, excerpt, seo.description),\n  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{\n    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }\n  },\n  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){ \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n  "image": mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n }\n }\n  }\n }\n}\n  }\n\n,\n    \n  _type == "reference" => {\n    "chosen": defined(_ref),\n    "globalBlock": @->{\n      _id,\n      "block": block[0]{ \n  _key,\n  _type,\n  \n  _type == "textBlock" => {\n    content[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "media" => { _key, _type, \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "embedSource" => { _key, _type, \n  provider,\n  url,\n  title,\n  fallbackLink{ \n  label,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n },\n  consentNote\n },\n  _type == "cards" => { _key, _type, \n  columns,\n  items[]{\n    _key,\n    title,\n    text,\n    media{ \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n    link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n },\n    "target": link.internal->{ \n  _id,\n  _type,\n  title,\n  "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n  "summary": coalesce(summary, excerpt, seo.description),\n  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{\n    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }\n  },\n  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){ \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n  "image": mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n }\n }\n  }\n }\n}\n  }\n\n }\n    }\n  }\n\n  }\n,\n    \n  seo{\n    title,\n    description,\n    image{ \n  asset->{\n    _id,\n    metadata{ dimensions{ width, height } }\n  },\n  alt,\n  hotspot,\n  crop\n },\n    noIndex\n  }\n,\n    "ancestors": *[_type == "page"\n  && slug.current in $ancestorSlugs\n  && array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/") in $ancestorPaths]{\n    title,\n    "href": select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n  }\n  }\n': PAGE_QUERY_RESULT
     '{\n  "total": count(*[_type == "post" && defined(slug.current)]),\n  "posts": *[_type == "post" && defined(slug.current)] | order(publishedAt desc) [$start...$end]{\n    _id,\n    title,\n    "slug": slug.current,\n    publishedAt,\n    excerpt,\n    mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n }\n  }\n}': POSTS_QUERY_RESULT
-    '\n  *[_type == "post" && slug.current == $slug][0]{\n    _id,\n    title,\n    publishedAt,\n    _updatedAt,\n    excerpt,\n    mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n    body[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "imageWithAlt" => { \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "callout" => { ..., body[]{ ..., markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} } }\n},\n    \n  seo{\n    title,\n    description,\n    image{ \n  asset->{\n    _id,\n    metadata{ dimensions{ width, height } }\n  },\n  alt,\n  hotspot,\n  crop\n },\n    noIndex\n  }\n\n  }\n': POST_QUERY_RESULT
-    '\n  *[_type in ["page", "post"] && defined(slug.current)]{\n    _type,\n    _updatedAt,\n    "hidden": seo.noIndex == true,\n    "path": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    "images": array::compact([mainImage.asset->url, seo.image.asset->url])\n      + coalesce(body[_type == "imageWithAlt"].asset->url, [])\n      + coalesce(pageBuilder[].content[_type == "imageWithAlt"].asset->url, [])\n      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "imageWithAlt"].asset->url, [])\n  }\n': SITEMAP_QUERY_RESULT
+    '\n  *[_type == "post" && slug.current == $slug][0]{\n    _id,\n    title,\n    publishedAt,\n    _updatedAt,\n    excerpt,\n    mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n    body[] {\n  ...,\n  _type == "block" => { markDefs[]{\n  ...,\n  _type == "link" => { \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n} },\n  _type == "media" => { _key, _type, \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n  _type == "buttonGroup" => { _key, _type, buttons[]{ \n  _key,\n  label,\n  style,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n } },\n  _type == "embedSource" => { _key, _type, \n  provider,\n  url,\n  title,\n  fallbackLink{ \n  label,\n  link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n },\n  consentNote\n },\n  _type == "cards" => { _key, _type, \n  columns,\n  items[]{\n    _key,\n    title,\n    text,\n    media{ \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n    link{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n },\n    "target": link.internal->{ \n  _id,\n  _type,\n  title,\n  "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n  "summary": coalesce(summary, excerpt, seo.description),\n  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{\n    _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }\n  },\n  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){ \n  kind,\n  image{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n },\n  "video": video.asset->{ url, mimeType },\n  url,\n  title,\n  caption,\n  display{ \n  aspectRatio,\n  mobileAspectRatio,\n  fit\n }\n },\n  "image": mainImage{ \n  asset->{\n    _id,\n    metadata{\n      lqip,\n      dimensions{ width, height }\n    }\n  },\n  alt,\n  caption,\n  hotspot,\n  crop,\n  mobile{\n    asset->{\n      _id,\n      metadata{\n        lqip,\n        dimensions{ width, height }\n      }\n    },\n    hotspot,\n    crop\n  }\n }\n }\n  }\n }\n},\n    \n  seo{\n    title,\n    description,\n    image{ \n  asset->{\n    _id,\n    metadata{ dimensions{ width, height } }\n  },\n  alt,\n  hotspot,\n  crop\n },\n    noIndex\n  }\n\n  }\n': POST_QUERY_RESULT
+    '\n  *[_type in ["page", "post"] && defined(slug.current)]{\n    _type,\n    _updatedAt,\n    "hidden": seo.noIndex == true,\n    "path": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    "images": array::compact([mainImage.asset->url, seo.image.asset->url])\n      + coalesce(body[_type == "media"].image.asset->url, [])\n      + coalesce(pageBuilder[].media.image.asset->url, [])\n      + coalesce(pageBuilder[].content[_type == "media"].image.asset->url, [])\n      + coalesce(pageBuilder[_type == "reference"]->block[].media.image.asset->url, [])\n      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "media"].image.asset->url, [])\n  }\n': SITEMAP_QUERY_RESULT
     '\n  *[_type == "redirect" && from == $path][0]{\n    permanent,\n    to{ \n  linkType,\n  "href": select(\n    linkType == "internal" => internal->{ "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n) }.href,\n    linkType == "url" => url,\n    linkType == "file" => file.asset->url\n  ),\n  anchor,\n  email,\n  subject,\n  phone,\n  newTab\n }\n  }\n': REDIRECT_QUERY_RESULT
-    '\n  *[_type in ["page", "post"] && defined(slug.current) && seo.noIndex != true]{\n    _id,\n    _type,\n    title,\n    "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    excerpt,\n    "seoDescription": seo.description,\n    "mainImageCaption": mainImage.caption,\n    "body": body[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },\n  _type == "pullQuote" => { quote, attribution, role },\n  _type == "video" => { title, caption },\n  _type == "imageWithAlt" => { caption },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } }\n},\n    "blocks": pageBuilder[]{\n      _type == "reference" => { "global": true, ...@->block[0] {\n  _type,\n  _type == "textBlock" => { "content": content[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },\n  _type == "pullQuote" => { quote, attribution, role },\n  _type == "video" => { title, caption },\n  _type == "imageWithAlt" => { caption },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } }\n} }\n} },\n      _type != "reference" => {\n  _type,\n  _type == "textBlock" => { "content": content[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "callout" => { title, "body": body[]{ _type, style, "children": children[]{ text } } },\n  _type == "pullQuote" => { quote, attribution, role },\n  _type == "video" => { title, caption },\n  _type == "imageWithAlt" => { caption },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } }\n} }\n}\n    }\n  }\n': SEARCH_QUERY_RESULT
+    '\n  *[_type in ["page", "post"] && defined(slug.current) && seo.noIndex != true]{\n    _id,\n    _type,\n    title,\n    "href": select(\n  _type == "post" => "/blog/" + slug.current,\n  _type == "page" => select(\n  slug.current == "home" && !defined(parent) => "/",\n  defined(slug.current) => "/" + array::join(array::compact([\n  parent->parent->parent->parent->slug.current,\n  parent->parent->parent->slug.current,\n  parent->parent->slug.current,\n  parent->slug.current,\n  slug.current\n]), "/")\n)\n),\n    excerpt,\n    "seoDescription": seo.description,\n    "mainImageCaption": mainImage.caption,\n    "body": body[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "media" => { title, caption },\n  _type == "quote" => { quote, name, role, organisation },\n  _type == "stat" => { number, label, source },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } },\n  _type == "embedSource" => { title },\n  _type == "cards" => { "items": items[]{ title, text } }\n},\n    "blocks": pageBuilder[]{\n      _type == "reference" => { "global": true, ...@->block[0] {\n  _type,\n  _type == "textBlock" => { "content": content[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "media" => { title, caption },\n  _type == "quote" => { quote, name, role, organisation },\n  _type == "stat" => { number, label, source },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } },\n  _type == "embedSource" => { title },\n  _type == "cards" => { "items": items[]{ title, text } }\n} }\n} },\n      _type != "reference" => {\n  _type,\n  _type == "textBlock" => { "content": content[] {\n  _type,\n  _type == "block" => { style, "children": children[]{ text } },\n  _type == "media" => { title, caption },\n  _type == "quote" => { quote, name, role, organisation },\n  _type == "stat" => { number, label, source },\n  _type == "buttonGroup" => { "buttons": buttons[]{ label } },\n  _type == "embedSource" => { title },\n  _type == "cards" => { "items": items[]{ title, text } }\n} }\n}\n    }\n  }\n': SEARCH_QUERY_RESULT
     '{\n  "count": count(*[_type in ["page", "post", "globalBlock"]]),\n  "updatedAt": *[_type in ["page", "post", "globalBlock"]] | order(_updatedAt desc)[0]._updatedAt\n}': SEARCH_STAMP_QUERY_RESULT
   }
 }

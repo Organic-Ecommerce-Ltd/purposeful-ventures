@@ -1,6 +1,6 @@
 import {createContext, type MiddlewareFunction, type RouterContextProvider} from 'react-router'
 import {frameAncestors} from '../../sanity/siteConfig'
-import {PLAYER_ORIGINS} from '../../sanity/video'
+import {EMBED_ORIGINS, PLAYER_ORIGINS} from '../../sanity/video'
 
 /**
  * Security headers, for every response, in one place. Netlify's [[headers]] in netlify.toml only reach
@@ -28,9 +28,11 @@ export function contentSecurityPolicy({nonce, development}: {nonce: string; deve
     // Inline style attributes (image aspect ratios and placeholders; the editors' overlay) need this.
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: ${IMAGE_ORIGINS.join(' ')}`,
+    // Looping videos (the `media` type) are files on Sanity's CDN.
+    `media-src 'self' ${IMAGE_ORIGINS.join(' ')}`,
     `font-src 'self' data:`,
     `connect-src 'self' ${API_ORIGINS.join(' ')}`,
-    `frame-src ${PLAYER_ORIGINS.join(' ')}`,
+    `frame-src ${[...PLAYER_ORIGINS, ...EMBED_ORIGINS].join(' ')}`,
     `frame-ancestors ${frameAncestors({development})}`,
     `base-uri 'self'`,
     `form-action 'self'`,

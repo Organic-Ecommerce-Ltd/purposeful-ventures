@@ -343,7 +343,7 @@ describe('the sitemap', () => {
         _type: 'textBlock',
         _key: 'team-text',
         content: [
-          {_type: 'imageWithAlt', _key: 'team-image', alt: 'The team', asset: {_type: 'reference', _ref: asset._id}},
+          {_type: 'media', _key: 'team-image', kind: 'image', image: {_type: 'imageWithAlt', alt: 'The team', asset: {_type: 'reference', _ref: asset._id}}},
         ],
       },
     ])

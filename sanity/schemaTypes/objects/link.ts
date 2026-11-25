@@ -2,12 +2,11 @@ import {LinkIcon} from '@sanity/icons/Link'
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {LINK_HELP, LINK_TYPES, validateAnchor, validateLink, validatePhone, type LinkType} from '../../linkRule'
 import {LINKABLE_TYPES} from '../../pagePaths'
-import {LINK_STYLES, studioList} from '../../richTextOptions'
 
 /**
  * THE LINK: where something goes, and nothing about how it looks. Menus, buttons, calls to action,
  * redirects and links in rich text all use it, and dress it up themselves: a button adds a label and a
- * button style, a link in text adds underline or bold (`linkAnnotation` below), a menu item adds a label.
+ * button style, a link in text is a link on words (`linkAnnotation` below), a menu item adds a label.
  *
  * Editors choose what it points to (LINK_TYPES in ../../linkRule.ts):
  *  - a page or post, by reference, so it follows the page when it moves, optionally to a section of it
@@ -190,23 +189,14 @@ export const linkWithLabel = defineType({
 })
 
 /**
- * A link on words in rich text: the link's own fields, plus how it looks in the text. Used by every
- * rich text in the schema (../richText.ts, and the callout body in richTextObjects.ts).
+ * A link on words in rich text: the link's own fields. How it looks is the stylesheet's business
+ * (`prose` links). Used by the rich text in ../richText.ts.
  */
 export const linkAnnotation = defineArrayMember({
   name: 'link',
   title: 'Link',
   type: 'object',
   icon: LinkIcon,
-  fields: [
-    ...linkFields,
-    defineField({
-      name: 'style',
-      title: 'Looks',
-      type: 'string',
-      options: {list: studioList(LINK_STYLES), layout: 'radio', direction: 'horizontal'},
-      initialValue: 'underline',
-    }),
-  ],
+  fields: linkFields,
   validation: (rule) => rule.custom(requireLink),
 })

@@ -15,10 +15,10 @@ export function SiteFooter({site}: {site: Site | null}) {
   const year = new Date().getUTCFullYear()
 
   return (
-    <footer className="bg-accent text-ink">
+    <footer className="bg-surface-strong text-foreground">
       <Container className="pb-10 pt-20 md:pt-32">
         {footer?.ctaLink ? (
-          <div className="border-b border-ink pb-16 md:pb-24">
+          <div className="border-b border-foreground pb-16 md:pb-24">
             {footer.ctaHeading ? (
               <p
                 className="mb-6 max-w-4xl text-balance text-[clamp(1.5rem,3.4vw,3rem)] font-semibold leading-[1.05] tracking-[-0.03em]"
@@ -29,7 +29,7 @@ export function SiteFooter({site}: {site: Site | null}) {
             ) : null}
             <SmartLink
               link={footer.ctaLink.link}
-              className="group inline-flex items-baseline gap-[0.15em] text-[clamp(3.5rem,14vw,13rem)] font-black uppercase leading-[0.85] tracking-[-0.05em] underline-offset-[0.08em] decoration-[0.06em] hover:underline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ink"
+              className="group inline-flex items-baseline gap-[0.15em] text-[clamp(3.5rem,14vw,13rem)] font-black uppercase leading-[0.85] tracking-[-0.05em] underline-offset-[0.08em] decoration-[0.06em] hover:underline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-foreground"
               data-sanity={attr('footer.ctaLink')}
             >
               {footer.ctaLink.label}
@@ -71,14 +71,14 @@ export function SiteFooter({site}: {site: Site | null}) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink pt-6 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-foreground pt-6 text-sm">
           <p data-sanity={attr('footer.copyright')}>
             © {year} {footer?.copyright ?? site?.title}
           </p>
           {footer?.privacyHref ? (
             <SmartLink
               href={footer.privacyHref}
-              className="underline underline-offset-4 decoration-2 hover:decoration-ink/60"
+              className="underline underline-offset-4 decoration-2 hover:decoration-foreground/60"
               data-sanity={attr('footer.privacyPage')}
             >
               Privacy policy

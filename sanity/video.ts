@@ -69,3 +69,27 @@ export function parseVideo(input: string | null | undefined): ParsedVideo | null
 
   return null
 }
+
+/**
+ * Pages the embed block may show in a frame, besides YouTube and Vimeo players: Teamtailor jobs lists. The
+ * content security policy allows exactly these (app/lib/security.server.ts). To embed another service, add its
+ * origin here.
+ */
+export const EMBED_ORIGINS = ['https://*.teamtailor.com'] as const
+
+/** The address to frame for an embed, or null when it isn't one of EMBED_ORIGINS (then its fallback link shows). */
+export function embedFrameUrl(input: string | null | undefined): string | null {
+  if (!input) return null
+  let url: URL
+  try {
+    url = new URL(input.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:') return null
+  const allowed = EMBED_ORIGINS.some((origin) => {
+    const host = origin.replace('https://', '')
+    return host.startsWith('*.') ? url.hostname.endsWith(host.slice(1)) : url.hostname === host
+  })
+  return allowed ? url.toString() : null
+}
