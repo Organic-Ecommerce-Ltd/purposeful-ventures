@@ -74,7 +74,7 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
 
   return (
     <>
-      {blog ? <PageBuilder blocks={blog.pageBuilder} documentId={blog._id} documentType="page" /> : null}
+      {blog ? <PageBuilder blocks={blog.pageBuilder} pageTitle={blog.title} documentId={blog._id} documentType="page" /> : null}
       {blog?.pageBuilder?.length ? null : (
         // No content yet (or no blog page in the Studio): its title, so the page still has a heading.
         <section className="bg-background pb-16 pt-16 text-foreground md:pb-24 md:pt-28">

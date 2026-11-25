@@ -5,6 +5,8 @@ import type {BlockProps, PageBlock, PageBuilderItem} from './blocks/types'
 
 interface PageBuilderProps {
   blocks: PageBuilderItem[] | null | undefined
+  /** The page's title, for a hero without a heading of its own. */
+  pageTitle?: string | null
   documentId: string
   documentType: string
 }
@@ -20,7 +22,7 @@ interface PageBuilderProps {
  *    the only place it is edited.
  *  - an empty page is still clickable, which is how an editor gets to "add the first block".
  */
-export function PageBuilder({blocks, documentId, documentType}: PageBuilderProps) {
+export function PageBuilder({blocks, pageTitle, documentId, documentType}: PageBuilderProps) {
   const dataAttribute = useDataAttribute()
   const draftMode = useDraftMode()
   const arrayAttribute = dataAttribute({id: documentId, type: documentType, path: 'pageBuilder'})
@@ -42,7 +44,7 @@ export function PageBuilder({blocks, documentId, documentType}: PageBuilderProps
           dataAttribute({id: documentId, type: documentType, path: field ? `${itemPath}.${field}` : itemPath})
 
         if (item._type !== 'reference') {
-          return <Block key={item._key} block={item} index={index} dataSanity={onPage} />
+          return <Block key={item._key} block={item} index={index} pageTitle={pageTitle} dataSanity={onPage} />
         }
 
         // A global block. Visitors see nothing until there is something to show; editors see why.
@@ -65,6 +67,7 @@ export function PageBuilder({blocks, documentId, documentType}: PageBuilderProps
             key={item._key}
             block={block}
             index={index}
+            pageTitle={pageTitle}
             dataSanity={(field) =>
               field
                 ? dataAttribute({id: global._id, type: 'globalBlock', path: `block[_key=="${block._key}"].${field}`})
@@ -81,10 +84,12 @@ export function PageBuilder({blocks, documentId, documentType}: PageBuilderProps
 function Block({
   block,
   index,
+  pageTitle,
   dataSanity,
 }: {
   block: PageBlock
   index: number
+  pageTitle?: string | null
   dataSanity: BlockProps<PageBlock['_type']>['dataSanity']
 }) {
   const draftMode = useDraftMode()
@@ -94,13 +99,13 @@ function Block({
     return draftMode ? <Notice>No component registered for block type “{block._type}”.</Notice> : null
   }
 
-  return <Component block={block} index={index} dataSanity={dataSanity} />
+  return <Component block={block} index={index} pageTitle={pageTitle} dataSanity={dataSanity} />
 }
 
 /** Something only editors see, in place of a block that can't be shown. */
 function Notice({children, dataSanity}: {children: ReactNode; dataSanity?: string}) {
   return (
-    <p data-sanity={dataSanity} className="bg-surface-strong p-4 text-foreground">
+    <p data-sanity={dataSanity} className="border border-dashed border-foreground bg-surface p-4 text-foreground">
       {children}
     </p>
   )

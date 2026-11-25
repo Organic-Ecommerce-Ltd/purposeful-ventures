@@ -248,11 +248,11 @@ describe('the page query', () => {
 })
 
 describe('on the page', () => {
-  it('shows the global block’s block in its place, taking its turn in the page’s light and dark', async () => {
+  it('shows the global block’s block in its place, with its own section settings', async () => {
     const html = await renderPage([contact, about, signOff], VISITOR, 'about')
 
     const found = sections(html)
-    expect(found.map((section) => section.tone)).toEqual(['light', 'dark'])
+    expect(found.map((section) => section.tone)).toEqual(['light', 'light'])
     expect(found[0].inner).toContain('We make websites.')
     expect(found[1].inner).toMatch(/<a [^>]*href="\/contact"[^>]*>Talk to us<\/a>/)
   })

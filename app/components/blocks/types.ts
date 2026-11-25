@@ -23,8 +23,10 @@ export type BlockOfType<T extends PageBlock['_type']> = Extract<PageBlock, {_typ
 
 export interface BlockProps<T extends PageBlock['_type']> {
   block: BlockOfType<T>
-  /** Position on the page. Blocks use it for rhythm (hero first, alternating tones). */
+  /** Position on the page. The first block holds the page's `<h1>` (`headingLevelAt` in ./Section.tsx). */
   index: number
+  /** The page's title: a hero with no heading of its own shows it as the `<h1>`. */
+  pageTitle?: string | null
   /**
    * Builds a `data-sanity` attribute (undefined outside draft mode).
    *  - `dataSanity()`: the whole block. Put it on the block's root element: it is what makes the

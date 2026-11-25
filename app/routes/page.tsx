@@ -72,7 +72,7 @@ export default function Page({loaderData}: Route.ComponentProps) {
           <Breadcrumbs trail={pageTrail(page, pathname, 'Home')} />
         </Container>
       ) : null}
-      <PageBuilder blocks={page.pageBuilder} documentId={page._id} documentType="page" />
+      <PageBuilder blocks={page.pageBuilder} pageTitle={page.title} documentId={page._id} documentType="page" />
     </>
   )
 }

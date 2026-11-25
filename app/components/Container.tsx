@@ -7,7 +7,7 @@ type ContainerProps = ComponentProps<'div'> & {
 }
 
 /**
- * The page container: content centred, as wide as 96rem, with a gutter either side. Everything on a
+ * The page container: content centred, 1152px wide at most, with a gutter either side. Everything on a
  * page lines up with it (the header, the footer, every section). Its measurements are stated once, in
  * app/lib/layout.ts, which is also where image `sizes` come from, so images know how wide they are.
  */

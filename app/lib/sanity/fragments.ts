@@ -185,9 +185,14 @@ export const richTextFragment = /* groq */ `{
  * in `blockFragment` (comma-separated), then register a component in app/components/blocks/index.ts.
  * docs/pages.md ("Adding a block") says which fragment to use for each kind of field.
  */
+/** Every block's `settings` (app/components/blocks/Section.tsx). */
+export const sectionSettingsFragment = /* groq */ `settings{ background, spacing, anchorId }`
+
 export const textBlockFragment = /* groq */ `
   _type == "textBlock" => {
-    content[] ${richTextFragment}
+    content[] ${richTextFragment},
+    width,
+    ${sectionSettingsFragment}
   }
 `
 
