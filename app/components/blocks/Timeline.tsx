@@ -32,7 +32,10 @@ export function Timeline({block, index, dataSanity}: BlockProps<'timeline'>) {
                   size="sm"
                   className="mt-2"
                 />
-                {item.media ? <Media media={item.media} layout="half" className="mt-5 max-w-md" /> : null}
+                {/* In a 448px box (max-w-md), so its files stop at twice that. */}
+                {item.media ? (
+                  <Media media={item.media} layout="half" maxWidth={896} className="mt-5 max-w-md" />
+                ) : null}
               </div>
             </li>
           ))}

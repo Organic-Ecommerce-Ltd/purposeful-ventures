@@ -81,6 +81,33 @@ export function resolveSizes(layout: ImageLayout): string {
   return typeof layout === 'string' ? IMAGE_LAYOUTS[layout] : `${layout.width}px`
 }
 
+/** The largest file any image offers, in px. */
+export const LARGEST_IMAGE = 2560
+
+/** Screens up to this many device pixels per CSS pixel get a sharp image; beyond it, a slightly soft one. */
+const SHARP_UP_TO_DENSITY = 2
+
+/**
+ * Where a layout's srcset stops: twice the widest it is ever shown (in CSS px), for sharp screens. Column
+ * layouts are widest either in their column on the widest page, or stacked full width just below `md`.
+ * A block that knows better (an image in a narrower box than its layout says) passes `maxWidth` instead.
+ */
+export function layoutMaxWidth(layout: ImageLayout): number {
+  const stackedWidest = BREAKPOINTS.md - 1 - 2 * GUTTER.base
+  const widest =
+    typeof layout !== 'string'
+      ? layout.width
+      : {
+          full: LARGEST_IMAGE,
+          container: CONTENT_WIDTH,
+          prose: Math.max(stackedWidest, PROSE_WIDTH),
+          half: Math.max(stackedWidest, CONTENT_WIDTH / 2),
+          third: Math.max(stackedWidest, CONTENT_WIDTH / 3),
+          quarter: Math.max(stackedWidest, CONTENT_WIDTH / 4),
+        }[layout]
+  return Math.min(LARGEST_IMAGE, Math.ceil(widest * SHARP_UP_TO_DENSITY))
+}
+
 // ---------------------------------------------------------------------------------------------
 // Art direction: which image, cropped to what shape, at each screen size
 // ---------------------------------------------------------------------------------------------
@@ -219,7 +246,7 @@ export function buildSources(image: SanityImageData, options: BuildOptions = {})
   const ratio = options.aspectRatio ?? natural.width / natural.height
   // With a forced ratio the usable width is limited by whichever side runs out first.
   const usableWidth = options.aspectRatio ? Math.min(natural.width, Math.floor(natural.height * ratio)) : natural.width
-  const limit = Math.min(usableWidth, options.maxWidth ?? 2560)
+  const limit = Math.min(usableWidth, options.maxWidth ?? LARGEST_IMAGE)
 
   const widths = WIDTHS.filter((width) => width < limit)
   widths.push(limit)

@@ -3,6 +3,7 @@ import {vercelStegaCombine} from '@vercel/stega'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {describe, expect, it} from 'vitest'
+import {Media} from '../app/components/Media'
 import {SanityImage} from '../app/components/SanityImage'
 import {DraftModeProvider} from '../app/lib/sanity/draftMode'
 import {STEGA_RUN} from '../scripts/stega.mjs'
@@ -10,6 +11,7 @@ import {
   frameMedia,
   imageDisplayProps,
   imageFrames,
+  layoutMaxWidth,
   MOBILE_IMAGE_UNTIL,
   type ImageFrame,
   type SanityImageData,
@@ -100,7 +102,9 @@ describe('<SanityImage> with a mobile version', () => {
     expect(source).toContain('media="(min-width: 768px)"')
     expect(source).toContain('wide111')
     expect(source).not.toContain('tall222')
-    expect(source).toContain('width="2400"')
+    // At its largest for the container layout (layoutMaxWidth), in its own shape.
+    expect(source).toContain('width="2304"')
+    expect(source).toContain('height="1536"')
   })
 
   it('switches the focal point and the blurred placeholder with it', () => {
@@ -224,5 +228,56 @@ describe('click-to-edit images in Presentation', () => {
   it('never gives a visitor any, and keeps it out of the file name either way', () => {
     expect(altOf(render(false))).toBe('Pupils in a science lab')
     expect(render(true)).toContain('/pupils-in-a-science-lab.jpg')
+  })
+})
+
+describe('where an image’s srcset stops', () => {
+  /** The widths a rendered image offers, largest last. */
+  const widthsOffered = (html: string) =>
+    [...(/srcSet="([^"]*)"/i.exec(html)?.[1] ?? '').matchAll(/ (\d+)w/g)].map(([, width]) => Number(width))
+  const big: SanityImageData = {
+    ...wide,
+    asset: {_id: 'image-big333-4000x3000-jpg', metadata: {dimensions: {width: 4000, height: 3000}}},
+  }
+  const render = (props: Record<string, unknown>) =>
+    renderToStaticMarkup(createElement(SanityImage, {image: big, layout: 'container', ...props}))
+
+  it('is twice the widest the layout ever shows it, for sharp screens, and no wider', () => {
+    expect(layoutMaxWidth({width: 128})).toBe(256)
+    // Stacked below md, a column image is as wide as the screen less the gutters: 727px at most.
+    expect(layoutMaxWidth('half')).toBe(1454)
+    expect(layoutMaxWidth('quarter')).toBe(1454)
+    expect(layoutMaxWidth('prose')).toBe(1520)
+    expect(layoutMaxWidth('container')).toBe(2304)
+    expect(layoutMaxWidth('full')).toBe(2560)
+  })
+
+  it('follows the layout unless the block says otherwise', () => {
+    expect(widthsOffered(render({layout: {width: 128}})).at(-1)).toBe(256)
+    expect(widthsOffered(render({layout: 'half'})).at(-1)).toBe(1454)
+    expect(widthsOffered(render({layout: 'half', maxWidth: 800})).at(-1)).toBe(800)
+  })
+
+  it('never goes past the image itself', () => {
+    expect(widthsOffered(render({image: wide, layout: 'full'})).at(-1)).toBe(2400)
+  })
+
+  it('can be set by a block through <Media>', () => {
+    const html = renderToStaticMarkup(
+      createElement(Media, {media: {kind: 'image', image: big}, layout: 'full', maxWidth: 900}),
+    )
+    expect(widthsOffered(html).at(-1)).toBe(900)
+  })
+})
+
+describe('a block that always fills its shape (the hero)', () => {
+  const media = {kind: 'image', image: wide, display: {aspectRatio: '1:1', fit: 'contain'}}
+
+  it('overrides the editor’s choice of contain with cover', () => {
+    const chosen = renderToStaticMarkup(createElement(Media, {media, layout: 'full', fill: true}))
+    const forced = renderToStaticMarkup(createElement(Media, {media, layout: 'full', fill: true, fit: 'cover'}))
+    expect(chosen).toContain('object-contain')
+    expect(forced).toContain('object-cover')
+    expect(forced).not.toContain('object-contain')
   })
 })

@@ -2,17 +2,21 @@ import {stegaClean} from '@sanity/client/stega'
 import {useEffect, useRef, useState} from 'react'
 import {MEDIA_KINDS, pickOption} from '../../sanity/richTextOptions'
 import type {MediaValue} from '~/lib/richtext'
-import {type AspectRatio, type ImageLayout, imageDisplayProps, urlFor} from '~/lib/sanity/image'
+import {type AspectRatio, type ImageFit, type ImageLayout, imageDisplayProps, urlFor} from '~/lib/sanity/image'
 import {SanityImage} from './SanityImage'
 import {VideoEmbed} from './VideoEmbed'
 
 interface MediaProps {
   /** As `mediaFragment` returns it. Renders nothing without one. */
   media: MediaValue | null | undefined
-  /** How wide it shows, for the image's `sizes`. */
+  /** How wide it shows, for the image's `sizes`, and where its srcset stops unless `maxWidth` says. */
   layout: ImageLayout
+  /** Where the image's srcset stops, in px, when the block knows it is narrower than `layout` says. */
+  maxWidth?: number
   /** A shape the block fixes (hero 4:3, person 1:1). Without it, the editor's choice (`display`) applies. */
   aspectRatio?: AspectRatio
+  /** Hard-codes contain or cover for a block that needs one (the hero: cover). Without it, the editor's choice applies. */
+  fit?: ImageFit
   /** Fill the parent (which must be positioned and sized), cropped around the focal point, whatever its shape. */
   fill?: boolean
   /** The LCP image: load it first. */
@@ -29,7 +33,9 @@ interface MediaProps {
 export function Media({
   media,
   layout,
+  maxWidth,
   aspectRatio,
+  fit,
   fill = false,
   priority = false,
   caption = true,
@@ -51,9 +57,10 @@ export function Media({
     <SanityImage
       image={media.image}
       layout={layout}
+      maxWidth={maxWidth}
       aspectRatio={fill ? undefined : shape}
       fill={fill}
-      fit={display.fit}
+      fit={fit ?? display.fit}
       priority={priority}
       caption={captionText}
       figureClassName={className}

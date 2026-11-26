@@ -10,6 +10,7 @@ import {
   frameAt,
   frameMedia,
   imageFrames,
+  layoutMaxWidth,
   resolveSizes,
   type AspectRatio,
   type ImageFit,
@@ -89,7 +90,11 @@ type SanityImageProps = NativeImgProps &
     /** Classes for the `<figure>`, when there is a caption. */
     figureClassName?: string
 
-    /** Largest width to offer, in px. */
+    /**
+     * Where the srcset stops: the widest file to offer, in px. Defaults to what `layout` needs
+     * (`layoutMaxWidth`: twice its widest on screen). Pass it when the image sits in a narrower box than
+     * its layout says, or to cap a very large one. Never more than the image itself.
+     */
     maxWidth?: number
 
     /** Compression quality, 1 to 100. Sanity's default (75) is right for most images. */
@@ -186,7 +191,7 @@ export function SanityImage({
     const sources = buildSources(frame.image, {
       // `contain` shows the whole image, so the file isn't cropped: only its box takes the shape.
       aspectRatio: frame.forced && fit === 'cover' ? frame.ratio : undefined,
-      maxWidth,
+      maxWidth: maxWidth ?? (layout ? layoutMaxWidth(layout) : undefined),
       quality,
       filename: fileName,
     })
