@@ -1,4 +1,5 @@
 import {defineArrayMember, type ObjectDefinition} from 'sanity'
+import {BlockInput} from '../../components/BlockInput'
 import {BlockItem} from '../../components/BlockItem'
 import {contentFeed, featuredStories, logoWall, peopleGrid} from './feedBlocks'
 import {accordion, cardGrid, ctaBanner, embed, hero, notice, quotes, stats, textMedia, timeline} from './layoutBlocks'
@@ -6,13 +7,14 @@ import {blockStatusFields} from './shared'
 import {textBlock} from './textBlock'
 
 /**
- * What every block has besides its own fields: a lifespan and an on/off switch (./shared.ts), both shown in
- * the list of blocks by BlockItem.
+ * What every block has besides its own fields: a lifespan, an on/off switch and when it was last edited
+ * (./shared.ts). The list of blocks shows the first two (BlockItem); a time-sensitive block's form, the last
+ * (BlockInput).
  */
 const withStatus = <T extends ObjectDefinition>(block: T): T => ({
   ...block,
   fields: [...block.fields, ...blockStatusFields],
-  components: {...block.components, item: BlockItem},
+  components: {...block.components, item: BlockItem, input: BlockInput},
 })
 
 /**

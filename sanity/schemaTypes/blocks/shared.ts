@@ -29,9 +29,9 @@ export const LIFESPANS = [
 ] as const
 
 /**
- * Fields every block gets, added by ./index.ts after the block's own: its lifespan, and whether it is on the
- * site. A block that's switched off stays on the page in the Studio but the site leaves it out (every query
- * reads blocks as `[enabled != false]`, so blocks from before this field count as on).
+ * Fields every block gets, added by ./index.ts after the block's own: its lifespan, whether it is on the site,
+ * and when it was last edited. A block that's switched off stays on the page in the Studio but the site leaves it
+ * out (every query reads blocks as `[enabled != false]`, so blocks from before this field count as on).
  */
 export const blockStatusFields = [
   defineField({
@@ -53,6 +53,16 @@ export const blockStatusFields = [
     // Switched from the list of blocks only (BlockItem), not in the block's own form.
     hidden: true,
     initialValue: true,
+  }),
+  defineField({
+    name: 'editedAt',
+    title: 'Last edited',
+    type: 'datetime',
+    // Stamped by the block's form on every change (sanity/components/BlockInput.tsx), and shown at the top of a
+    // time-sensitive block's form.
+    hidden: true,
+    readOnly: true,
+    initialValue: () => new Date().toISOString(),
   }),
 ]
 

@@ -272,6 +272,7 @@ export type Notice = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type Embed = {
@@ -285,6 +286,7 @@ export type Embed = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type TagReference = {
@@ -303,6 +305,7 @@ export type PeopleGrid = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type Timeline = {
@@ -319,6 +322,7 @@ export type Timeline = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type Accordion = {
@@ -333,6 +337,7 @@ export type Accordion = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type CtaBanner = {
@@ -341,6 +346,7 @@ export type CtaBanner = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type Stats = {
@@ -355,6 +361,7 @@ export type Stats = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type TestimonialReference = {
@@ -384,6 +391,7 @@ export type Quotes = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type OrganisationReference = {
@@ -414,6 +422,7 @@ export type LogoWall = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type FeaturedStories = {
@@ -430,6 +439,7 @@ export type FeaturedStories = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type ReportReference = {
@@ -457,6 +467,7 @@ export type ContentFeed = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type CardGrid = {
@@ -471,6 +482,7 @@ export type CardGrid = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type TextBlock = {
@@ -480,6 +492,7 @@ export type TextBlock = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type TextMedia = {
@@ -492,6 +505,7 @@ export type TextMedia = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type Hero = {
@@ -502,6 +516,7 @@ export type Hero = {
   settings?: SectionSettings
   lifespan: 'evergreen' | 'timeSensitive'
   enabled?: boolean
+  editedAt?: string
 }
 
 export type GlobalBlockReference = {
