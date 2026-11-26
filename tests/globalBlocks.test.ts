@@ -311,6 +311,44 @@ describe('on the page', () => {
     expect(sections(visitor)).toHaveLength(1)
     expect(notice(editor)).toMatch(/is empty/)
   })
+
+  it('when its block is switched off: shows it on no page, and tells editors so', async () => {
+    const off = globalBlock('global-sign-off', 'Sign-off', [
+      {...textBlock('sign-off-text', 'Talk to us', 'page-contact'), enabled: false},
+    ])
+
+    const visitor = await renderPage([contact, about, off], VISITOR, 'about')
+    const editor = await renderPage([contact, about, off], EDITOR, 'about')
+
+    expect(sections(visitor)).toHaveLength(1)
+    expect(visitor).not.toContain('Talk to us')
+    expect(notice(editor)).toMatch(/switched off/)
+  })
+})
+
+describe('a block switched off in the Studio', () => {
+  const withOff = page('about', [
+    textBlock('about-intro', 'We make websites.'),
+    {...textBlock('about-offer', 'Black Friday: half price this week.'), enabled: false},
+    {...textBlock('about-old', 'Blocks from before the switch count as on.'), enabled: undefined},
+  ])
+
+  it('stays on the page in the Studio but is left off the site, for visitors and editors alike', async () => {
+    for (const who of [VISITOR, EDITOR]) {
+      const html = await renderPage([contact, withOff], who, 'about')
+      expect(html).not.toContain('Black Friday')
+      expect(html).toContain('We make websites.')
+      expect(html).toContain('Blocks from before the switch count as on.')
+    }
+  })
+
+  it('in the Studio, every block can be marked evergreen or time-sensitive, and switched on and off', () => {
+    const blocks = (definition('pageBuilder')?.of ?? []).filter((member) => member.type !== 'reference')
+    for (const member of blocks) {
+      const fields = (definition(storedType(member))?.fields ?? []).map((field) => field.name)
+      expect(fields, storedType(member)).toEqual(expect.arrayContaining(['lifespan', 'enabled']))
+    }
+  })
 })
 
 describe('the placeholder content', () => {
@@ -343,7 +381,12 @@ describe('the sitemap', () => {
         _type: 'textBlock',
         _key: 'team-text',
         content: [
-          {_type: 'media', _key: 'team-image', kind: 'image', image: {_type: 'imageWithAlt', alt: 'The team', asset: {_type: 'reference', _ref: asset._id}}},
+          {
+            _type: 'media',
+            _key: 'team-image',
+            kind: 'image',
+            image: {_type: 'imageWithAlt', alt: 'The team', asset: {_type: 'reference', _ref: asset._id}},
+          },
         ],
       },
     ])

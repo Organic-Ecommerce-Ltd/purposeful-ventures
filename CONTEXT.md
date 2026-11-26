@@ -39,6 +39,14 @@ _Avoid_: Section, module (a section is what a block renders as on the page)
 How a block sits on the page: its background (white, light or dark), the space above and below it, and an anchor links can jump to. Every block has them.
 _Avoid_: Block options, styles
 
+**Lifespan**:
+Whether a block's content is **evergreen** (true until someone changes it) or **time-sensitive** (an event, a deadline, a campaign: check it when that moment passes). Every block has one, shown as a coloured label in the Studio's list of blocks. The site doesn't read it.
+_Avoid_: Tag (a tag is from the shared list, on a document), status
+
+**Switched off** (a block):
+A block kept on its page in the Studio but left off the site, using the switch beside it in the list of blocks. Nothing about it is lost: switch it back on and it returns where it was. A global block's own block can be switched off too, which takes it off every page using it.
+_Avoid_: Hidden (that's a page hidden from search engines), disabled, draft
+
 **Media**:
 The one image and video component: an image, a looping video (muted, with a pause control) or a YouTube or Vimeo video, with an optional caption and shape. Every image slot in every block, and media between paragraphs, is media.
 _Avoid_: Image block, video block, asset (an asset is the uploaded file itself)

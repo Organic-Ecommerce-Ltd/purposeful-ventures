@@ -109,10 +109,10 @@ export const SITEMAP_QUERY = defineQuery(/* groq */ `
     "path": ${DOCUMENT_HREF_GROQ},
     "images": array::compact([mainImage.asset->url, seo.image.asset->url])
       + coalesce(body[_type == "media"].image.asset->url, [])
-      + coalesce(pageBuilder[].media.image.asset->url, [])
-      + coalesce(pageBuilder[].content[_type == "media"].image.asset->url, [])
-      + coalesce(pageBuilder[_type == "reference"]->block[].media.image.asset->url, [])
-      + coalesce(pageBuilder[_type == "reference"]->block[].content[_type == "media"].image.asset->url, [])
+      + coalesce(pageBuilder[enabled != false].media.image.asset->url, [])
+      + coalesce(pageBuilder[enabled != false].content[_type == "media"].image.asset->url, [])
+      + coalesce(pageBuilder[_type == "reference"]->block[enabled != false].media.image.asset->url, [])
+      + coalesce(pageBuilder[_type == "reference"]->block[enabled != false].content[_type == "media"].image.asset->url, [])
   }
 `)
 
@@ -170,8 +170,8 @@ export const SEARCH_QUERY = defineQuery(/* groq */ `
     "seoDescription": seo.description,
     "mainImageCaption": mainImage.caption,
     "body": body[] ${searchRichTextFragment},
-    "blocks": pageBuilder[]{
-      _type == "reference" => { "global": true, ...@->block[0] ${searchBlockFragment} },
+    "blocks": pageBuilder[enabled != false]{
+      _type == "reference" => { "global": true, ...@->block[enabled != false][0] ${searchBlockFragment} },
       _type != "reference" => ${searchBlockFragment}
     }
   }

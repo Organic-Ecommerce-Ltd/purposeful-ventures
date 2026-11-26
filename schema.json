@@ -1635,6 +1635,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -1715,6 +1739,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -1802,6 +1850,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -1896,6 +1968,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -1973,6 +2069,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -2003,6 +2123,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -2065,6 +2209,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -2213,6 +2381,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -2381,6 +2573,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -2466,6 +2682,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -2683,6 +2923,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -2758,6 +3022,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -2805,6 +3093,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }
@@ -2898,6 +3210,30 @@
             "name": "sectionSettings"
           },
           "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     }
@@ -2957,6 +3293,30 @@
           "value": {
             "type": "inline",
             "name": "sectionSettings"
+          },
+          "optional": true
+        },
+        "lifespan": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "evergreen"
+              },
+              {
+                "type": "string",
+                "value": "timeSensitive"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "enabled": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "boolean"
           },
           "optional": true
         }

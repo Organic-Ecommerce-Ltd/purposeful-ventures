@@ -60,7 +60,7 @@ export function PageBuilder({blocks, pageTitle, startIndex = 0, documentId, docu
                 ? 'Choose a global block for this place on the page.'
                 : !global
                   ? 'The global block chosen here can’t be shown: it isn’t published yet, or it has been deleted.'
-                  : 'The global block chosen here is empty. Add a block to it under Global blocks.'}
+                  : 'The global block chosen here is empty or switched off. Change it under Global blocks.'}
             </Notice>
           ) : null
         }

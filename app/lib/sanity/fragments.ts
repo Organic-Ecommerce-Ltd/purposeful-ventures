@@ -137,10 +137,10 @@ export const documentCardFragment = /* groq */ `
   title,
   "href": ${DOCUMENT_HREF_GROQ},
   "summary": coalesce(summary, excerpt, seo.description),
-  "intro": pageBuilder[_type in ["hero", "textBlock"]][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{
+  "intro": pageBuilder[_type in ["hero", "textBlock"] && enabled != false][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{
     _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }
   },
-  "media": coalesce(media, pageBuilder[_type == "hero"][0].media){ ${mediaFragment} },
+  "media": coalesce(media, pageBuilder[_type == "hero" && enabled != false][0].media){ ${mediaFragment} },
   "image": mainImage{ ${imageFragment} }
 `
 
@@ -212,7 +212,7 @@ export const feedItemFragment = /* groq */ `
   "tags": tags[]->{ _id, title, group },
   "tagRefs": tags[]._ref,
   "file": file.asset->{ url, size, extension },
-  "textLength": length(pt::text(coalesce(body, pageBuilder[].content[]))),
+  "textLength": length(pt::text(coalesce(body, pageBuilder[enabled != false].content[]))),
   quote,
   outcome,
   website,
@@ -402,20 +402,22 @@ export const blockFragment = /* groq */ `
  * A global block placed on a page: the page stores a reference (`_type == "reference"`, the only reference
  * the page builder offers), and gets the global block's own block, read exactly like a block on the page.
  * `globalBlock` is null when there is nothing to show: none chosen yet (`chosen` is false), or one that
- * isn't published (for visitors) or no longer exists. Its name is left out: visitors never see it.
+ * isn't published (for visitors) or no longer exists, and `block` is null when its block is switched off. Its
+ * name is left out: visitors never see it.
  */
 export const globalBlockReferenceFragment = /* groq */ `
   _type == "reference" => {
     "chosen": defined(_ref),
     "globalBlock": @->{
       _id,
-      "block": block[0]{ ${blockFragment} }
+      "block": block[enabled != false][0]{ ${blockFragment} }
     }
   }
 `
 
+/** A page's blocks, without those switched off in the Studio (`enabled` is false; blocks from before it count as on). */
 export const pageBuilderFragment = /* groq */ `
-  pageBuilder[]{
+  pageBuilder[enabled != false]{
     ${blockFragment},
     ${globalBlockReferenceFragment}
   }

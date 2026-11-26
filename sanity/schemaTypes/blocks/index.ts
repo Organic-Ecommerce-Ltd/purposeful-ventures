@@ -1,7 +1,19 @@
-import {defineArrayMember} from 'sanity'
+import {defineArrayMember, type ObjectDefinition} from 'sanity'
+import {BlockItem} from '../../components/BlockItem'
 import {contentFeed, featuredStories, logoWall, peopleGrid} from './feedBlocks'
 import {accordion, cardGrid, ctaBanner, embed, hero, notice, quotes, stats, textMedia, timeline} from './layoutBlocks'
+import {blockStatusFields} from './shared'
 import {textBlock} from './textBlock'
+
+/**
+ * What every block has besides its own fields: a lifespan and an on/off switch (./shared.ts), both shown in
+ * the list of blocks by BlockItem.
+ */
+const withStatus = <T extends ObjectDefinition>(block: T): T => ({
+  ...block,
+  fields: [...block.fields, ...blockStatusFields],
+  components: {...block.components, item: BlockItem},
+})
 
 /**
  * Every block: what pages are built from, and what a global block can hold, in the order the Studio offers
@@ -24,7 +36,7 @@ export const blockTypes = [
   peopleGrid,
   embed,
   notice,
-]
+].map(withStatus)
 
 /** The blocks as array members, for the page builder and a global block to offer. */
 export const blockMembers = blockTypes.map((block) => defineArrayMember({type: block.name}))
