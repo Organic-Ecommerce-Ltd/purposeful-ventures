@@ -3,6 +3,9 @@ import {defineConfig} from 'sanity'
 import {presentationTool} from 'sanity/presentation'
 import {structureTool} from 'sanity/structure'
 import {withRedirectsOnPublish} from './sanity/actions'
+import {OpenInPresentation} from './sanity/components/OpenInPresentation'
+import {StudioLayout} from './sanity/components/StudioLayout'
+import {LINKABLE_TYPES} from './sanity/pagePaths'
 import {getPublicEnv} from './sanity/env'
 import {resolve} from './sanity/presentation/resolve'
 import {schemaTypes} from './sanity/schemaTypes'
@@ -40,7 +43,14 @@ export default defineConfig({
 
   schema: {types: schemaTypes},
 
+  // Fixes to the Studio's own styling (see the component).
+  studio: {components: {layout: StudioLayout}},
+
   document: {
+    // "Open in Presentation" beside the title of anything with an address. This is the Studio's one slot in the
+    // document header; it is named for language pickers, but takes any component.
+    unstable_languageFilter: (prev, {schemaType}) =>
+      (LINKABLE_TYPES as readonly string[]).includes(schemaType) ? [...prev, OpenInPresentation] : prev,
     newDocumentOptions: (prev, {creationContext}) =>
       creationContext.type === 'global' ? prev.filter(({templateId}) => !SINGLETON_TYPES.has(templateId)) : prev,
     actions: (prev, context) =>

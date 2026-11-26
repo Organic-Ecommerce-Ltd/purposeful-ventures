@@ -85,9 +85,9 @@ export const structure: StructureResolver = (S, context) =>
             .items([pageTree(S, context), S.documentTypeListItem('page').title('All pages (A to Z)').icon(ThListIcon)]),
         ),
       S.documentTypeListItem('post').title('Posts').icon(ComposeIcon),
+      S.divider(),
       // Blocks made once and placed on any number of pages (sanity/schemaTypes/documents/globalBlock.ts).
       S.documentTypeListItem('globalBlock').title('Global blocks').icon(EarthGlobeIcon),
-      S.divider(),
       // Content blocks pick from: case studies and announcements also have pages of their own.
       S.documentTypeListItem('caseStudy').title('Case studies'),
       S.documentTypeListItem('announcement').title('Announcements'),
