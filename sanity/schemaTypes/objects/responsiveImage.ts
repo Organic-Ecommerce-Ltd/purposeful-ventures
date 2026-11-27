@@ -1,8 +1,17 @@
 import {ImageIcon} from '@sanity/icons/Image'
-import {defineField, defineType} from 'sanity'
+import {defineField, defineType, type ValidationContext} from 'sanity'
 import {isInHiddenMediaPart, isInsideType} from './whereInDocument'
 
 type Where = {path: readonly unknown[]; document?: unknown}
+
+/** The alt text saved with an image in the Media library (sanity-plugin-media keeps it on the asset). */
+async function libraryAltText(context: ValidationContext, assetId: string): Promise<string | undefined> {
+  if (!context.getClient) return undefined
+  const altText = await context
+    .getClient({apiVersion: '2025-02-19'})
+    .fetch<string | null>('*[_id == $assetId][0].altText', {assetId})
+  return altText?.trim() || undefined
+}
 
 /** A share image is never shown on the page: it has no use for a phone version, a caption, fit or lazy loading. */
 const isShareImage = ({path}: Where) => path[0] === 'seo'
@@ -43,17 +52,21 @@ export const responsiveImage = defineType({
           title: 'Alternative text',
           type: 'string',
           description:
-            'Describe what the image shows, in a sentence. Used by search engines and screen readers, and it describes the mobile image too. Avoid "image of...".',
+            'Describe what the image shows, in a sentence. Used by search engines and screen readers, and it describes the mobile image too. Avoid "image of...". Leave empty to use the alt text saved with the image in the Media library; anything written here is used instead.',
           validation: (rule) =>
-            rule.custom((alt, context) => {
+            rule.custom(async (alt, context) => {
               // Left behind in the half of a media its kind hides: the editor can't see it to fix it.
               if (isInHiddenMediaPart(context.path, context.document)) return true
-              const hasImage = Boolean((context.parent as {asset?: unknown} | undefined)?.asset)
-              if (!hasImage) return true
-              if (!alt?.trim()) return 'Alternative text is required when an image is set.'
-              return alt.length > 125
-                ? {message: 'Alt text over ~125 characters is often cut off by screen readers.', level: 'warning'}
-                : true
+              const ref = (context.parent as {asset?: {_ref?: string}} | undefined)?.asset?._ref
+              if (!ref) return true
+              if (alt?.trim()) {
+                return alt.length > 125
+                  ? {message: 'Alt text over ~125 characters is often cut off by screen readers.', level: 'warning'}
+                  : true
+              }
+              return (await libraryAltText(context, ref))
+                ? true
+                : 'Alternative text is required: write it here, or add it to the image in the Media library.'
             }),
         }),
       ],
@@ -89,7 +102,8 @@ export const responsiveImage = defineType({
       type: 'boolean',
       initialValue: true,
       description: 'Turn off for an image near the top of the page, so it loads straight away.',
-      hidden: isShareImage,
+      // Not offered on a video's overlay image, which loads lazily like any image.
+      hidden: (where) => isShareImage(where) || isOverlay(where),
     }),
   ],
   preview: {

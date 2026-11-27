@@ -2,6 +2,7 @@ import {visionTool} from '@sanity/vision'
 import {defineConfig} from 'sanity'
 import {presentationTool} from 'sanity/presentation'
 import {structureTool} from 'sanity/structure'
+import {media as mediaLibrary} from 'sanity-plugin-media'
 import {withRedirectsOnPublish} from './sanity/actions'
 import {OpenInPresentation} from './sanity/components/OpenInPresentation'
 import {StudioLayout} from './sanity/components/StudioLayout'
@@ -39,6 +40,9 @@ export default defineConfig({
       },
     }),
     visionTool(),
+    // The Media library: browse, tag and describe every image, with alt text saved on the image itself. A block
+    // uses that alt text unless its own is filled in (`responsiveImageFragment`).
+    mediaLibrary(),
   ],
 
   schema: {types: schemaTypes},

@@ -34,6 +34,12 @@ export const linkWithLabelFragment = /* groq */ `
 `
 
 /**
+ * An image's alt text: the block's own, if it has some, otherwise the alt text saved with the image in the Media
+ * library (sanity-plugin-media keeps it on the asset, as `altText`).
+ */
+const ALT_GROQ = /* groq */ `coalesce(select(desktopImage.alt != "" => desktopImage.alt), desktopImage.asset->altText)`
+
+/**
  * A `responsiveImage`, in the shape <SanityImage> reads (`SanityImageData`): the desktop image's intrinsic
  * dimensions (so the browser can reserve space and there is no layout shift), blur-up placeholder, alt text,
  * hotspot and crop; the mobile image as `mobile`; the caption; and the editor's Fit and Lazy load.
@@ -46,7 +52,7 @@ export const responsiveImageFragment = /* groq */ `
       dimensions{ width, height }
     }
   },
-  "alt": desktopImage.alt,
+  "alt": ${ALT_GROQ},
   "hotspot": desktopImage.hotspot,
   "crop": desktopImage.crop,
   caption,
@@ -74,7 +80,7 @@ export const shareImageFragment = /* groq */ `
     _id,
     metadata{ dimensions{ width, height } }
   },
-  "alt": desktopImage.alt,
+  "alt": ${ALT_GROQ},
   "hotspot": desktopImage.hotspot,
   "crop": desktopImage.crop
 `

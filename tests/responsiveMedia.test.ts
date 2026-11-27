@@ -1,4 +1,6 @@
 import {describe, expect, it} from 'vitest'
+import {responsiveImageFragment, shareImageFragment} from '../app/lib/sanity/fragments'
+import {fakeClient, groq} from './support/groq'
 import {responsiveImage} from '../sanity/schemaTypes/objects/responsiveImage'
 import {responsiveVideo, validateVideoFile, validateVimeoFileLink} from '../sanity/schemaTypes/objects/responsiveVideo'
 
@@ -139,10 +141,11 @@ describe('fields an editor can’t see', () => {
 })
 
 describe('switches that do nothing where they are', () => {
-  it('Fit Image and Caption are hidden on a video’s overlay image, which always fills and has no caption', () => {
+  it('Fit Image, Caption and Lazy Load are hidden on a video’s overlay image, which always fills and has no caption', () => {
     const path = ['pageBuilder', {_key: 'b1'}, 'media', 'video', 'overlayImage']
     expect(hiddenAt(responsiveImage, 'fitImage', path)).toBe(true)
     expect(hiddenAt(responsiveImage, 'caption', path)).toBe(true)
+    expect(hiddenAt(responsiveImage, 'lazyLoad', path)).toBe(true)
   })
 
   it('Fit Image is hidden on logos, which always sit whole, and in the hero, which always fills', () => {
@@ -152,6 +155,59 @@ describe('switches that do nothing where they are', () => {
     const textMedia = {_type: 'page', pageBuilder: [{_type: 'textMedia', _key: 'h1', media: {_type: 'media'}}]}
     expect(hiddenAt(responsiveImage, 'fitImage', ['pageBuilder', {_key: 'h1'}, 'media', 'image'], textMedia)).toBe(
       false,
+    )
+  })
+})
+
+describe('alt text from the media library, unless the block has its own', () => {
+  const asset = {
+    _id: 'image-lib-800x600-jpg',
+    _type: 'sanity.imageAsset',
+    altText: 'Alt text from the library',
+    metadata: {dimensions: {width: 800, height: 600}},
+  }
+  const withAlt = (alt?: string) => ({
+    _id: 'p',
+    _type: 'person',
+    photo: {
+      _type: 'responsiveImage',
+      desktopImage: {_type: 'image', asset: {_type: 'reference', _ref: asset._id}, ...(alt === undefined ? {} : {alt})},
+    },
+  })
+  const altOf = (query: string, doc: object) =>
+    groq<string | null>([asset, doc as never], `*[_id == "p"][0].photo{ ${query} }.alt`)
+
+  it.each([
+    ['the site’s images', responsiveImageFragment],
+    ['share images', shareImageFragment],
+  ])('%s use the library’s alt text when the block has none', async (_, fragment) => {
+    expect(await altOf(fragment, withAlt())).toBe('Alt text from the library')
+    expect(await altOf(fragment, withAlt(''))).toBe('Alt text from the library')
+  })
+
+  it.each([
+    ['the site’s images', responsiveImageFragment],
+    ['share images', shareImageFragment],
+  ])('%s use the block’s own alt text over the library’s', async (_, fragment) => {
+    expect(await altOf(fragment, withAlt('Alt text written in the block'))).toBe('Alt text written in the block')
+  })
+
+  it('doesn’t ask for alt text in the block when the library has it', async () => {
+    const image = {asset: {_ref: asset._id}}
+    const client = fakeClient([asset])
+    const context = {parent: image, path: [], document: {}, getClient: () => client}
+    let custom: ((value: unknown, context: unknown) => unknown) | undefined
+    const rule = {
+      custom: (fn: typeof custom) => {
+        custom = fn
+        return rule
+      },
+    }
+    ;(field(field(responsiveImage, 'desktopImage'), 'alt').validation as (rule: unknown) => unknown)(rule)
+    expect(await custom?.(undefined, context)).toBe(true)
+    const noLibraryAlt = fakeClient([{...asset, altText: undefined} as never])
+    expect(await custom?.(undefined, {...context, getClient: () => noLibraryAlt})).toMatch(
+      /Alternative text is required/,
     )
   })
 })

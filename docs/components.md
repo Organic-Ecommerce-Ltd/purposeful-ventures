@@ -38,10 +38,15 @@ required in the Studio (and a missing one warns in development).
 
 **The responsive image.** Every image in the Studio is a `responsiveImage`
 ([sanity/schemaTypes/objects/responsiveImage.ts](../sanity/schemaTypes/objects/responsiveImage.ts)): a **Desktop
-Image** with its alt text (required), an optional **Mobile Image**, a **Caption**, and two switches, both on by
+Image** with its alt text, an optional **Mobile Image**, a **Caption**, and two switches, both on by
 default. **Fit Image** off shows the whole image inside the shape its block gives it (`contain`); it only matters where
 a block fixes a shape. **Lazy Load Image** off loads the image straight away, for one near the top of a page. A share
-image shows only the desktop image and its alt text. Editors never choose a shape: blocks fix the shapes they need
+image shows only the desktop image and its alt text.
+
+**Alt text** can live in two places. The **Media** tab ([sanity-plugin-media](https://github.com/sanity-io/sanity-plugin-media))
+saves alt text with the image itself, so it follows the image wherever it is used. Alt text written in a block
+overrides it for that one use. `responsiveImageFragment` and `shareImageFragment` return the block's alt text if it
+has some, otherwise the library's; the Studio asks for alt text in the block only when the library has none. Editors never choose a shape: blocks fix the shapes they need
 (`aspectRatio`), and an image without one keeps the shape the editor cropped it to.
 
 **Mobile images.** The optional **Mobile Image** has its own crop and hotspot: the same picture cropped for a tall
