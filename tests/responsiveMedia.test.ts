@@ -16,6 +16,19 @@ type Field = {
 }
 type TypeDefinition = {fields: Field[]}
 
+/** Runs the desktop Vimeo field's custom rule with a validation context. */
+function vimeoRule(value: string, context: {path: unknown[]; document: unknown}) {
+  let custom: ((value: unknown, context: unknown) => unknown) | undefined
+  const rule = {
+    custom: (fn: typeof custom) => {
+      custom = fn
+      return rule
+    },
+  }
+  ;(field(responsiveVideo, 'desktopVimeo').validation as (rule: unknown) => unknown)(rule)
+  return custom?.(value, context)
+}
+
 const fieldsOf = (type: unknown) => (type as TypeDefinition).fields
 const fieldNames = (type: unknown) => fieldsOf(type).map((field) => field.name)
 const field = (type: unknown, name: string) => {
@@ -23,13 +36,17 @@ const field = (type: unknown, name: string) => {
   if (!found) throw new Error(`No field ${name}`)
   return found
 }
-const hiddenAt = (type: unknown, name: string, path: unknown[]) => {
+const hiddenAt = (type: unknown, name: string, path: unknown[], document: unknown = {}) => {
   const hidden = field(type, name).hidden
-  return typeof hidden === 'function' ? hidden({path: [...path, name], parent: {}, document: {}}) : Boolean(hidden)
+  return typeof hidden === 'function' ? hidden({path: [...path, name], parent: {}, document}) : Boolean(hidden)
 }
 
 /** Runs the custom rule on the desktop image's alt text, with the image it sits on as its parent. */
-async function altRule(image: {asset?: unknown} | undefined, alt?: string) {
+async function altRule(
+  image: {asset?: unknown} | undefined,
+  alt?: string,
+  where: {path?: unknown[]; document?: unknown} = {},
+) {
   const altField = field(field(responsiveImage, 'desktopImage'), 'alt')
   let custom: ((value: unknown, context: unknown) => unknown) | undefined
   const rule = {
@@ -39,7 +56,7 @@ async function altRule(image: {asset?: unknown} | undefined, alt?: string) {
     },
   }
   ;(altField.validation as (rule: unknown) => unknown)(rule)
-  return custom?.(alt, {parent: image})
+  return custom?.(alt, {parent: image, path: where.path ?? [], document: where.document ?? {}})
 }
 
 describe('a responsive image', () => {
@@ -95,5 +112,46 @@ describe('a responsive video', () => {
     expect(validateVimeoFileLink('https://vimeo.com/1063136860')).toMatch(/file link/)
     expect(validateVimeoFileLink('http://player.vimeo.com/external/123.hd.mp4')).toMatch(/file link/)
     expect(validateVimeoFileLink(undefined)).toBe(true)
+  })
+})
+
+describe('fields an editor can’t see', () => {
+  const image = {asset: {_ref: 'image-a-10x10-png'}}
+  const page = (media: object) => ({_id: 'p', _type: 'page', pageBuilder: [{_type: 'textMedia', _key: 'b1', media}]})
+  const at = ['pageBuilder', {_key: 'b1'}, 'media']
+
+  it('don’t stop a page publishing: an image left behind after switching to video', async () => {
+    const document = page({_type: 'media', kind: 'video', image: {desktopImage: image}})
+    const where = {path: [...at, 'image', 'desktopImage', 'alt'], document}
+    expect(await altRule(image, undefined, where)).toBe(true)
+    // While it is the kind shown, the alt text is required as usual.
+    const shown = page({_type: 'media', kind: 'image', image: {desktopImage: image}})
+    expect(await altRule(image, undefined, {...where, document: shown})).toMatch(/Alternative text is required/)
+  })
+
+  it('don’t stop a page publishing: a video link left behind after switching to image', () => {
+    const document = page({_type: 'media', kind: 'image', video: {desktopVimeo: 'https://vimeo.com/1'}})
+    const context = {path: [...at, 'video', 'desktopVimeo'], document}
+    expect(vimeoRule('https://vimeo.com/1', context)).toBe(true)
+    const shown = page({_type: 'media', kind: 'video', video: {desktopVimeo: 'https://vimeo.com/1'}})
+    expect(vimeoRule('https://vimeo.com/1', {...context, document: shown})).toMatch(/file link/)
+  })
+})
+
+describe('switches that do nothing where they are', () => {
+  it('Fit Image and Caption are hidden on a video’s overlay image, which always fills and has no caption', () => {
+    const path = ['pageBuilder', {_key: 'b1'}, 'media', 'video', 'overlayImage']
+    expect(hiddenAt(responsiveImage, 'fitImage', path)).toBe(true)
+    expect(hiddenAt(responsiveImage, 'caption', path)).toBe(true)
+  })
+
+  it('Fit Image is hidden on logos, which always sit whole, and in the hero, which always fills', () => {
+    expect(hiddenAt(responsiveImage, 'fitImage', ['logo'])).toBe(true)
+    const document = {_type: 'page', pageBuilder: [{_type: 'hero', _key: 'h1', media: {_type: 'media', kind: 'image'}}]}
+    expect(hiddenAt(responsiveImage, 'fitImage', ['pageBuilder', {_key: 'h1'}, 'media', 'image'], document)).toBe(true)
+    const textMedia = {_type: 'page', pageBuilder: [{_type: 'textMedia', _key: 'h1', media: {_type: 'media'}}]}
+    expect(hiddenAt(responsiveImage, 'fitImage', ['pageBuilder', {_key: 'h1'}, 'media', 'image'], textMedia)).toBe(
+      false,
+    )
   })
 })

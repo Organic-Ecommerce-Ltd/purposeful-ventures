@@ -57,6 +57,17 @@ describe('<ResponsiveVideo>', () => {
     expect(sources(html)[0]).toContain(`src="${VIMEO.replaceAll('&', '&amp;')}"`)
   })
 
+  it('takes the mobile overlay’s shape on phones when the block fixes none', () => {
+    const tallOverlay = {
+      ...overlayImage,
+      mobile: {asset: {_id: 'image-ovm-900x1600-jpg', metadata: {dimensions: {width: 900, height: 1600}}}},
+    }
+    const html = render({desktop: WIDE, mobile: TALL, overlayImage: tallOverlay})
+    expect(html).toContain('--ratio-phone:0.5625')
+    expect(html).toMatch(/--ratio:1\.77/)
+    expect(html).toContain('aspect-(--ratio-phone) md:aspect-(--ratio)')
+  })
+
   it('renders nothing without a video to play', () => {
     expect(render({overlayImage})).toBe('')
     expect(render(null)).toBe('')

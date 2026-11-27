@@ -1,8 +1,14 @@
 import {stegaClean} from '@sanity/client/stega'
-import {useEffect, useRef, useState} from 'react'
+import {type CSSProperties, useEffect, useRef, useState} from 'react'
 import {BREAKPOINTS} from '~/lib/layout'
 import type {VideoValue} from '~/lib/richtext'
-import {type AspectRatio, croppedSize, type ImageLayout, MOBILE_IMAGE_UNTIL} from '~/lib/sanity/image'
+import {
+  type AspectRatio,
+  croppedSize,
+  type ImageLayout,
+  MOBILE_IMAGE_UNTIL,
+  type SanityImageData,
+} from '~/lib/sanity/image'
 import {SanityImage} from './SanityImage'
 
 interface ResponsiveVideoProps {
@@ -21,6 +27,18 @@ interface ResponsiveVideoProps {
 const PHONES = `(max-width: ${BREAKPOINTS[MOBILE_IMAGE_UNTIL] - 1}px)`
 
 const clean = (value: string | null | undefined) => (value ? stegaClean(value).trim() : '')
+
+/**
+ * The box takes the overlay image's shape on phones and on larger screens, as the image itself would. Literal so
+ * Tailwind sees it.
+ */
+const PHONE_SHAPE_CLASSES = 'aspect-(--ratio-phone) md:aspect-(--ratio)'
+
+/** Width / height of an image as the editor cropped it. */
+const shapeOf = (image: SanityImageData | null | undefined) => {
+  const size = image?.asset ? croppedSize(image) : null
+  return size ? size.width / size.height : undefined
+}
 
 /** One number for a CSS aspect ratio: a block's shape for larger screens, if it gives one per breakpoint. */
 const ratioNumber = (ratio: AspectRatio | undefined) =>
@@ -67,14 +85,24 @@ export function ResponsiveVideo({
   }
 
   const overlay = video?.overlayImage?.asset ? video.overlayImage : null
-  const overlaySize = overlay ? croppedSize(overlay) : null
-  const ratio = ratioNumber(aspectRatio) ?? (overlaySize ? overlaySize.width / overlaySize.height : undefined)
+  const fixed = ratioNumber(aspectRatio)
+  const ratio = fixed ?? shapeOf(overlay)
+  // Where the block fixes no shape, phones get the mobile overlay's shape, as they get the mobile video.
+  const phoneRatio = fixed === undefined && desktop && mobile ? shapeOf(overlay?.mobile as SanityImageData) : undefined
+  const shape =
+    fill || !ratio
+      ? {}
+      : phoneRatio && phoneRatio !== ratio
+        ? {className: PHONE_SHAPE_CLASSES, style: {'--ratio-phone': phoneRatio, '--ratio': ratio} as CSSProperties}
+        : {style: {aspectRatio: ratio}}
   const label = clean(overlay?.alt) || 'Video'
 
   return (
     <div
-      className={`overflow-hidden bg-surface ${fill ? 'absolute inset-0 size-full' : 'relative'} ${className}`.trim()}
-      style={ratio && !fill ? {aspectRatio: ratio} : undefined}
+      className={`overflow-hidden bg-surface ${fill ? 'absolute inset-0 size-full' : 'relative'} ${shape.className ?? ''} ${className}`
+        .replace(/\s+/g, ' ')
+        .trim()}
+      style={shape.style}
     >
       <video
         ref={element}

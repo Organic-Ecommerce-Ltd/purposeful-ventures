@@ -1,8 +1,24 @@
 import {ImageIcon} from '@sanity/icons/Image'
 import {defineField, defineType} from 'sanity'
+import {isInHiddenMediaPart, isInsideType} from './whereInDocument'
+
+type Where = {path: readonly unknown[]; document?: unknown}
 
 /** A share image is never shown on the page: it has no use for a phone version, a caption, fit or lazy loading. */
-const isShareImage = ({path}: {path: readonly unknown[]}) => path[0] === 'seo'
+const isShareImage = ({path}: Where) => path[0] === 'seo'
+
+/** A video's overlay image always fills the video and has no caption. */
+const isOverlay = ({path}: Where) => path.includes('overlayImage')
+
+/**
+ * Where the block decides the fit, Fit Image would do nothing: a logo always sits whole, and the hero and a video's
+ * overlay always fill.
+ */
+const blockDecidesFit = (where: Where) =>
+  isShareImage(where) ||
+  isOverlay(where) ||
+  where.path[0] === 'logo' ||
+  isInsideType(where.path, where.document, 'hero')
 
 /**
  * THE image type: every image on the site, on its own (post images, photos, logos, share images) or inside
@@ -30,6 +46,8 @@ export const responsiveImage = defineType({
             'Describe what the image shows, in a sentence. Used by search engines and screen readers, and it describes the mobile image too. Avoid "image of...".',
           validation: (rule) =>
             rule.custom((alt, context) => {
+              // Left behind in the half of a media its kind hides: the editor can't see it to fix it.
+              if (isInHiddenMediaPart(context.path, context.document)) return true
               const hasImage = Boolean((context.parent as {asset?: unknown} | undefined)?.asset)
               if (!hasImage) return true
               if (!alt?.trim()) return 'Alternative text is required when an image is set.'
@@ -54,7 +72,7 @@ export const responsiveImage = defineType({
       title: 'Caption',
       type: 'string',
       description: 'Optional. Shown under the image.',
-      hidden: isShareImage,
+      hidden: (where) => isShareImage(where) || isOverlay(where),
     }),
     defineField({
       name: 'fitImage',
@@ -63,7 +81,7 @@ export const responsiveImage = defineType({
       initialValue: true,
       description:
         'On: fills the shape the layout gives it, cropped around the focal point. Off: the whole image, inside that shape. Only matters where the layout fixes a shape, such as cards.',
-      hidden: isShareImage,
+      hidden: blockDecidesFit,
     }),
     defineField({
       name: 'lazyLoad',

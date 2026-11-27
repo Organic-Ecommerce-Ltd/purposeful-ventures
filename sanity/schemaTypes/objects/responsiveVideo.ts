@@ -1,6 +1,7 @@
 import {getExtension} from '@sanity/asset-utils'
 import {PlayIcon} from '@sanity/icons/Play'
-import {defineField, defineType} from 'sanity'
+import {defineField, defineType, type ValidationContext} from 'sanity'
+import {isInHiddenMediaPart} from './whereInDocument'
 
 const VIDEO_EXTENSIONS = new Set(['mp4', 'm4v'])
 
@@ -40,6 +41,9 @@ export function validateVimeoFileLink(value: string | undefined): true | string 
 
 type FileValue = {asset?: {_ref?: string}}
 
+/** Left behind in a media switched to Image: the editor can't see it to fix it. */
+const isHidden = (context: ValidationContext) => isInHiddenMediaPart(context.path, context.document)
+
 type VideoValue = {
   desktopVimeo?: string
   desktopVideo?: FileValue
@@ -64,28 +68,32 @@ export const responsiveVideo = defineType({
       title: 'Desktop Vimeo',
       type: 'url',
       description: 'Vimeo’s file link for the video, or upload a file below.',
-      validation: (rule) => rule.custom((value: string | undefined) => validateVimeoFileLink(value)),
+      validation: (rule) =>
+        rule.custom((value: string | undefined, context) => (isHidden(context) ? true : validateVimeoFileLink(value))),
     }),
     defineField({
       name: 'desktopVideo',
       title: 'Desktop Video File',
       type: 'file',
       options: {accept: 'video/mp4,.m4v'},
-      validation: (rule) => rule.custom((value) => validateVideoFile(value as FileValue | undefined)),
+      validation: (rule) =>
+        rule.custom((value, context) => (isHidden(context) ? true : validateVideoFile(value as FileValue | undefined))),
     }),
     defineField({
       name: 'mobileVimeo',
       title: 'Mobile Vimeo',
       type: 'url',
       description: 'Optional. Played on phones (screens under 768px wide) instead.',
-      validation: (rule) => rule.custom((value: string | undefined) => validateVimeoFileLink(value)),
+      validation: (rule) =>
+        rule.custom((value: string | undefined, context) => (isHidden(context) ? true : validateVimeoFileLink(value))),
     }),
     defineField({
       name: 'mobileVideo',
       title: 'Mobile Video File',
       type: 'file',
       options: {accept: 'video/mp4,.m4v'},
-      validation: (rule) => rule.custom((value) => validateVideoFile(value as FileValue | undefined)),
+      validation: (rule) =>
+        rule.custom((value, context) => (isHidden(context) ? true : validateVideoFile(value as FileValue | undefined))),
     }),
     defineField({
       name: 'overlayImage',
@@ -96,9 +104,9 @@ export const responsiveVideo = defineType({
     }),
   ],
   validation: (rule) =>
-    rule.custom((value) => {
+    rule.custom((value, context) => {
       const video = value as VideoValue | undefined
-      if (!video) return true
+      if (!video || isHidden(context)) return true
       const both = (link?: string, file?: FileValue) => Boolean(link && file?.asset)
       return both(video.desktopVimeo, video.desktopVideo) || both(video.mobileVimeo, video.mobileVideo)
         ? {message: 'Both a link and a file: the file plays.', level: 'warning'}
