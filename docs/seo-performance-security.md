@@ -96,6 +96,7 @@ server-rendered pages get theirs from a middleware on the root route,
   | `script-src` | the site's own scripts, and inline scripts carrying this request's **nonce** (React Router's hydration data) |
   | `style-src` | the site's stylesheet, and inline styles (image aspect ratios and placeholders, the editors' overlay) |
   | `img-src` | the site, Sanity's image CDN, `data:` and `blob:` URLs |
+  | `media-src` | the site, Sanity's CDN (video uploads), and Vimeo's file links (`player.vimeo.com`, which redirects to `*.vimeocdn.com`) |
   | `connect-src` | the site, and Sanity's APIs (only editors' live preview talks to them) |
   | `frame-src` | the video players (`PLAYER_ORIGINS` in [sanity/video.ts](../sanity/video.ts)) |
   | `frame-ancestors` | the site and the Studio (`frameAncestors()` in [sanity/siteConfig.ts](../sanity/siteConfig.ts)), so Presentation can embed it |

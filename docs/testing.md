@@ -31,9 +31,11 @@ it (published vs draft perspectives, stega in draft mode).
 | `presentation` | where each document says it is shown: a page at its address (following its parents), a post, site settings; in the perspective Presentation shows; asking again when the connection drops |
 | `setup` | `npm run setup` fills in `.env` without overwriting what is already there |
 | `links` | every kind of link becomes the right address (sections, `mailto:`, `tel:`, downloads), new tabs are safe, unusable links keep their text, buttons sit side by side |
-| `image` | mobile versions, crops per screen size, preloads, editors' shape and fit choices, `contain` |
+| `image` | mobile images, crops per screen size, preloads, the editor's Fit and Lazy load, `contain` |
+| `responsiveMedia` | the responsive image's and video's fields, alt text required, share images' fields, MP4/M4V only, Vimeo file links only |
+| `responsiveVideo` | the mobile file for phones and the desktop one for larger screens, one file everywhere when there is one, the overlay image and the video's name, stega cleaned from links |
 | `breadcrumbs` | a page's trail, top first, and the component's markup |
-| `migrations` | `unify-links` converts every old link and button shape, and changes nothing the second time |
+| `migrations` | `unify-links` converts every old link and button shape; `responsive-media` moves media and images to the responsive types and reports what it drops; each changes nothing the second time |
 
 To test a new query, add a document or two to a dataset and call `createContentLoader(memorySource(documents))`. The
 type-level check in [tests/queryTypes.ts](../tests/queryTypes.ts) runs with `npm run typecheck`, over every query in

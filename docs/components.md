@@ -8,8 +8,8 @@ anchor.
 
 ## `<SanityImage>`
 
-[app/components/SanityImage.tsx](../app/components/SanityImage.tsx), for any `imageWithAlt` (query it with
-`imageFragment`):
+[app/components/SanityImage.tsx](../app/components/SanityImage.tsx), for any `responsiveImage` (query it with
+`responsiveImageFragment`, which returns it in the shape `SanityImage` reads):
 
 ```tsx
 <SanityImage image={post.mainImage} layout="half" />                       // 2 across from md up
@@ -22,13 +22,13 @@ anchor.
 | `layout` or `sizes` | **Required.** `layout` (`full`, `container`, `prose`, `half`, `third`, `quarter`, `{width: 96}`) fills in `sizes` for you; or pass `sizes` yourself. Wrong `sizes` is the most common image performance mistake. The layouts are calculated from the container and text-column widths in [app/lib/layout.ts](../app/lib/layout.ts), so they stay right if those change. Wrap page content in `<Container>` and an image knows how wide it is. |
 | `aspectRatio` | A number, or one per breakpoint (`{base, sm, md, lg, xl}`) for different crops on different screens, via `<picture>`, with no layout shift. Crops around the editor's hotspot. Leave it off to show the image in the shape the editor cropped it to. |
 | `fill` | Fill a `relative` parent (cards, covers). Cropped with CSS, and kept on the subject using the hotspot. |
-| `fit` | `cover` (the default) fills the shape, cropped around the hotspot. `contain` shows the whole image inside the shape, uncropped: logos, products, diagrams. |
-| `priority` | The one LCP image: eager, high priority, preloaded in `<head>`. |
+| `fit` | `cover` fills the shape, cropped around the hotspot. `contain` shows the whole image inside the shape, uncropped: logos, products, diagrams. Pass it only where the block fixes one; otherwise the editor's **Fit Image** decides (on: cover). |
+| `priority` | The one LCP image: eager, high priority, preloaded in `<head>`. An image whose editor turned **Lazy Load Image** off loads eagerly too, without the preload. |
 | `caption` | Defaults to the image's `caption` field and renders a `<figure>`. `false` hides it. |
 | `decorative`, `alt` | `alt=""` for decorative images; override the alt from Sanity. |
 | `filename` | The descriptive filename in the image URL, which search engines read. Defaults to the alt text (`pupils-in-a-science-lab.jpg`); pass your own, or `false` to keep the plain Sanity URL (stable if alt text is edited). |
 | `maxWidth`, `quality`, `placeholder` | Largest file to offer, compression, blurred preview. |
-| `mobileVersion` | `false` shows the main image on phones too, ignoring the editor's mobile version (below). For small thumbnails in a fixed shape, such as the blog's cards. |
+| `mobileVersion` | `false` shows the desktop image on phones too, ignoring the editor's mobile image (below). For small thumbnails in a fixed shape, such as the blog's cards. |
 
 Always on: responsive `srcset` that never upscales, AVIF/WebP (`auto=format`: Sanity serves AVIF to browsers that
 accept it, though the first few requests for a new image may get WebP while it encodes), `width`/`height` +
@@ -36,10 +36,17 @@ accept it, though the first few requests for a new image may get WebP while it e
 text cleaned of stega for visitors (editors' keeps it, which makes images click-to-edit in Presentation). Alt text is
 required in the Studio (and a missing one warns in development).
 
-**Mobile versions.** Every image in the Studio (except share images) has an optional **Mobile version**, with its own
-crop and hotspot: the same picture cropped for a tall screen, or a different shot of the same subject. `SanityImage`
-shows it below `md` (768px, `MOBILE_IMAGE_UNTIL` in [app/lib/sanity/image.ts](../app/lib/sanity/image.ts)), through
-`<picture>`, so a phone downloads only the mobile file and a desktop only the main one. Nothing changes in the code
+**The responsive image.** Every image in the Studio is a `responsiveImage`
+([sanity/schemaTypes/objects/responsiveImage.ts](../sanity/schemaTypes/objects/responsiveImage.ts)): a **Desktop
+Image** with its alt text (required), an optional **Mobile Image**, a **Caption**, and two switches, both on by
+default. **Fit Image** off shows the whole image inside the shape its block gives it (`contain`); it only matters where
+a block fixes a shape. **Lazy Load Image** off loads the image straight away, for one near the top of a page. A share
+image shows only the desktop image and its alt text. Editors never choose a shape: blocks fix the shapes they need
+(`aspectRatio`), and an image without one keeps the shape the editor cropped it to.
+
+**Mobile images.** The optional **Mobile Image** has its own crop and hotspot: the same picture cropped for a tall
+screen, or a different shot of the same subject. `SanityImage` shows it below `md` (768px, `MOBILE_IMAGE_UNTIL` in [app/lib/sanity/image.ts](../app/lib/sanity/image.ts)), through
+`<picture>`, so a phone downloads only the mobile file and a desktop only the desktop one. Nothing changes in the code
 that uses an image:
 
 - **No `aspectRatio`:** each version keeps the shape the editor cropped it to (say, 4:5 on phones and 3:2 on
@@ -47,14 +54,7 @@ that uses an image:
 - **With `aspectRatio`:** the layout's shape wins, and the mobile version is cropped to it around its own hotspot.
 - **`fill`:** the focal point and the blurred placeholder switch with the version.
 - **`priority`:** each version is preloaded only for the screens that show it.
-- The alt text and caption are the main image's: both versions show the same thing.
-
-**Letting editors choose the shape.** A block that wants editors to pick an image's shape (and whether it is
-cropped to fill it or fitted inside) adds an **Image display** field (`imageDisplay`) next to the image: a shape
-(as cropped, 16:9, 3:2, 4:3, square, 4:5, 2:3), an optional different shape on phones, and **Cover** or
-**Contain**. It is separate from the image, so blocks that know the shape they need don't offer it. Query it with
-`imageDisplay{ ${imageDisplayFragment} }` and pass it on:
-`<SanityImage image={block.image} layout="half" {...imageDisplayProps(block.imageDisplay)} />`.
+- The alt text and caption are the desktop image's: both show the same thing.
 
 ## `<RichText>`
 
@@ -88,7 +88,7 @@ looks the same whichever heading level it is.
 | Lists | bullets, numbered |
 | Marks | bold, italic, underline |
 | Links | anything a link can point to (see [Links and buttons](#links-and-buttons)) |
-| Components | **media** (image, looping video or YouTube/Vimeo video: a poster until someone presses play), **quote**, **stat**, **buttons** (up to two: primary, secondary), **embed**, **card grid** |
+| Components | **media** (a responsive image or a responsive video), **quote**, **stat**, **buttons** (up to two: primary, secondary), **embed**, **card grid** |
 
 The components between paragraphs are the same components blocks use: `<Media>`, `<Quote>`, `<Stat>`, `<Buttons>`,
 `<Embed>`, `<Cards>`. A card grid in rich text takes plain titles and text, so rich text never nests in rich text.
@@ -101,12 +101,20 @@ the default look. Removing a choice means moving existing content: see `migratio
 ## `<Media>`
 
 [app/components/Media.tsx](../app/components/Media.tsx), for any `media` value (query it with
-`media{ ${mediaFragment} }`). It renders an image through `<SanityImage>`, a looping video (muted, starts unless the
-visitor prefers less motion, with a pause control), or a YouTube or Vimeo video through `<VideoEmbed>`.
+`media{ ${mediaFragment} }`). Editors choose **Image** (a `responsiveImage`, drawn by `<SanityImage>`) or **Video** (a
+`responsiveVideo`, drawn by `<ResponsiveVideo>`). Media in any other shape renders nothing.
+
+A **video** ([sanity/schemaTypes/objects/responsiveVideo.ts](../sanity/schemaTypes/objects/responsiveVideo.ts)) has a
+desktop source and an optional one for phones, each a **Vimeo file link** (from the video's settings, under Video
+file links; a vimeo.com page address is refused) or an **MP4/M4V upload** (an upload wins if both are set), and an
+**Overlay Image**. It plays like a moving image: muted, looping and inline, starting unless the visitor prefers less
+motion, with a Play/Pause control. Phones get the mobile file through `<source media>`, so only one file downloads.
+The overlay image shows until the video plays (and stays for less motion); its alt text names the video. YouTube and
+Vimeo players are the **embed**'s job, not media's.
 
 ```tsx
 <Media media={block.media} layout="half" aspectRatio={4 / 3} />   // a shape the block fixes
-<Media media={item.media} layout="third" />                       // the editor's chosen shape
+<Media media={item.media} layout="third" />                       // the image's own shape, as cropped
 <Media media={block.media} layout="full" fill priority />          // fills a positioned parent (the media hero)
 ```
 

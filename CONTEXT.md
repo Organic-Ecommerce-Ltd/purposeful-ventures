@@ -48,8 +48,16 @@ A block kept on its page in the Studio but left off the site, using the switch b
 _Avoid_: Hidden (that's a page hidden from search engines), disabled, draft
 
 **Media**:
-The one image and video component: an image, a looping video (muted, with a pause control) or a YouTube or Vimeo video, with an optional caption and shape. Every image slot in every block, and media between paragraphs, is media.
+The one image and video component: a responsive image or a responsive video. Every image slot in every block, and media between paragraphs, is media.
 _Avoid_: Image block, video block, asset (an asset is the uploaded file itself)
+
+**Responsive image**:
+Every image on the site: a desktop image with its alt text, an optional mobile image, a caption, and two switches, Fit image and Lazy load.
+_Avoid_: Image with alt (the type it replaced)
+
+**Responsive video**:
+A video that plays like a moving image (muted, looping, with a pause control): a Vimeo file link or an MP4 upload for desktop, the same for phones if wanted, and an overlay image shown until it plays.
+_Avoid_: Looping video, embedded video (YouTube and Vimeo players belong to the embed)
 
 **Content type**:
 A kind of document blocks pick from or list: case study, announcement, report, organisation, person, testimonial. Case studies and announcements also have pages of their own.
@@ -166,10 +174,10 @@ _Avoid_: Wrapper, grid
 How wide an image is shown on the page (the container, a text column, half the container), from which the browser is told which file to download.
 _Avoid_: Sizes (that is the HTML attribute it produces)
 
-**Mobile version**:
-An editor's alternative of an image for phones, with its own crop and focal point: the same picture framed for a tall screen, or another shot of the same subject.
-_Avoid_: Mobile image, responsive image
+**Mobile image**:
+An editor's alternative of an image for phones, with its own crop and focal point: the same picture framed for a tall screen, or another shot of the same subject. Optional; the alt text describes both.
+_Avoid_: Mobile version (the old name)
 
-**Image display**:
-An editor's choice of the shape an image is shown in, and whether it fills that shape (cover, cropped around the focal point) or sits whole inside it (contain). Offered next to an image only where a block lets editors choose.
-_Avoid_: Image settings, crop (the crop is part of the image itself)
+**Fit image**:
+An editor's choice of whether an image fills the shape its block gives it (on: cover, cropped around the focal point) or sits whole inside it (off: contain). Editors never choose the shape itself: blocks fix it.
+_Avoid_: Image display, shape (the old setting, gone)
