@@ -181,6 +181,9 @@ export const richTextFragment = /* groq */ `{
 /**
  * Page builder blocks. ONE PROJECTION PER BLOCK TYPE: to add a block, add its projection here and list it
  * in `blockFragment` (comma-separated), then register a component in app/components/blocks/index.ts.
+ * Every block's `content` (its rich text) is projected once, in `blockFragment`, not in each block's own:
+ * rich text is the largest fragment, and copied into every block type the page query outgrew Sanity's 300 KB
+ * limit (tests/querySize.test.ts).
  * docs/pages.md ("Adding a block") says which fragment to use for each kind of field.
  */
 /** Every block's `settings` (app/components/blocks/Section.tsx). */
@@ -188,7 +191,6 @@ export const sectionSettingsFragment = /* groq */ `settings{ background, spacing
 
 export const textBlockFragment = /* groq */ `
   _type == "textBlock" => {
-    content[] ${richTextFragment},
     width,
     ${sectionSettingsFragment}
   }
@@ -221,7 +223,6 @@ export const feedItemFragment = /* groq */ `
 export const heroFragment = /* groq */ `
   _type == "hero" => {
     variant,
-    content[] ${richTextFragment},
     media{ ${mediaFragment} },
     ${sectionSettingsFragment}
   }
@@ -229,7 +230,6 @@ export const heroFragment = /* groq */ `
 
 export const textMediaFragment = /* groq */ `
   _type == "textMedia" => {
-    content[] ${richTextFragment},
     media{ ${mediaFragment} },
     mediaPosition,
     ratio,
@@ -240,7 +240,6 @@ export const textMediaFragment = /* groq */ `
 
 export const cardGridFragment = /* groq */ `
   _type == "cardGrid" => {
-    content[] ${richTextFragment},
     ${cardsFragment},
     ${sectionSettingsFragment}
   }
@@ -253,7 +252,6 @@ export const cardGridFragment = /* groq */ `
  */
 export const contentFeedFragment = /* groq */ `
   _type == "contentFeed" => {
-    content[] ${richTextFragment},
     docType,
     layout,
     source,
@@ -271,7 +269,6 @@ export const contentFeedFragment = /* groq */ `
 
 export const featuredStoriesFragment = /* groq */ `
   _type == "featuredStories" => {
-    content[] ${richTextFragment},
     source,
     "featured": featured->{ ${feedItemFragment} },
     "more": more[]->{ ${feedItemFragment} },
@@ -283,7 +280,6 @@ export const featuredStoriesFragment = /* groq */ `
 
 export const logoWallFragment = /* groq */ `
   _type == "logoWall" => {
-    content[] ${richTextFragment},
     source,
     organisationType,
     "filters": filters[]._ref,
@@ -299,7 +295,6 @@ export const logoWallFragment = /* groq */ `
 
 export const quotesFragment = /* groq */ `
   _type == "quotes" => {
-    content[] ${richTextFragment},
     items[]{
       _key,
       _type == "reference" => @->{ quote, name, role, organisation },
@@ -312,7 +307,6 @@ export const quotesFragment = /* groq */ `
 
 export const statsFragment = /* groq */ `
   _type == "stats" => {
-    content[] ${richTextFragment},
     items[]{ _key, number, label, source },
     media{ ${mediaFragment} },
     ${sectionSettingsFragment}
@@ -321,14 +315,12 @@ export const statsFragment = /* groq */ `
 
 export const ctaBannerFragment = /* groq */ `
   _type == "ctaBanner" => {
-    content[] ${richTextFragment},
     ${sectionSettingsFragment}
   }
 `
 
 export const accordionFragment = /* groq */ `
   _type == "accordion" => {
-    content[] ${richTextFragment},
     items[]{ _key, title, content[] ${richTextFragment} },
     ${sectionSettingsFragment}
   }
@@ -336,7 +328,6 @@ export const accordionFragment = /* groq */ `
 
 export const timelineFragment = /* groq */ `
   _type == "timeline" => {
-    content[] ${richTextFragment},
     items[]{ _key, year, title, content[] ${richTextFragment}, media{ ${mediaFragment} } },
     ${sectionSettingsFragment}
   }
@@ -344,7 +335,6 @@ export const timelineFragment = /* groq */ `
 
 export const peopleGridFragment = /* groq */ `
   _type == "peopleGrid" => {
-    content[] ${richTextFragment},
     groups,
     showFilter,
     "portfolio": portfolio._ref,
@@ -357,7 +347,6 @@ export const peopleGridFragment = /* groq */ `
 
 export const embedBlockFragment = /* groq */ `
   _type == "embed" => {
-    content[] ${richTextFragment},
     ${embedFragment},
     ${sectionSettingsFragment}
   }
@@ -367,7 +356,6 @@ export const noticeFragment = /* groq */ `
   _type == "notice" => {
     label,
     tone,
-    content[] ${richTextFragment},
     ${sectionSettingsFragment}
   }
 `
@@ -379,6 +367,7 @@ export const noticeFragment = /* groq */ `
 export const blockFragment = /* groq */ `
   _key,
   _type,
+  content[] ${richTextFragment},
   ${heroFragment},
   ${textMediaFragment},
   ${textBlockFragment},
