@@ -61,7 +61,13 @@ function migrateMember(member: JsonObject): JsonObject[] {
     case 'imageWithAlt': {
       const {_type, _key, caption, ...image} = member
       return [
-        {...withKey, _type: 'media', kind: 'image', image: {_type: 'imageWithAlt', ...image}, ...(caption ? {caption} : {})},
+        {
+          ...withKey,
+          _type: 'media',
+          kind: 'image',
+          image: {_type: 'imageWithAlt', ...image},
+          ...(caption ? {caption} : {}),
+        },
       ]
     }
     case 'video':
@@ -95,7 +101,9 @@ function migrateMember(member: JsonObject): JsonObject[] {
                 _key: `${key ?? 'callout'}-title`,
                 style: 'normal',
                 markDefs: [],
-                children: [{_type: 'span', _key: `${key ?? 'callout'}-title-text`, text: member.title, marks: ['strong']}],
+                children: [
+                  {_type: 'span', _key: `${key ?? 'callout'}-title-text`, text: member.title, marks: ['strong']},
+                ],
               },
             ]
           : []
@@ -109,7 +117,11 @@ function migrateMember(member: JsonObject): JsonObject[] {
 }
 
 const isRichText = (array: unknown[]) =>
-  array.some((item) => isObject(item) && ['block', 'imageWithAlt', 'video', 'pullQuote', 'callout', 'divider'].includes(item._type as string))
+  array.some(
+    (item) =>
+      isObject(item) &&
+      ['block', 'imageWithAlt', 'video', 'pullQuote', 'callout', 'divider'].includes(item._type as string),
+  )
 
 /** Anything in a document: rich text arrays anywhere in it are moved to the new vocabulary. */
 export function migrate(value: Json): Json {

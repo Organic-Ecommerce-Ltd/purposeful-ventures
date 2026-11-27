@@ -192,9 +192,7 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
                 onMouseDown={(event) => event.preventDefault()}
                 className="block px-5 py-4"
               >
-                <span className="block type-eyebrow text-muted">
-                  {result.typeLabel}
-                </span>
+                <span className="block type-eyebrow text-muted">{result.typeLabel}</span>
                 <span className="mt-0.5 block text-lg font-bold leading-tight">{result.title}</span>
                 <span className="mt-1 line-clamp-2 text-sm text-muted">
                   <SearchSnippet parts={result.snippet} />

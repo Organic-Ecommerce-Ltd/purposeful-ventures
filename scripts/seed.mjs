@@ -91,7 +91,14 @@ const eyebrow = (text) => block('eyebrow', text)
 const lead = (text) => block('lead', text)
 const small = (text) => block('small', text)
 /** A quote: the words, and who said them. */
-const quote = (text, name, role, organisation) => ({_type: 'quote', _key: key('q'), quote: text, name, role, organisation})
+const quote = (text, name, role, organisation) => ({
+  _type: 'quote',
+  _key: key('q'),
+  quote: text,
+  name,
+  role,
+  organisation,
+})
 const stat = (number, label, source) => ({_type: 'stat', _key: key('n'), number, label, source})
 const button = (label, path, style = 'primary') => ({
   _type: 'button',
@@ -239,17 +246,13 @@ export function buildDocuments() {
         textBlock(
           h4('Placeholder eyebrow'),
           h1('Page title in a few *words*'),
-          p(
-            `Placeholder introduction for ${SITE_NAME}. Replace this copy in the Studio.`,
-          ),
+          p(`Placeholder introduction for ${SITE_NAME}. Replace this copy in the Studio.`),
           p('**Bold words** and plain words, as placeholder copy.'),
         ),
         textBlock(
           h4('What we do'),
           h2('Four *simple* steps'),
-          p(
-            'A placeholder paragraph introducing a short process.',
-          ),
+          p('A placeholder paragraph introducing a short process.'),
           steps([
             '**Listen.** Placeholder step one.',
             '**Shape.** Insight becomes one clear, confident story.',
@@ -259,9 +262,7 @@ export function buildDocuments() {
         ),
         textBlock(
           h2('Work that *moves* people'),
-          p(
-            'Placeholder paragraph with *emphasis*, introducing the work below.',
-          ),
+          p('Placeholder paragraph with *emphasis*, introducing the work below.'),
           p('Explore the [portfolio](/portfolio), or read a [case study](/portfolio/case-studies).'),
         ),
         textBlock(
@@ -285,11 +286,7 @@ export function buildDocuments() {
         ),
         textBlock(
           h2('Recent *projects*'),
-          bullets([
-            'Fictional Academy: a new brand and website',
-            'Placeholder project one',
-            'Placeholder project two',
-          ]),
+          bullets(['Fictional Academy: a new brand and website', 'Placeholder project one', 'Placeholder project two']),
           p('Want the full story behind one of them? Read the [case studies](/portfolio/case-studies).'),
         ),
       ],
@@ -357,13 +354,7 @@ export function buildDocuments() {
       path: 'the-tech/beacon',
       title: 'Beacon',
       blocks: [
-        textBlock(
-          h4('The tech'),
-          h1('*Beacon*'),
-          p(
-            'A placeholder product page.',
-          ),
-        ),
+        textBlock(h4('The tech'), h1('*Beacon*'), p('A placeholder product page.')),
         textBlock(
           h2('What it *does*'),
           bullets([
@@ -379,13 +370,7 @@ export function buildDocuments() {
       path: 'the-tech/compass',
       title: 'Compass',
       blocks: [
-        textBlock(
-          h4('The tech'),
-          h1('*Compass*'),
-          p(
-            'A placeholder product page.',
-          ),
-        ),
+        textBlock(h4('The tech'), h1('*Compass*'), p('A placeholder product page.')),
         textBlock(
           h2('What it *shows*'),
           bullets([
@@ -401,11 +386,7 @@ export function buildDocuments() {
       path: 'the-tech/lantern',
       title: 'Lantern',
       blocks: [
-        textBlock(
-          h4('The tech'),
-          h1('*Lantern*'),
-          p('A placeholder product page.'),
-        ),
+        textBlock(h4('The tech'), h1('*Lantern*'), p('A placeholder product page.')),
         textBlock(
           h2('How it *scores*'),
           steps([
@@ -421,18 +402,10 @@ export function buildDocuments() {
       path: 'podcast',
       title: 'Podcast',
       blocks: [
-        textBlock(
-          h4('Podcast'),
-          h1('The *podcast*'),
-          p('Placeholder introduction. Placeholder episodes below.'),
-        ),
+        textBlock(h4('Podcast'), h1('The *podcast*'), p('Placeholder introduction. Placeholder episodes below.')),
         textBlock(
           h2('Latest *episodes*'),
-          bullets([
-            'Episode 03: Placeholder title',
-            'Episode 02: Placeholder title',
-            'Episode 01: Placeholder title',
-          ]),
+          bullets(['Episode 03: Placeholder title', 'Episode 02: Placeholder title', 'Episode 01: Placeholder title']),
         ),
       ],
     }),
@@ -455,13 +428,7 @@ export function buildDocuments() {
       title: 'Contact',
       description: `Get in touch with ${SITE_NAME}.`,
       blocks: [
-        textBlock(
-          h4('Contact'),
-          h1('Let’s *talk*'),
-          p(
-            'Placeholder copy: add real contact details in the Studio.',
-          ),
-        ),
+        textBlock(h4('Contact'), h1('Let’s *talk*'), p('Placeholder copy: add real contact details in the Studio.')),
         textBlock(
           h2('Say *hello*'),
           p('Email: hello@example.com (placeholder)'),
@@ -553,15 +520,9 @@ export function buildDocuments() {
       publishedAt: '2026-09-28T09:00:00.000Z',
       excerpt: 'Placeholder excerpt for the first post.',
       body: [
-        p(
-          'This is placeholder content for a blog post.',
-        ),
+        p('This is placeholder content for a blog post.'),
         h2('The questions *behind* the questions'),
-        bullets([
-          'List item one',
-          'List item two',
-          'List item three',
-        ]),
+        bullets(['List item one', 'List item two', 'List item three']),
         quote('A short placeholder quote.'),
         p('Replace this copy with your own writing in the Studio.'),
       ],
@@ -572,17 +533,11 @@ export function buildDocuments() {
       publishedAt: '2026-09-12T09:00:00.000Z',
       excerpt: 'Placeholder excerpt for the second post.',
       body: [
-        p(
-          'This is placeholder content for a blog post.',
-        ),
+        p('This is placeholder content for a blog post.'),
         h2('A placeholder *heading*'),
         p('A placeholder paragraph.'),
         h3('Three quick checks'),
-        steps([
-          'Step one',
-          'Step two',
-          'Step three',
-        ]),
+        steps(['Step one', 'Step two', 'Step three']),
       ],
     }),
     post({
@@ -593,9 +548,7 @@ export function buildDocuments() {
       body: [
         p('This is placeholder content for a blog post.'),
         h2('Another placeholder *heading*'),
-        p(
-          'A placeholder paragraph.',
-        ),
+        p('A placeholder paragraph.'),
         quote('A short placeholder quote.'),
         p('Swap this copy for your own and add a main image in the Studio.'),
       ],

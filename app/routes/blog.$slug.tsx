@@ -78,17 +78,11 @@ export default function Post({loaderData}: Route.ComponentProps) {
             <span aria-hidden="true">/</span>
             <time dateTime={stegaClean(post.publishedAt)}>{formatDate(post.publishedAt)}</time>
           </p>
-          <h1
-            data-sanity={field('title')}
-            className="max-w-4xl type-display"
-          >
+          <h1 data-sanity={field('title')} className="max-w-4xl type-display">
             {post.title}
           </h1>
           {post.excerpt ? (
-            <p
-              data-sanity={field('excerpt')}
-              className="mt-6 max-w-3xl type-lead"
-            >
+            <p data-sanity={field('excerpt')} className="mt-6 max-w-3xl type-lead">
               {post.excerpt}
             </p>
           ) : null}

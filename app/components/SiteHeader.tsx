@@ -167,7 +167,10 @@ export function SiteHeader({site}: {site: Site | null}) {
   const ctaClass = BUTTON_CLASSES.primary
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 border-b border-line bg-background/90 text-foreground backdrop-blur">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 border-b border-line bg-background/90 text-foreground backdrop-blur"
+    >
       <Container className="flex h-18 items-center justify-between gap-6">
         <Link
           to="/"
@@ -248,10 +251,7 @@ export function SiteHeader({site}: {site: Site | null}) {
             onToggle={(event) => setMobileOpen(event.currentTarget.open)}
             className="group lg:hidden"
           >
-            <summary
-              ref={toggleRef}
-              className={`${SUMMARY} ${BUTTON_CLASSES.secondary}`}
-            >
+            <summary ref={toggleRef} className={`${SUMMARY} ${BUTTON_CLASSES.secondary}`}>
               <span className="group-open:hidden">Menu</span>
               <span className="hidden group-open:inline">Close</span>
             </summary>
@@ -262,9 +262,7 @@ export function SiteHeader({site}: {site: Site | null}) {
                     <li key={item._key} data-sanity={settingsAttr(`headerNav[_key=="${item._key}"]`)}>
                       {item.children?.length ? (
                         <>
-                          <p className="pt-4 type-eyebrow text-muted">
-                            {item.label}
-                          </p>
+                          <p className="pt-4 type-eyebrow text-muted">{item.label}</p>
                           <ul>
                             {item.children.map((child) => (
                               <li key={child._key}>
@@ -280,11 +278,7 @@ export function SiteHeader({site}: {site: Site | null}) {
                           </ul>
                         </>
                       ) : (
-                        <SmartLink
-                          nav
-                          link={item.link}
-                          className="block py-2 type-h3 aria-[current=page]:underline"
-                        >
+                        <SmartLink nav link={item.link} className="block py-2 type-h3 aria-[current=page]:underline">
                           {item.label}
                         </SmartLink>
                       )}

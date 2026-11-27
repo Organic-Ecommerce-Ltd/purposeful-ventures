@@ -74,14 +74,14 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
 
   return (
     <>
-      {blog ? <PageBuilder blocks={blog.pageBuilder} pageTitle={blog.title} documentId={blog._id} documentType="page" /> : null}
+      {blog ? (
+        <PageBuilder blocks={blog.pageBuilder} pageTitle={blog.title} documentId={blog._id} documentType="page" />
+      ) : null}
       {blog?.pageBuilder?.length ? null : (
         // No content yet (or no blog page in the Studio): its title, so the page still has a heading.
         <section className="bg-background pb-16 pt-16 text-foreground md:pb-24 md:pt-28">
           <Container>
-            <h1 className="type-display">
-              {blog?.title || 'Blog'}
-            </h1>
+            <h1 className="type-display">{blog?.title || 'Blog'}</h1>
           </Container>
         </section>
       )}
@@ -103,10 +103,7 @@ export default function BlogIndex({loaderData}: Route.ComponentProps) {
                   <div className="relative aspect-3/2 overflow-hidden bg-surface">
                     <SanityImage image={post.mainImage} layout="third" fill mobileVersion={false} />
                   </div>
-                  <time
-                    dateTime={stegaClean(post.publishedAt)}
-                    className="mt-5 type-small text-muted"
-                  >
+                  <time dateTime={stegaClean(post.publishedAt)} className="mt-5 type-small text-muted">
                     {formatDate(post.publishedAt)}
                   </time>
                   <h2 className="mt-2 type-h4">

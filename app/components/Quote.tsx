@@ -1,7 +1,8 @@
 import type {QuoteValue} from '~/lib/richtext'
 
 /** "Name, Role, Organisation", leaving out what's missing. */
-export const attribution = (quote: QuoteValue) => [quote.name, quote.role, quote.organisation].filter(Boolean).join(', ')
+export const attribution = (quote: QuoteValue) =>
+  [quote.name, quote.role, quote.organisation].filter(Boolean).join(', ')
 
 /** A quote from a funder or partner (the wireframes' quote atom), with who said it. */
 export function Quote({quote, className = ''}: {quote: QuoteValue | null | undefined; className?: string}) {

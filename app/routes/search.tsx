@@ -97,10 +97,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
             className="min-w-0 flex-1 border border-foreground bg-background px-4 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           />
           {type ? <input type="hidden" name="type" value={type} /> : null}
-          <button
-            type="submit"
-            className={BUTTON_CLASSES.primary}
-          >
+          <button type="submit" className={BUTTON_CLASSES.primary}>
             Search
           </button>
         </Form>
@@ -116,9 +113,7 @@ export default function Search({loaderData}: Route.ComponentProps) {
         ) : null}
 
         <div className="mt-12 max-w-3xl" aria-live="polite" aria-busy={searching}>
-          {slow ? (
-            <p className="mb-6 text-sm text-muted">Searching…</p>
-          ) : null}
+          {slow ? <p className="mb-6 text-sm text-muted">Searching…</p> : null}
           {tooShort ? (
             <p className="type-lead">Type at least {MIN_QUERY_LENGTH} letters to search.</p>
           ) : unavailable ? (

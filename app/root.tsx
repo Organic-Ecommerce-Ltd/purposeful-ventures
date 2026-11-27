@@ -154,14 +154,9 @@ export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
     <section className="bg-background py-28 text-foreground md:py-40">
       <Container>
         <p className="mb-4 type-eyebrow">Error {status}</p>
-        <h1 className="mb-6 type-display">
-          {heading}
-        </h1>
+        <h1 className="mb-6 type-display">{heading}</h1>
         <p className="max-w-2xl whitespace-pre-line text-xl">{details}</p>
-        <a
-          href="/"
-          className={`mt-8 ${BUTTON_CLASSES.primary}`}
-        >
+        <a href="/" className={`mt-8 ${BUTTON_CLASSES.primary}`}>
           Back to home
         </a>
         {stack ? (
