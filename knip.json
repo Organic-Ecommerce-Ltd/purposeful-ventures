@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["migrations/*/index.ts", "tests/queryTypes.ts"],
+  "ignore": ["sanity.types.ts"],
+  "ignoreExportsUsedInFile": true
+}
