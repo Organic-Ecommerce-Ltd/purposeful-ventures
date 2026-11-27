@@ -14,6 +14,12 @@ import {EMBED_ORIGINS, PLAYER_ORIGINS} from '../../sanity/video'
 /** Where images come from: Sanity's image CDN. */
 const IMAGE_ORIGINS = ['https://cdn.sanity.io']
 
+/**
+ * Where videos come from: uploads on Sanity's CDN, and Vimeo's file links, which answer with a redirect to Vimeo's
+ * CDN (the policy checks where a redirect goes too).
+ */
+const VIDEO_ORIGINS = [...IMAGE_ORIGINS, 'https://player.vimeo.com', 'https://*.vimeocdn.com']
+
 /** What the browser talks to: Sanity's APIs, for editors' live preview only. Visitors talk only to this site. */
 const API_ORIGINS = ['https://*.api.sanity.io', 'https://*.apicdn.sanity.io', 'wss://*.api.sanity.io']
 
@@ -28,8 +34,7 @@ export function contentSecurityPolicy({nonce, development}: {nonce: string; deve
     // Inline style attributes (image aspect ratios and placeholders; the editors' overlay) need this.
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: ${IMAGE_ORIGINS.join(' ')}`,
-    // Looping videos (the `media` type) are files on Sanity's CDN.
-    `media-src 'self' ${IMAGE_ORIGINS.join(' ')}`,
+    `media-src 'self' ${VIDEO_ORIGINS.join(' ')}`,
     `font-src 'self' data:`,
     `connect-src 'self' ${API_ORIGINS.join(' ')}`,
     `frame-src ${[...PLAYER_ORIGINS, ...EMBED_ORIGINS].join(' ')}`,

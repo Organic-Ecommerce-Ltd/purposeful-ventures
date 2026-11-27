@@ -2,6 +2,7 @@ import {stegaClean} from '@sanity/client/stega'
 import {MEDIA_KINDS, findOption} from '../../sanity/richTextOptions'
 import type {MediaValue} from '~/lib/richtext'
 import type {AspectRatio, ImageFit, ImageLayout} from '~/lib/sanity/image'
+import {ResponsiveVideo} from './ResponsiveVideo'
 import {SanityImage} from './SanityImage'
 
 interface MediaProps {
@@ -42,6 +43,17 @@ export function Media({
 }: MediaProps) {
   if (!media) return null
   const kind = findOption(MEDIA_KINDS, media.kind ? stegaClean(media.kind) : 'image')
+  if (kind === 'video') {
+    return (
+      <ResponsiveVideo
+        video={media.video}
+        layout={layout}
+        aspectRatio={aspectRatio}
+        fill={fill}
+        className={className}
+      />
+    )
+  }
   if (kind !== 'image') return null
 
   const captionText = caption ? media.image?.caption : undefined

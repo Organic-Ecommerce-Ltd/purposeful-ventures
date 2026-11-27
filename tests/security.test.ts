@@ -16,9 +16,11 @@ describe('the content security policy', () => {
     expect(policy['base-uri']).toEqual(["'self'"])
   })
 
-  it('allows what the site uses: Sanity’s CDN for images and looping videos, the two video players, Teamtailor', () => {
+  it('allows what the site uses: Sanity’s CDN and Vimeo’s file links for images and videos, the two video players, Teamtailor', () => {
     expect(policy['img-src']).toContain('https://cdn.sanity.io')
     expect(policy['media-src']).toContain('https://cdn.sanity.io')
+    // Vimeo's file links answer with a redirect to its CDN, which the policy checks too.
+    expect(policy['media-src']).toEqual(expect.arrayContaining(['https://player.vimeo.com', 'https://*.vimeocdn.com']))
     expect(policy['frame-src']).toEqual([...PLAYER_ORIGINS, ...EMBED_ORIGINS])
   })
 
