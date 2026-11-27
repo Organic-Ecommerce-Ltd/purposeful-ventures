@@ -28,7 +28,7 @@ export const post = defineType({
     defineField({
       name: 'mainImage',
       title: 'Main image',
-      type: 'imageWithAlt',
+      type: 'responsiveImage',
       description: 'Shown at the top of the post and on the blog index. Also the default share image.',
     }),
     defineField({name: 'body', type: 'richText'}),
@@ -43,7 +43,7 @@ export const post = defineType({
     },
   ],
   preview: {
-    select: {title: 'title', publishedAt: 'publishedAt', media: 'mainImage'},
+    select: {title: 'title', publishedAt: 'publishedAt', media: 'mainImage.desktopImage'},
     prepare: ({title, publishedAt, media}) => ({
       title,
       subtitle: publishedAt ? new Date(publishedAt).toLocaleDateString('en-GB') : 'Unpublished',

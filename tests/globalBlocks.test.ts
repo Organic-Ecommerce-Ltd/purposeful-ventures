@@ -385,7 +385,10 @@ describe('the sitemap', () => {
             _type: 'media',
             _key: 'team-image',
             kind: 'image',
-            image: {_type: 'imageWithAlt', alt: 'The team', asset: {_type: 'reference', _ref: asset._id}},
+            image: {
+              _type: 'responsiveImage',
+              desktopImage: {_type: 'image', alt: 'The team', asset: {_type: 'reference', _ref: asset._id}},
+            },
           },
         ],
       },

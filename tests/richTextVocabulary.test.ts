@@ -121,15 +121,15 @@ describe('the renderer renders everything the vocabulary offers', () => {
 
   it('each component between paragraphs', () => {
     const image = {
-      _type: 'imageWithAlt',
       alt: 'Alt text',
+      caption: 'A caption',
       asset: {_id: 'image-abc-1200x800-jpg', metadata: {lqip: null, dimensions: {width: 1200, height: 800}}},
     }
-    const media = {_type: 'media', _key: 'me', kind: 'image', image, caption: 'A caption'}
+    const media = {_type: 'media', _key: 'me', kind: 'image', image}
     const video = {
-      _type: 'media',
+      _type: 'embedSource',
       _key: 'vi',
-      kind: 'embed',
+      provider: 'video',
       url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       title: 'A video',
     }

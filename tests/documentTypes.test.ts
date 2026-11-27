@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {SITEMAP_QUERY} from '../app/lib/sanity/queries'
 import schema from '../schema.json'
 import {DOCUMENT_HREF_GROQ, LINKABLE_TYPES} from '../sanity/pagePaths'
+import {schemaTypes} from '../sanity/schemaTypes'
 import {link} from '../sanity/schemaTypes/objects/link'
 import {groq} from './support/groq'
 import {locate} from './support/locations'
@@ -60,5 +61,32 @@ describe('every document type with a page of its own', () => {
   it.each(withPages)('%s: Presentation knows where it is shown (sanity/presentation/resolve.ts)', async (type) => {
     const {state} = await locate([sample(type)], {id: 'sample', type})
     expect(state?.locations?.map((location) => location.href)).toContainEqual(expect.stringMatching(/\/sample$/))
+  })
+})
+
+describe('images and media', () => {
+  type Field = {name: string; type?: string; options?: {list?: Array<{value: string}>}}
+  const types = schemaTypes as Array<{name: string; fields?: Field[]}>
+  const fieldOf = (typeName: string, fieldName: string) =>
+    types.find((type) => type.name === typeName)?.fields?.find((field) => field.name === fieldName)
+
+  it('have one image type: no imageWithAlt, and no shapes for editors', () => {
+    const names = types.map((type) => type.name)
+    expect(names).toContain('responsiveImage')
+    expect(names).not.toContain('imageWithAlt')
+    expect(names).not.toContain('imageDisplay')
+  })
+
+  it('offer media as an image or a video, nothing else', () => {
+    expect(fieldOf('media', 'kind')?.options?.list?.map((option) => option.value)).toEqual(['image', 'video'])
+    expect(fieldOf('media', 'image')?.type).toBe('responsiveImage')
+    expect(fieldOf('media', 'video')?.type).toBe('responsiveVideo')
+  })
+
+  it('use the responsive image for post images, photos, logos and share images', () => {
+    expect(fieldOf('post', 'mainImage')?.type).toBe('responsiveImage')
+    expect(fieldOf('person', 'photo')?.type).toBe('responsiveImage')
+    expect(fieldOf('organisation', 'logo')?.type).toBe('responsiveImage')
+    expect(fieldOf('seo', 'image')?.type).toBe('responsiveImage')
   })
 })

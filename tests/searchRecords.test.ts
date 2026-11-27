@@ -94,7 +94,8 @@ describe('search records', () => {
       'page-notes',
     )
     const text = `${record.headings}\n${record.body}`
-    for (const words of ['Note', 'Stat words', 'Card title', 'Callout words', 'Quoted words', 'Harriet', 'CEO']) expect(text).toContain(words)
+    for (const words of ['Note', 'Stat words', 'Card title', 'Callout words', 'Quoted words', 'Harriet', 'CEO'])
+      expect(text).toContain(words)
   })
 
   it('gives the home page the address /', async () => {
@@ -202,7 +203,16 @@ describe('search records: everything visible, in page order, whatever the data',
       page('gallery', {
         pageBuilder: [
           textBlock('t', [
-            {_type: 'media', _key: 'i', kind: 'image', image: {_type: 'imageWithAlt', alt: 'Hidden alt words'}, caption: 'Pupils at Northgate'},
+            {
+              _type: 'media',
+              _key: 'i',
+              kind: 'image',
+              image: {
+                _type: 'responsiveImage',
+                desktopImage: {_type: 'image', alt: 'Hidden alt words'},
+                caption: 'Pupils at Northgate',
+              },
+            },
             {_type: 'buttonGroup', _key: 'b', buttons: [{_type: 'button', _key: 'b1', label: 'Read the report'}]},
           ]),
         ],
@@ -212,7 +222,11 @@ describe('search records: everything visible, in page order, whatever the data',
         _type: 'post',
         title: 'Pic',
         slug: {_type: 'slug', current: 'pic'},
-        mainImage: {_type: 'imageWithAlt', alt: 'Hero alt words', caption: 'Opening day in Leeds'},
+        mainImage: {
+          _type: 'responsiveImage',
+          desktopImage: {_type: 'image', alt: 'Hero alt words'},
+          caption: 'Opening day in Leeds',
+        },
         body: [block('b', 'Post body')],
       },
     ])

@@ -24,7 +24,7 @@ export const seo = defineType({
     defineField({
       name: 'image',
       title: 'Social share image',
-      type: 'imageWithAlt',
+      type: 'responsiveImage',
       description:
         'Shown when the page is shared (Open Graph / X cards). 1200 × 630 works best. Posts fall back to their main image.',
     }),

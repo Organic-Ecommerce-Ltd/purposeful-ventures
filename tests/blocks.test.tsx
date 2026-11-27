@@ -93,6 +93,38 @@ describe('hero', () => {
 })
 
 describe('text and media', () => {
+  const image = {
+    alt: 'A classroom',
+    asset: {_id: 'image-a-1200x900-jpg', metadata: {dimensions: {width: 1200, height: 900}}},
+  }
+
+  it('shows an image media with its alt text', () => {
+    const out = renderBlock({_type: 'textMedia', media: {kind: 'image', image}, content: richText(['Words'])})
+    expect(out).toMatch(/<img [^>]*alt="A classroom"/)
+  })
+
+  it('leaves out a media whose image isn’t chosen yet', () => {
+    const out = renderBlock({
+      _type: 'textMedia',
+      media: {kind: 'image', image: {asset: null}},
+      content: richText(['Words']),
+    })
+    expect(out).not.toContain('<img')
+    expect(out).not.toContain('<figure')
+  })
+
+  it('leaves out media from before the responsive types, rather than failing', () => {
+    for (const media of [
+      {kind: 'loop', video: {url: 'https://cdn.sanity.io/files/p/d/x.mp4'}},
+      {kind: 'embed', url: 'https://youtu.be/x', title: 'T'},
+    ]) {
+      const out = renderBlock({_type: 'textMedia', media, content: richText(['Words'])})
+      expect(out).toContain('Words')
+      expect(out).not.toContain('<video')
+      expect(out).not.toContain('<iframe')
+    }
+  })
+
   it('puts the media first in reading order, and on the right from md when asked', () => {
     const out = renderBlock({_type: 'textMedia', mediaPosition: 'right', ratio: '60-40', content: richText(['Words'])})
     expect(out).toContain('md:order-2')

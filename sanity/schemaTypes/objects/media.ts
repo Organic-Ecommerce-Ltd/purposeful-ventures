@@ -1,15 +1,18 @@
 import {ImageIcon} from '@sanity/icons/Image'
 import {defineField, defineType} from 'sanity'
 import {MEDIA_KINDS, studioList} from '../../richTextOptions'
-import {parseVideo} from '../../video'
 
-type MediaValue = {kind?: string; image?: {asset?: unknown}; video?: {asset?: unknown}; url?: string}
+type MediaValue = {
+  kind?: string
+  image?: {desktopImage?: {asset?: unknown}}
+  video?: {desktopVimeo?: string; desktopVideo?: {asset?: unknown}}
+}
 const kindOf = (parent: unknown) => (parent as MediaValue | undefined)?.kind ?? 'image'
 
 /**
  * THE image and video component: every image or video slot in every block, and media between paragraphs in
- * rich text. An image, a looping video (muted, with a pause control, its image as the poster), or a YouTube or
- * Vimeo video. Rendered by app/components/Media.tsx; query it with `mediaFragment`.
+ * rich text. An image (`responsiveImage`) or a video (`responsiveVideo`), each with its own version for phones.
+ * Rendered by app/components/Media.tsx; query it with `mediaFragment`.
  */
 export const media = defineType({
   name: 'media',
@@ -27,55 +30,42 @@ export const media = defineType({
     defineField({
       name: 'image',
       title: 'Image',
-      type: 'imageWithAlt',
-      description: 'For a looping video, the still shown before it plays and to anyone who prefers less motion.',
-      hidden: ({parent}) => kindOf(parent) === 'embed',
+      type: 'responsiveImage',
+      hidden: ({parent}) => kindOf(parent) !== 'image',
     }),
     defineField({
       name: 'video',
-      title: 'Video file',
-      type: 'file',
-      options: {accept: 'video/mp4,video/webm'},
-      description: 'A short MP4, without sound: it loops, muted.',
-      hidden: ({parent}) => kindOf(parent) !== 'loop',
+      title: 'Video',
+      type: 'responsiveVideo',
+      hidden: ({parent}) => kindOf(parent) !== 'video',
     }),
-    defineField({
-      name: 'url',
-      title: 'YouTube or Vimeo link',
-      type: 'url',
-      hidden: ({parent}) => kindOf(parent) !== 'embed',
-      validation: (rule) =>
-        rule.custom((value) =>
-          !value || parseVideo(value) ? true : 'Use a YouTube or Vimeo link, e.g. https://www.youtube.com/watch?v=...',
-        ),
-    }),
-    defineField({
-      name: 'title',
-      title: 'Video title',
-      type: 'string',
-      description: 'Describes the video for screen readers.',
-      hidden: ({parent}) => kindOf(parent) === 'image',
-    }),
-    defineField({name: 'caption', type: 'string', description: 'Optional. Shown under the media.'}),
-    defineField({name: 'display', title: 'Shape', type: 'imageDisplay'}),
   ],
   validation: (rule) =>
     rule.custom((value) => {
       const media = value as MediaValue | undefined
       if (!media) return true
       const kind = media.kind ?? 'image'
-      if (kind === 'image' && !media.image?.asset) return 'Choose an image.'
-      if (kind === 'loop' && !media.video?.asset) return 'Upload a video file.'
-      if (kind === 'loop' && !media.image?.asset) return 'Choose an image to show before the video plays.'
-      if (kind === 'embed' && !media.url) return 'Add a YouTube or Vimeo link.'
+      if (kind === 'image' && !media.image?.desktopImage?.asset) return 'Choose an image.'
+      if (kind === 'video' && !media.video?.desktopVimeo && !media.video?.desktopVideo?.asset) {
+        return 'Add a desktop video: a Vimeo file link or a file.'
+      }
       return true
     }),
   preview: {
-    select: {kind: 'kind', image: 'image', alt: 'image.alt', title: 'title', url: 'url'},
-    prepare: ({kind, image, alt, title, url}) => ({
-      title: (kind === 'image' ? alt : title) || (kind === 'embed' ? url : undefined) || 'Media',
-      subtitle: MEDIA_KINDS.find((option) => option.value === (kind ?? 'image'))?.title,
-      media: image,
-    }),
+    select: {
+      kind: 'kind',
+      image: 'image.desktopImage',
+      alt: 'image.desktopImage.alt',
+      overlay: 'video.overlayImage.desktopImage',
+      overlayAlt: 'video.overlayImage.desktopImage.alt',
+    },
+    prepare: ({kind, image, alt, overlay, overlayAlt}) => {
+      const isVideo = kind === 'video'
+      return {
+        title: (isVideo ? overlayAlt : alt) || 'Media',
+        subtitle: MEDIA_KINDS.find((option) => option.value === (kind ?? 'image'))?.title,
+        media: isVideo ? overlay : image,
+      }
+    },
   },
 })

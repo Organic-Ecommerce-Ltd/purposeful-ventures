@@ -9,7 +9,6 @@ import {DraftModeProvider} from '../app/lib/sanity/draftMode'
 import {STEGA_RUN} from '../scripts/stega.mjs'
 import {
   frameMedia,
-  imageDisplayProps,
   imageFrames,
   layoutMaxWidth,
   MOBILE_IMAGE_UNTIL,
@@ -161,20 +160,9 @@ describe('<SanityImage> without a mobile version', () => {
   })
 })
 
-describe('an editor’s display choices (imageDisplay)', () => {
-  it('become <SanityImage> props', () => {
-    expect(imageDisplayProps(null)).toEqual({aspectRatio: undefined, fit: 'cover'})
-    expect(imageDisplayProps({aspectRatio: '16:9', fit: 'contain'})).toEqual({aspectRatio: 16 / 9, fit: 'contain'})
-    expect(imageDisplayProps({aspectRatio: '16:9', mobileAspectRatio: '4:5'})).toEqual({
-      aspectRatio: {base: 4 / 5, md: 16 / 9},
-      fit: 'cover',
-    })
-    // Anything not on the list is ignored, so a stray value can't break the page.
-    expect(imageDisplayProps({aspectRatio: 'huge', fit: 'stretch'})).toEqual({aspectRatio: undefined, fit: 'cover'})
-  })
-
-  it('can give phones a shape and leave larger screens as cropped', () => {
-    expect(describeFrames(imageFrames(wide, imageDisplayProps({mobileAspectRatio: '1:1'}).aspectRatio))).toEqual([
+describe('a shape a block gives phones only', () => {
+  it('leaves larger screens as cropped', () => {
+    expect(describeFrames(imageFrames(wide, {base: 1, md: null}))).toEqual([
       {from: 'base', image: 'main', ratio: 1, forced: true},
       {from: 'md', image: 'main', ratio: 1.5, forced: false},
     ])
@@ -292,7 +280,7 @@ describe('where an image’s srcset stops', () => {
 })
 
 describe('a block that always fills its shape (the hero)', () => {
-  const media = {kind: 'image', image: wide, display: {aspectRatio: '1:1', fit: 'contain'}}
+  const media = {kind: 'image', image: {...wide, fitImage: false}}
 
   it('overrides the editor’s choice of contain with cover', () => {
     const chosen = renderToStaticMarkup(createElement(Media, {media, layout: 'full', fill: true}))

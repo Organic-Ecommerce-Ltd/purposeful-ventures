@@ -2,7 +2,7 @@ import {defineQuery} from 'groq'
 import {DOCUMENT_HREF_GROQ, PAGE_ANCESTORS_GROQ, PAGE_BY_PATH_FILTER, PAGE_HREF_GROQ} from '../../../sanity/pagePaths'
 import {SITE_SETTINGS_ID, SITE_SETTINGS_TYPE} from '../../../sanity/siteConfig'
 import {
-  imageFragment,
+  responsiveImageFragment,
   linkFragment,
   mediaFragment,
   linkWithLabelFragment,
@@ -79,7 +79,7 @@ export const POSTS_QUERY = defineQuery(/* groq */ `{
     "slug": slug.current,
     publishedAt,
     excerpt,
-    mainImage{ ${imageFragment} }
+    mainImage{ ${responsiveImageFragment} }
   }
 }`)
 
@@ -90,7 +90,7 @@ export const POST_QUERY = defineQuery(/* groq */ `
     publishedAt,
     _updatedAt,
     excerpt,
-    mainImage{ ${imageFragment} },
+    mainImage{ ${responsiveImageFragment} },
     body[] ${richTextFragment},
     ${seoFragment}
   }
@@ -107,12 +107,12 @@ export const SITEMAP_QUERY = defineQuery(/* groq */ `
     _updatedAt,
     "hidden": seo.noIndex == true,
     "path": ${DOCUMENT_HREF_GROQ},
-    "images": array::compact([mainImage.asset->url, seo.image.asset->url])
-      + coalesce(body[_type == "media"].image.asset->url, [])
-      + coalesce(pageBuilder[enabled != false].media.image.asset->url, [])
-      + coalesce(pageBuilder[enabled != false].content[_type == "media"].image.asset->url, [])
-      + coalesce(pageBuilder[_type == "reference"]->block[enabled != false].media.image.asset->url, [])
-      + coalesce(pageBuilder[_type == "reference"]->block[enabled != false].content[_type == "media"].image.asset->url, [])
+    "images": array::compact([mainImage.desktopImage.asset->url, seo.image.desktopImage.asset->url])
+      + coalesce(body[_type == "media"].image.desktopImage.asset->url, [])
+      + coalesce(pageBuilder[enabled != false].media.image.desktopImage.asset->url, [])
+      + coalesce(pageBuilder[enabled != false].content[_type == "media"].image.desktopImage.asset->url, [])
+      + coalesce(pageBuilder[_type == "reference"]->block[enabled != false].media.image.desktopImage.asset->url, [])
+      + coalesce(pageBuilder[_type == "reference"]->block[enabled != false].content[_type == "media"].image.desktopImage.asset->url, [])
   }
 `)
 
@@ -132,7 +132,7 @@ export const REDIRECT_QUERY = defineQuery(/* groq */ `
 const searchRichTextFragment = /* groq */ `{
   _type,
   _type == "block" => { style, "children": children[]{ text } },
-  _type == "media" => { title, caption },
+  _type == "media" => { "caption": image.caption },
   _type == "quote" => { quote, name, role, organisation },
   _type == "stat" => { number, label, source },
   _type == "buttonGroup" => { "buttons": buttons[]{ label } },

@@ -60,10 +60,7 @@ const spanText = (block: Item) =>
  */
 const RICH_TEXT_TEXT = {
   block: (item, text) => add(text, spanText(item), HEADING_STYLES.has(asString(item.style)) ? 'headings' : 'body'),
-  media: (item, text) => {
-    add(text, item.title, 'body')
-    add(text, item.caption, 'body')
-  },
+  media: (item, text) => add(text, item.caption, 'body'),
   quote: (item, text) => addFields(text, item, ['quote', 'name', 'role', 'organisation']),
   stat: (item, text) => addFields(text, item, ['number', 'label', 'source']),
   buttonGroup: (item, text) => {

@@ -34,22 +34,23 @@ export const linkWithLabelFragment = /* groq */ `
 `
 
 /**
- * An `imageWithAlt`, with what <SanityImage> needs: the intrinsic dimensions (so the browser
- * can reserve space and there is no layout shift) and the blur-up placeholder.
+ * A `responsiveImage`, in the shape <SanityImage> reads (`SanityImageData`): the desktop image's intrinsic
+ * dimensions (so the browser can reserve space and there is no layout shift), blur-up placeholder, alt text,
+ * hotspot and crop; the mobile image as `mobile`; the caption; and the editor's Fit and Lazy load.
  */
-export const imageFragment = /* groq */ `
-  asset->{
+export const responsiveImageFragment = /* groq */ `
+  "asset": desktopImage.asset->{
     _id,
     metadata{
       lqip,
       dimensions{ width, height }
     }
   },
-  alt,
+  "alt": desktopImage.alt,
+  "hotspot": desktopImage.hotspot,
+  "crop": desktopImage.crop,
   caption,
-  hotspot,
-  crop,
-  mobile{
+  "mobile": mobileImage{
     asset->{
       _id,
       metadata{
@@ -59,31 +60,23 @@ export const imageFragment = /* groq */ `
     },
     hotspot,
     crop
-  }
-`
-
-/**
- * An `imageDisplay`: how a block shows its image (shape, and cover or contain). Use it as
- * `imageDisplay{ ${imageDisplayFragment} }`, then `imageDisplayProps` (app/lib/sanity/image.ts).
- */
-export const imageDisplayFragment = /* groq */ `
-  aspectRatio,
-  mobileAspectRatio,
-  fit
+  },
+  fitImage,
+  lazyLoad
 `
 
 /**
  * A share image (Open Graph, X, and a post's structured data): what `socialImage` and `structuredDataImages`
- * need, and no more. Unlike `imageFragment`, no blur-up placeholder or caption: it is never shown on the page.
+ * need, and no more. Unlike `responsiveImageFragment`, no blur-up placeholder or caption: it is never shown on the page.
  */
 export const shareImageFragment = /* groq */ `
-  asset->{
+  "asset": desktopImage.asset->{
     _id,
     metadata{ dimensions{ width, height } }
   },
-  alt,
-  hotspot,
-  crop
+  "alt": desktopImage.alt,
+  "hotspot": desktopImage.hotspot,
+  "crop": desktopImage.crop
 `
 
 export const seoFragment = /* groq */ `
@@ -113,17 +106,22 @@ export const buttonFragment = /* groq */ `
 `
 
 /**
- * A `media` (image, looping video or embedded video), for <Media> (app/components/Media.tsx). Use it as
- * `media{ ${mediaFragment} }`.
+ * A `responsiveVideo`, for <ResponsiveVideo> (app/components/ResponsiveVideo.tsx): where each screen's video
+ * plays from (an upload wins over a Vimeo file link), and the overlay image.
+ */
+export const responsiveVideoFragment = /* groq */ `
+  "desktop": coalesce(desktopVideo.asset->url, desktopVimeo),
+  "mobile": coalesce(mobileVideo.asset->url, mobileVimeo),
+  overlayImage{ ${responsiveImageFragment} }
+`
+
+/**
+ * A `media` (an image or a video), for <Media> (app/components/Media.tsx). Use it as `media{ ${mediaFragment} }`.
  */
 export const mediaFragment = /* groq */ `
   kind,
-  image{ ${imageFragment} },
-  "video": video.asset->{ url, mimeType },
-  url,
-  title,
-  caption,
-  display{ ${imageDisplayFragment} }
+  image{ ${responsiveImageFragment} },
+  video{ ${responsiveVideoFragment} }
 `
 
 /**
@@ -141,7 +139,7 @@ export const documentCardFragment = /* groq */ `
     _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }
   },
   "media": coalesce(media, pageBuilder[_type == "hero" && enabled != false][0].media){ ${mediaFragment} },
-  "image": mainImage{ ${imageFragment} }
+  "image": mainImage{ ${responsiveImageFragment} }
 `
 
 /** A card grid's fields (the block's, and the card grid component's in rich text). */
@@ -208,7 +206,7 @@ export const feedItemFragment = /* groq */ `
   "summary": coalesce(summary, excerpt),
   "date": coalesce(date, publishedAt),
   media{ ${mediaFragment} },
-  "image": coalesce(mainImage, logo){ ${imageFragment} },
+  "image": coalesce(mainImage, logo){ ${responsiveImageFragment} },
   "tags": tags[]->{ _id, title, group },
   "tagRefs": tags[]._ref,
   "file": file.asset->{ url, size, extension },
@@ -351,7 +349,7 @@ export const peopleGridFragment = /* groq */ `
     showFilter,
     "portfolio": portfolio._ref,
     "people": *[_type == "person" && optIn == true] | order(order asc, title asc) [0...200]{
-      _id, title, role, groups, photo{ ${imageFragment} }, "tagRefs": tags[]._ref
+      _id, title, role, groups, photo{ ${responsiveImageFragment} }, "tagRefs": tags[]._ref
     },
     ${sectionSettingsFragment}
   }

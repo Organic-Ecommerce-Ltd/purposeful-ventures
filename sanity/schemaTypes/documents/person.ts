@@ -12,7 +12,7 @@ export const person = defineType({
   fields: [
     defineField({name: 'title', title: 'Full name', type: 'string', validation: (rule) => rule.required()}),
     defineField({name: 'role', type: 'string'}),
-    defineField({name: 'photo', type: 'imageWithAlt'}),
+    defineField({name: 'photo', type: 'responsiveImage'}),
     defineField({
       name: 'groups',
       title: 'Teams',
@@ -41,5 +41,5 @@ export const person = defineType({
       ],
     },
   ],
-  preview: {select: {title: 'title', subtitle: 'role', media: 'photo'}},
+  preview: {select: {title: 'title', subtitle: 'role', media: 'photo.desktopImage'}},
 })

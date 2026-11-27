@@ -14,7 +14,7 @@ export const organisation = defineType({
   icon: UsersIcon,
   fields: [
     defineField({name: 'title', title: 'Name', type: 'string', validation: (rule) => rule.required()}),
-    defineField({name: 'logo', type: 'imageWithAlt'}),
+    defineField({name: 'logo', type: 'responsiveImage'}),
     defineField({name: 'website', type: 'url'}),
     defineField({
       name: 'organisationType',
@@ -32,5 +32,5 @@ export const organisation = defineType({
     }),
     tagsField,
   ],
-  preview: {select: {title: 'title', subtitle: 'organisationType', media: 'logo'}},
+  preview: {select: {title: 'title', subtitle: 'organisationType', media: 'logo.desktopImage'}},
 })

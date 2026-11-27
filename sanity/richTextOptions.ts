@@ -99,36 +99,12 @@ export const VIDEO_ASPECTS = [
 export type VideoAspect = ValueOf<typeof VIDEO_ASPECTS>
 
 // ---------------------------------------------------------------------------------------------
-// Image display (the `imageDisplay` type, which a block puts next to an image to let editors choose)
-// ---------------------------------------------------------------------------------------------
-
-/** How an image fills its shape. */
-export const IMAGE_FITS = [
-  {title: 'Cover: fill the shape, cropped around the focal point', value: 'cover'},
-  {title: 'Contain: the whole image, inside the shape', value: 'contain'},
-] as const satisfies readonly Option[]
-export type ImageFit = ValueOf<typeof IMAGE_FITS>
-
-/** The shape an image is shown in. `original` keeps the shape the editor cropped it to. */
-export const IMAGE_RATIOS = [
-  {title: 'As cropped', value: 'original'},
-  {title: 'Widescreen (16:9)', value: '16:9'},
-  {title: 'Landscape (3:2)', value: '3:2'},
-  {title: 'Standard (4:3)', value: '4:3'},
-  {title: 'Square (1:1)', value: '1:1'},
-  {title: 'Portrait (4:5)', value: '4:5'},
-  {title: 'Tall (2:3)', value: '2:3'},
-] as const satisfies readonly Option[]
-export type ImageRatio = ValueOf<typeof IMAGE_RATIOS>
-
-// ---------------------------------------------------------------------------------------------
 // Media (the `media` type: the one image and video component)
 // ---------------------------------------------------------------------------------------------
 
 export const MEDIA_KINDS = [
   {title: 'Image', value: 'image'},
-  {title: 'Looping video', value: 'loop'},
-  {title: 'Embedded video (YouTube or Vimeo)', value: 'embed'},
+  {title: 'Video', value: 'video'},
 ] as const satisfies readonly Option[]
 export type MediaKind = ValueOf<typeof MEDIA_KINDS>
 

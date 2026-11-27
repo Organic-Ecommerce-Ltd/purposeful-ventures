@@ -12,8 +12,6 @@ import {page} from './documents/page'
 import {post} from './documents/post'
 import {redirect} from './documents/redirect'
 import {siteSettings} from './documents/siteSettings'
-import {imageDisplay} from './objects/imageDisplay'
-import {imageWithAlt} from './objects/imageWithAlt'
 import {link, linkWithLabel} from './objects/link'
 import {navItem} from './objects/navItem'
 import {button, buttonGroup} from './objects/richTextObjects'
@@ -50,10 +48,8 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   // shared types
   richText,
   seo,
-  imageWithAlt,
   responsiveImage,
   responsiveVideo,
-  imageDisplay,
   media,
   quote,
   stat,

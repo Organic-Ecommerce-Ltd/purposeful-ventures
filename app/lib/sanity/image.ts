@@ -1,6 +1,5 @@
 import {stegaClean} from '@sanity/client/stega'
 import {createImageUrlBuilder, type SanityImageSource} from '@sanity/image-url'
-import {findOption, IMAGE_FITS, IMAGE_RATIOS, pickOption, type ImageFit} from '../../../sanity/richTextOptions'
 import {BREAKPOINTS, CONTENT_WIDTH, GUTTER, PROSE_WIDTH, type Breakpoint} from '../layout'
 import {getPublicEnv} from '../../../sanity/env'
 
@@ -12,7 +11,7 @@ const builder = createImageUrlBuilder({projectId, dataset})
 export const urlFor = (source: SanityImageSource) => builder.image(source)
 
 /**
- * The shape `imageFragment` (app/lib/sanity/fragments.ts) returns for an `imageWithAlt`.
+ * The shape `responsiveImageFragment` (app/lib/sanity/fragments.ts) returns for a `responsiveImage`.
  * Structural on purpose: every generated query type that includes the fragment fits it.
  */
 export interface SanityImageData {
@@ -132,7 +131,11 @@ const minWidth = (size: ScreenSize) => (size === 'base' ? 0 : BREAKPOINTS[size])
  */
 export type AspectRatio = number | ({base?: number | null} & Partial<Record<Breakpoint, number | null>>)
 
-export type {ImageFit}
+/**
+ * How an image fills its shape: `cover` fills it, cropped around the hotspot; `contain` shows the whole image
+ * inside it. Editors choose with Fit Image (on: cover); a block can fix one.
+ */
+export type ImageFit = 'cover' | 'contain'
 
 /** How an image is shown from one screen size up, until the next frame takes over. */
 export interface ImageFrame {
@@ -326,39 +329,4 @@ export function socialImage(image: SanityImageData | null | undefined) {
     height: 630,
     alt: image.alt ?? undefined,
   }
-}
-
-// ---------------------------------------------------------------------------------------------
-// An editor's choices: the `imageDisplay` type
-// ---------------------------------------------------------------------------------------------
-
-/** An `imageDisplay` (sanity/schemaTypes/objects/imageDisplay.ts) as `imageDisplayFragment` returns it. */
-export interface ImageDisplayValue {
-  aspectRatio?: string | null
-  mobileAspectRatio?: string | null
-  fit?: string | null
-}
-
-/** `16:9` -> 16 / 9. Undefined for `original` (the image's own shape), and anything not on the list. */
-function ratioOf(value: string | null | undefined): number | undefined {
-  const ratio = findOption(IMAGE_RATIOS, value ? stegaClean(value) : value)
-  if (!ratio || ratio === 'original') return undefined
-  const [width, height] = ratio.split(':').map(Number)
-  return width / height
-}
-
-/**
- * <SanityImage> props from an editor's choices, so a block passes them straight on:
- * `<SanityImage image={block.image} layout="half" {...imageDisplayProps(block.imageDisplay)} />`.
- */
-export function imageDisplayProps(display: ImageDisplayValue | null | undefined): {
-  aspectRatio?: AspectRatio
-  fit: ImageFit
-} {
-  const fit = pickOption(IMAGE_FITS, display?.fit ? stegaClean(display.fit) : display?.fit, 'cover')
-  const ratio = ratioOf(display?.aspectRatio)
-  const onPhones = ratioOf(display?.mobileAspectRatio)
-  if (onPhones === undefined) return {aspectRatio: ratio, fit}
-  // A different shape on phones; from MOBILE_IMAGE_UNTIL up, the chosen shape or the image's own (null).
-  return {aspectRatio: {base: onPhones, [MOBILE_IMAGE_UNTIL]: ratio ?? null}, fit}
 }

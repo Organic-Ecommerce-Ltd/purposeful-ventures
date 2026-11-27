@@ -24,7 +24,7 @@ export const card = defineType({
     defineField({name: 'media', type: 'media', description: 'Optional image or icon.'}),
   ],
   preview: {
-    select: {title: 'title', linked: 'link.internal.title', url: 'link.url', media: 'media.image'},
+    select: {title: 'title', linked: 'link.internal.title', url: 'link.url', media: 'media.image.desktopImage'},
     prepare: ({title, linked, url, media}) => ({title: title || linked || url || 'Card', media}),
   },
 })

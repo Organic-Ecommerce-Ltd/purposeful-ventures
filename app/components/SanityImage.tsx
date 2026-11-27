@@ -42,7 +42,7 @@ type SizeProps =
 
 type SanityImageProps = NativeImgProps &
   SizeProps & {
-    /** An `imageWithAlt` as returned by `imageFragment`. Renders nothing if there is no image. */
+    /** A `responsiveImage` as returned by `responsiveImageFragment`. Renders nothing if there is no image. */
     image: SanityImageData | null | undefined
 
     /**

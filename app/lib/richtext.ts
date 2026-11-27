@@ -1,7 +1,7 @@
 import {stegaClean} from '@sanity/client/stega'
 import {toPlainText} from '@portabletext/react'
 import {slugify} from '../../sanity/slugify'
-import type {ImageDisplayValue, SanityImageData} from './sanity/image'
+import type {SanityImageData} from './sanity/image'
 import type {ButtonValue, LinkValue} from './sanity/links'
 
 /**
@@ -28,15 +28,18 @@ export interface RichTextBlock {
   }> | null
 }
 
-/** The `media` type (image, looping video or embedded video) as `mediaFragment` returns it. */
+/** A `responsiveVideo` as `responsiveVideoFragment` returns it: where each screen's video plays from. */
+export interface VideoValue {
+  desktop?: string | null
+  mobile?: string | null
+  overlayImage?: SanityImageData | null
+}
+
+/** The `media` type (an image or a video) as `mediaFragment` returns it. */
 export interface MediaValue {
   kind?: string | null
   image?: SanityImageData | null
-  video?: {url?: string | null; mimeType?: string | null} | null
-  url?: string | null
-  title?: string | null
-  caption?: string | null
-  display?: ImageDisplayValue | null
+  video?: VideoValue | null
 }
 
 export interface RichTextMedia extends MediaValue {
@@ -119,13 +122,7 @@ export interface RichTextCards extends CardsValue {
 }
 
 export type RichTextNode =
-  | RichTextBlock
-  | RichTextMedia
-  | RichTextQuote
-  | RichTextStat
-  | RichTextButtonGroup
-  | RichTextEmbed
-  | RichTextCards
+  RichTextBlock | RichTextMedia | RichTextQuote | RichTextStat | RichTextButtonGroup | RichTextEmbed | RichTextCards
 
 export type RichTextValue = ReadonlyArray<RichTextNode>
 
@@ -147,13 +144,14 @@ function cleanBlock(block: RichTextBlock): RichTextBlock {
   }
 }
 
-/** A media value with its structural strings (kind, link, shape) cleaned: the caption and title keep their stega. */
+/** A media value with its structural strings (its kind and video addresses) cleaned: the caption keeps its stega. */
 export function cleanMedia<T extends MediaValue>(media: T): T {
   return {
     ...media,
     kind: clean(media.kind),
-    url: clean(media.url),
-    display: media.display ? (stegaClean(media.display) as ImageDisplayValue) : media.display,
+    video: media.video
+      ? {...media.video, desktop: clean(media.video.desktop), mobile: clean(media.video.mobile)}
+      : media.video,
   }
 }
 
@@ -182,7 +180,11 @@ export function cleanRichText(value: RichTextValue): RichTextValue {
       case 'embedSource':
         return {...node, provider: clean(node.provider), url: clean(node.url)}
       case 'cards':
-        return {...node, columns: clean(node.columns), items: node.items?.map((item) => ({...item, media: item.media && cleanMedia(item.media)}))}
+        return {
+          ...node,
+          columns: clean(node.columns),
+          items: node.items?.map((item) => ({...item, media: item.media && cleanMedia(item.media)})),
+        }
       default:
         return node
     }

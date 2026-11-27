@@ -40,5 +40,5 @@ export const caseStudy = defineType({
     defineField({name: 'seo', type: 'seo'}),
   ],
   orderings: [{title: 'Newest first', name: 'dateDesc', by: [{field: 'date', direction: 'desc'}]}],
-  preview: {select: {title: 'title', subtitle: 'outcome', media: 'media.image'}},
+  preview: {select: {title: 'title', subtitle: 'outcome', media: 'media.image.desktopImage'}},
 })

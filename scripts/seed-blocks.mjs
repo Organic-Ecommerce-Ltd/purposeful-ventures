@@ -105,13 +105,20 @@ const IMAGES = {
   logo: [400, 200],
 }
 
-/** An `imageWithAlt` the import uploads from the placeholder file. */
-const image = (shape, alt) => ({
-  _type: 'imageWithAlt',
-  alt,
-  _sanityAsset: `image@${pathToFileURL(resolve(IMAGE_DIR, `${shape}.png`)).href}`,
+/** A `responsiveImage` whose desktop image the import uploads from the placeholder file. */
+const image = (shape, alt, extra = {}) => ({
+  _type: 'responsiveImage',
+  desktopImage: {
+    _type: 'image',
+    alt,
+    _sanityAsset: `image@${pathToFileURL(resolve(IMAGE_DIR, `${shape}.png`)).href}`,
+  },
+  fitImage: true,
+  lazyLoad: true,
+  ...extra,
 })
-const media = (shape, alt, extra = {}) => ({_type: 'media', kind: 'image', image: image(shape, alt), ...extra})
+/** A `media` image; `extra` (such as a caption) goes on the image. */
+const media = (shape, alt, extra = {}) => ({_type: 'media', kind: 'image', image: image(shape, alt, extra)})
 
 // ---------------------------------------------------------------------------------------
 // Content documents
@@ -246,7 +253,7 @@ const PAGE = {
         p(LOREM),
         buttons(button('Primary action', '/contact')),
       ],
-      media: media('landscape', 'Placeholder image or looping video, 4:3'),
+      media: media('landscape', 'Placeholder image or video, 4:3'),
     }),
     section('hero', {
       variant: 'media',
