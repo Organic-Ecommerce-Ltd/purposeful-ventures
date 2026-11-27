@@ -31,12 +31,16 @@ export const media = defineType({
       name: 'image',
       title: 'Image',
       type: 'responsiveImage',
+      // Always open: it is the only thing in the media besides the choice of kind.
+      options: {collapsible: false},
       hidden: ({parent}) => kindOf(parent) !== 'image',
     }),
     defineField({
       name: 'video',
       title: 'Video',
       type: 'responsiveVideo',
+      // Always open: it is the only thing in the media besides the choice of kind.
+      options: {collapsible: false},
       hidden: ({parent}) => kindOf(parent) !== 'video',
     }),
   ],

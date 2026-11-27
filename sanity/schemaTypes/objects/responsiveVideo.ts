@@ -67,7 +67,7 @@ export const responsiveVideo = defineType({
       name: 'desktopVimeo',
       title: 'Desktop Vimeo',
       type: 'url',
-      description: 'Vimeo’s file link for the video, or upload a file below.',
+      description: "Vimeo's file link for the video, or upload a file below.",
       validation: (rule) =>
         rule.custom((value: string | undefined, context) => (isHidden(context) ? true : validateVimeoFileLink(value))),
     }),

@@ -83,6 +83,12 @@ describe('images and media', () => {
     expect(fieldOf('media', 'video')?.type).toBe('responsiveVideo')
   })
 
+  it('show media’s image and video open, never folded away', () => {
+    for (const name of ['image', 'video']) {
+      expect((fieldOf('media', name) as {options?: {collapsible?: boolean}})?.options?.collapsible, name).toBe(false)
+    }
+  })
+
   it('use the responsive image for post images, photos, logos and share images', () => {
     expect(fieldOf('post', 'mainImage')?.type).toBe('responsiveImage')
     expect(fieldOf('person', 'photo')?.type).toBe('responsiveImage')
