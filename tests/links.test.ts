@@ -6,7 +6,7 @@ import {Buttons} from '../app/components/Buttons'
 import {SmartLink} from '../app/components/SmartLink'
 import {linkTarget, type LinkValue} from '../app/lib/sanity/links'
 import {mailtoHref, telHref, validateAnchor, validatePhone, withAnchor} from '../sanity/linkRule'
-import {isLinkComplete} from '../sanity/schemaTypes/objects/link'
+import {isLinkComplete, link} from '../sanity/schemaTypes/objects/link'
 
 const html = (element: ReactNode) => renderToStaticMarkup(createElement(MemoryRouter, null, element))
 type SmartLinkProps = Parameters<typeof SmartLink>[0]
@@ -52,6 +52,20 @@ describe('where a link goes', () => {
   it('opens in a new tab only where that makes sense', () => {
     expect(linkTarget({linkType: 'url', href: 'https://example.com', newTab: true})?.newTab).toBe(true)
     expect(linkTarget({linkType: 'internal', href: '/contact', newTab: true})?.newTab).toBe(false)
+    // A file downloads, so there's no tab to open (even on links saved when files offered one).
+    expect(linkTarget({linkType: 'file', href: 'https://cdn.sanity.io/files/p/d/abc.pdf', newTab: true})?.newTab).toBe(
+      false,
+    )
+  })
+
+  it('offers editors a new tab only for web addresses', () => {
+    const newTab = (link.fields as Array<{name: string; hidden?: (context: object) => boolean}>).find(
+      (field) => field.name === 'newTab',
+    )
+    const hiddenFor = (linkType: string) => newTab?.hidden?.({parent: {linkType}})
+    expect(hiddenFor('url')).toBe(false)
+    expect(hiddenFor('file')).toBe(true)
+    expect(hiddenFor('internal')).toBe(true)
   })
 
   it('cleans what editors type', () => {

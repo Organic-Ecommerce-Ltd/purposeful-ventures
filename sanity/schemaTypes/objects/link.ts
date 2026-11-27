@@ -124,7 +124,8 @@ const linkFields = [
     title: 'Open in a new tab',
     type: 'boolean',
     initialValue: false,
-    hidden: onlyFor('url', 'file'),
+    // Not for files: they download, so there's no tab to open.
+    hidden: onlyFor('url'),
   }),
 ]
 

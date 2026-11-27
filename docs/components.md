@@ -129,7 +129,7 @@ destination. Editors choose:
 | **Phone** | a number as people write it: `+44 20 7946 0000` | `tel:+442079460000` |
 | **File download** | an upload | the file on Sanity's CDN, downloaded with its original name |
 
-Web addresses and files can open in a new tab. Menus, redirects and calls to action use the link as it is.
+Web addresses can open in a new tab; files always download, on report cards too. Menus, redirects and calls to action use the link as it is.
 Things that show a link dress it up themselves:
 
 - **Words in rich text** are underlined, as Tailwind Typography styles links.

@@ -215,6 +215,22 @@ describe('content feed', () => {
     expect(out).toContain('href="/insights/announcements/maths"')
     expect(out).toContain('3 min read')
   })
+
+  it('downloads a report’s file, rather than opening it', () => {
+    const out = renderBlock({
+      _type: 'contentFeed',
+      candidates: [
+        {
+          _id: 'r',
+          _type: 'report',
+          title: 'Annual review',
+          file: {url: 'https://cdn.sanity.io/files/p/d/review.pdf', size: 2400000, extension: 'pdf'},
+        },
+      ],
+    })
+    expect(out).toContain('href="https://cdn.sanity.io/files/p/d/review.pdf?dl="')
+    expect(out).toMatch(/<a [^>]*download=""/)
+  })
 })
 
 describe('logo wall', () => {

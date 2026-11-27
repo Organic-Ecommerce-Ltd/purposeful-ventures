@@ -3,7 +3,7 @@ import {Container} from '../Container'
 import {Media} from '../Media'
 import {SmartLink} from '../SmartLink'
 import {BlockHeader} from './BlockHeader'
-import {itemHref, Tags} from './FeedCard'
+import {itemLink, Tags} from './FeedCard'
 import {headingLevelAt, Section} from './Section'
 import type {BlockProps} from './types'
 
@@ -66,10 +66,10 @@ export function FeaturedStoriesBlock({block, index, dataSanity}: BlockProps<'fea
 }
 
 function StoryLink({item}: {item: FeedItem}) {
-  const href = itemHref(item)
-  return href ? (
+  const link = itemLink(item)
+  return link ? (
     <SmartLink
-      href={href}
+      link={link}
       className="after:absolute after:inset-0 hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
     >
       {item.title}

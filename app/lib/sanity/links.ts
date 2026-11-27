@@ -56,7 +56,7 @@ export function linkTarget(link: LinkValue | null | undefined): LinkTarget | nul
   if (!parsed) return null
   return {
     ...parsed,
-    newTab: Boolean(link.newTab) && (type === 'url' || type === 'file'),
+    newTab: Boolean(link.newTab) && type === 'url',
     download: type === 'file',
   }
 }
