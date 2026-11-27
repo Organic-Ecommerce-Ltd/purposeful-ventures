@@ -35,7 +35,7 @@ it (published vs draft perspectives, stega in draft mode).
 | `responsiveMedia` | the responsive image's and video's fields, alt text required, share images' fields, MP4/M4V only, Vimeo file links only |
 | `responsiveVideo` | the mobile file for phones and the desktop one for larger screens, one file everywhere when there is one, the overlay image and the video's name, stega cleaned from links |
 | `breadcrumbs` | a page's trail, top first, and the component's markup |
-| `migrations` | `unify-links` converts every old link and button shape; `responsive-media` moves media and images to the responsive types and reports what it drops; each changes nothing the second time |
+| `migrations` | `responsive-media` moves media and images to the responsive types and reports what it drops, and changes nothing the second time |
 
 To test a new query, add a document or two to a dataset and call `createContentLoader(memorySource(documents))`. The
 type-level check in [tests/queryTypes.ts](../tests/queryTypes.ts) runs with `npm run typecheck`, over every query in

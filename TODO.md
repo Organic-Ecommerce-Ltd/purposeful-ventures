@@ -8,19 +8,11 @@ in [docs/](docs), and the glossary in [CONTEXT.md](CONTEXT.md). Run `npm run che
 
 ## Before the first deploy
 
-- [ ] **Put the project under git.** It isn't a repository yet, and Netlify deploys from one. `.gitignore` already
-  keeps out `.env`, `.env.*`, `node_modules`, build output and `.seed`. Commit `sanity.types.ts` and `schema.json`:
-  they are generated, but the build and tests read them (and CI checks they are current).
-
 - [ ] **Run the account steps for the real project.** `npx sanity login`, `npm run setup` (project, Viewer token, CORS
   for localhost, `.env`), `npm run schema:deploy`. Once the site is live: `npm run setup -- --site https://<site>` and
   `npx sanity deploy --external --url https://<site>/studio`. See the README's Quick start and
   [docs/studio-and-deploying.md](docs/studio-and-deploying.md). `npm run setup` has only been tried with `--dry-run`:
   if a step fails, do that step by hand (the README has them) and run it again; it keeps what `.env` already has.
-
-- [ ] **Pin the Studio's version.** `sanity build` warns "No appId configured", so the Studio follows the latest
-  auto-update channel. After the first deploy, add `deployment.appId` to [sanity.cli.ts](sanity.cli.ts) (from
-  sanity.io/manage → Studios) to control when Studio updates land.
 
 - [ ] **Check on the first deploy preview** what can only be checked on Netlify:
   - **The Studio comes from the CDN.** Refresh on a deep link such as `/studio/structure/page`: the Studio loads, and
@@ -111,6 +103,11 @@ The wireframes' 15 blocks, the content types and the neutral styling are built (
 ## Decided against
 
 Recorded so they aren't suggested again without a new reason.
+
+- **Pinning the Studio's version.** The Studio auto-updates (`deployment.autoUpdates` in
+  [sanity.cli.ts](sanity.cli.ts)), and that is wanted: Sanity's fixes and features arrive without a deploy. The
+  build's "No appId configured" warning only means it follows the latest auto-update channel. Keep the local `sanity`
+  package close to what the Studio runs (`npm update`), so `npm run dev` doesn't warn about the difference.
 
 - **Preloading the live-preview code for editors.** In draft mode `app/entry.client.tsx` downloads
   [app/lib/sanity/live.tsx](app/lib/sanity/live.tsx) before hydrating, one round trip after the page's own scripts. A

@@ -56,7 +56,7 @@ that uses an image:
 
 - **No `aspectRatio`:** each version keeps the shape the editor cropped it to (say, 4:5 on phones and 3:2 on
   desktop), with the right `width` and `height` on each, so nothing shifts.
-- **With `aspectRatio`:** the layout's shape wins, and the mobile version is cropped to it around its own hotspot.
+- **With `aspectRatio`:** the layout's shape wins, and the mobile image is cropped to it around its own hotspot.
 - **`fill`:** the focal point and the blurred placeholder switch with the version.
 - **`priority`:** each version is preloaded only for the screens that show it.
 - The alt text and caption are the desktop image's: both show the same thing.
@@ -101,7 +101,8 @@ The components between paragraphs are the same components blocks use: `<Media>`,
 **Adding a choice** (a style, a component): add it to [sanity/richTextOptions.ts](../sanity/richTextOptions.ts). The
 Studio offers it straight away. TypeScript then refuses to compile until the renderer in `RichText.tsx` handles it (its
 tables are typed by the vocabulary). Existing content keeps working: values that aren't in the vocabulary render with
-the default look. Removing a choice means moving existing content: see `migrations/wireframe-vocabulary`.
+the default look. Removing a choice means moving existing content with a migration: see `migrations/responsive-media`
+for one, tested in `tests/migrations.test.ts`.
 
 ## `<Media>`
 
@@ -170,10 +171,6 @@ link with `link{ ${linkFragment} }` and buttons with `buttons[]{ ${buttonFragmen
 [Adding a document type](pages.md#adding-a-document-type-with-its-own-url)): add it to `LINK_TYPES` in
 [sanity/linkRule.ts](../sanity/linkRule.ts), give the `link` type its field, resolve it in `linkFragment` and
 `linkTarget` ([app/lib/sanity/links.ts](../app/lib/sanity/links.ts)), and test it in `tests/links.test.ts`.
-
-**Content from before links worked this way** (two kinds of link in rich text, single buttons) converts with a
-migration: `npx sanity migrations run unify-links` shows the changes, `--no-dry-run` makes them
-([migrations/unify-links](../migrations/unify-links/transform.ts)).
 
 ## The header's menus
 

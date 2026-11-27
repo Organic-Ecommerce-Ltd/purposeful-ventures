@@ -116,7 +116,7 @@ export function layoutMaxWidth(layout: ImageLayout): number {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Below this breakpoint an image's mobile version, when the editor set one, is shown instead: phones
+ * Below this breakpoint an image's mobile image, when the editor set one, is shown instead: phones
  * get a crop made for a tall screen. `md` is where this site's layouts change from stacked to columns.
  */
 export const MOBILE_IMAGE_UNTIL = 'md' satisfies Breakpoint
@@ -140,7 +140,7 @@ export type ImageFit = 'cover' | 'contain'
 /** How an image is shown from one screen size up, until the next frame takes over. */
 export interface ImageFrame {
   from: ScreenSize
-  /** The image itself, or its mobile version. */
+  /** The desktop image, or the mobile image. */
   image: SanityImageData
   /** Width / height, on screen. */
   ratio: number
@@ -150,7 +150,7 @@ export interface ImageFrame {
 
 /**
  * How an image is shown at each screen size, smallest first, one frame per change: a single frame
- * means it is shown the same everywhere. The editor's mobile version is shown below MOBILE_IMAGE_UNTIL.
+ * means it is shown the same everywhere. The editor's mobile image is shown below MOBILE_IMAGE_UNTIL.
  * `aspectRatio` crops whichever image is showing, around its own hotspot; without it, each keeps the
  * shape the editor cropped it to. Empty when there is nothing to show.
  */

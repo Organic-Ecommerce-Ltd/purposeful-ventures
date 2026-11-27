@@ -10,7 +10,7 @@
  * The seed script draws its example content from here too.
  *
  * The values are what is stored in the dataset, so renaming one orphans existing content (the
- * wireframe-vocabulary migration in migrations/ shows how to move content when a value goes).
+ * responsive-media migration in migrations/ shows how to move content when a value goes).
  *
  * Free of imports so Node scripts can load it.
  */

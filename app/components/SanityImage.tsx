@@ -111,7 +111,7 @@ type SanityImageProps = NativeImgProps &
     placeholder?: boolean
 
     /**
-     * Show the editor's mobile version, if there is one, on phones. Turn it off for small images in a
+     * Show the editor's mobile image, if there is one, on phones. Turn it off for small images in a
      * fixed shape (card thumbnails): a version cropped for a tall screen suits them worse than the main one.
      */
     mobileVersion?: boolean
@@ -122,7 +122,7 @@ const ART_DIRECTION_CLASSES =
   'aspect-(--ar-base) sm:aspect-(--ar-sm) md:aspect-(--ar-md) lg:aspect-(--ar-lg) xl:aspect-(--ar-xl)'
 
 /**
- * An image with a mobile version switches its focal point and blurred placeholder where the version
+ * An image with a mobile image switches its focal point and blurred placeholder where the image
  * switches (MOBILE_IMAGE_UNTIL, `md`). Literal so Tailwind sees them.
  */
 const MOBILE_VERSION_CLASSES =
@@ -136,7 +136,7 @@ const MOBILE_VERSION_CLASSES =
  *  - lazy below the fold; `priority` for the LCP image (eager, high priority, preloaded)
  *  - `layout` presets, so `sizes` is right without hand-writing media queries
  *  - hotspot-aware cropping, and different crops per breakpoint (`<picture>`) with no layout shift
- *  - the editor's mobile version, with its own crop and hotspot, on phones (only that file is downloaded)
+ *  - the editor's mobile image, with its own crop and hotspot, on phones (only that file is downloaded)
  *  - `fill` mode for cards and backgrounds, with the hotspot as the focal point
  *  - `fit="contain"` to show the whole image inside its shape (logos, products), uncropped
  *  - captions as a proper `<figure>`
@@ -219,7 +219,7 @@ export function SanityImage({
     )
   }
 
-  // Where a mobile version takes over, the focal point and placeholder switch with it (CSS variables).
+  // Where a mobile image takes over, the focal point and placeholder switch with it (CSS variables).
   const switches = Boolean(shown.mobile) && frames[0].image === shown.mobile
   const lqipOf = (shownImage: SanityImageData) => {
     const lqip = placeholder ? shownImage.asset?.metadata?.lqip : null
