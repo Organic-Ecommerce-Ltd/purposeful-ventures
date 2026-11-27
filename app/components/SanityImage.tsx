@@ -55,9 +55,9 @@ type SanityImageProps = NativeImgProps &
     aspectRatio?: AspectRatio
 
     /**
-     * How the image fills its shape (`aspectRatio`, or the parent with `fill`). `cover` (the default)
-     * fills it, cropped around the hotspot. `contain` shows the whole image inside it, uncropped: for
-     * logos, products and diagrams. An editor's choice arrives through `imageDisplayProps`.
+     * How the image fills its shape (`aspectRatio`, or the parent with `fill`). `cover` fills it, cropped
+     * around the hotspot. `contain` shows the whole image inside it, uncropped: for logos, products and
+     * diagrams. Pass it only where the block fixes one; otherwise the editor's Fit Image decides (on: cover).
      */
     fit?: ImageFit
 
@@ -164,7 +164,7 @@ export function SanityImage({
   filename,
   placeholder = true,
   mobileVersion = true,
-  fit = 'cover',
+  fit: fitProp,
   className,
   style,
   ...rest
@@ -173,6 +173,10 @@ export function SanityImage({
   const shown = image && !mobileVersion ? {...image, mobile: null} : image
   const frames = shown ? imageFrames(shown, aspectRatio) : []
   if (!image || !shown || !frames.length) return null
+  // The block's fit, if it fixes one; otherwise the editor's Fit Image (off is contain).
+  const fit: ImageFit = fitProp ?? (image.fitImage === false ? 'contain' : 'cover')
+  // The editor's Lazy Load Image off loads it straight away; `priority` also preloads it at high priority.
+  const eager = priority || image.lazyLoad === false
 
   const sizes = sizesProp ?? resolveSizes(layout as ImageLayout)
 
@@ -268,7 +272,7 @@ export function SanityImage({
       width={base.width}
       height={base.height}
       alt={altAttribute}
-      loading={priority ? 'eager' : 'lazy'}
+      loading={eager ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       className={`${sizing} ${switches ? MOBILE_VERSION_CLASSES : ''} ${className ?? ''}`}

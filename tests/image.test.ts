@@ -208,6 +208,27 @@ describe('<SanityImage fit="contain">', () => {
   })
 })
 
+describe('an editor’s Fit and Lazy load choices', () => {
+  const render = (props: Record<string, unknown>) =>
+    renderToStaticMarkup(createElement(SanityImage, {layout: 'half', ...props} as Parameters<typeof SanityImage>[0]))
+
+  it('fits the whole image inside its shape when the editor turns Fit off', () => {
+    expect(render({image: {...wide, fitImage: false}, aspectRatio: 1})).toContain('object-contain')
+  })
+
+  it('lets a block’s own fit win over the editor’s', () => {
+    expect(render({image: {...wide, fitImage: false}, aspectRatio: 1, fit: 'cover'})).not.toContain('object-contain')
+  })
+
+  it('loads straight away when the editor turns Lazy load off, and lazily otherwise', () => {
+    const eager = render({image: {...wide, lazyLoad: false}})
+    expect(eager).toContain('loading="eager"')
+    // Straight away, but not the page's main image: no preload, no high priority.
+    expect(eager).not.toContain('fetchPriority="high"')
+    expect(render({image: wide})).toContain('loading="lazy"')
+  })
+})
+
 describe('click-to-edit images in Presentation', () => {
   // As the drafts perspective returns it: the alt text carries where it came from, invisibly.
   const withStega = {...wide, alt: vercelStegaCombine('Pupils in a science lab', {origin: 'sanity.io', href: '/x'})}

@@ -29,6 +29,10 @@ export interface SanityImageData {
   crop?: {top: number; bottom: number; left: number; right: number} | null
   /** The editor's version for phones, with its own crop and hotspot: shown below MOBILE_IMAGE_UNTIL. */
   mobile?: Pick<SanityImageData, 'asset' | 'hotspot' | 'crop'> | null
+  /** The editor's Fit Image: off shows the whole image inside its shape (`contain`). Unset is on. */
+  fitImage?: boolean | null
+  /** The editor's Lazy Load Image: off loads it straight away. Unset is on. */
+  lazyLoad?: boolean | null
 }
 
 // ---------------------------------------------------------------------------------------------
