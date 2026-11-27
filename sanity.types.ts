@@ -185,11 +185,66 @@ export type ImageDisplay = {
   fit?: 'cover' | 'contain'
 }
 
+export type ResponsiveVideo = {
+  _type: 'responsiveVideo'
+  desktopVimeo?: string
+  desktopVideo?: {
+    asset?: SanityFileAssetReference
+    media?: unknown
+    _type: 'file'
+  }
+  mobileVimeo?: string
+  mobileVideo?: {
+    asset?: SanityFileAssetReference
+    media?: unknown
+    _type: 'file'
+  }
+  overlayImage?: ResponsiveImage
+}
+
 export type SanityImageAssetReference = {
   _ref: string
   _type: 'reference'
   _weak?: boolean
   [internalGroqTypeReferenceTo]?: 'sanity.imageAsset'
+}
+
+export type ResponsiveImage = {
+  _type: 'responsiveImage'
+  desktopImage?: {
+    asset?: SanityImageAssetReference
+    media?: unknown
+    hotspot?: SanityImageHotspot
+    crop?: SanityImageCrop
+    alt?: string
+    _type: 'image'
+  }
+  mobileImage?: {
+    asset?: SanityImageAssetReference
+    media?: unknown
+    hotspot?: SanityImageHotspot
+    crop?: SanityImageCrop
+    _type: 'image'
+  }
+  caption?: string
+  fitImage?: boolean
+  lazyLoad?: boolean
+}
+
+export type SanityImageCrop = {
+  _type: 'sanity.imageCrop'
+  top: number
+  bottom: number
+  left: number
+  right: number
+}
+
+export type SanityImageHotspot = {
+  _type: 'sanity.imageHotspot'
+  x: number
+  y: number
+  height: number
+  width: number
 }
 
 export type ImageWithAlt = {
@@ -840,22 +895,6 @@ export type Organisation = {
   >
 }
 
-export type SanityImageCrop = {
-  _type: 'sanity.imageCrop'
-  top: number
-  bottom: number
-  left: number
-  right: number
-}
-
-export type SanityImageHotspot = {
-  _type: 'sanity.imageHotspot'
-  x: number
-  y: number
-  height: number
-  width: number
-}
-
 export type Slug = {
   _type: 'slug'
   current: string
@@ -1010,7 +1049,11 @@ export type AllSanitySchemaTypes =
   | Quote
   | Media
   | ImageDisplay
+  | ResponsiveVideo
   | SanityImageAssetReference
+  | ResponsiveImage
+  | SanityImageCrop
+  | SanityImageHotspot
   | ImageWithAlt
   | Seo
   | RichText
@@ -1047,8 +1090,6 @@ export type AllSanitySchemaTypes =
   | CaseStudy
   | Announcement
   | Organisation
-  | SanityImageCrop
-  | SanityImageHotspot
   | Slug
   | SanityReleaseMetadata
   | SystemRelease

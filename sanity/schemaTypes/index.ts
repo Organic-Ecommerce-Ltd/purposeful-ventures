@@ -20,6 +20,8 @@ import {button, buttonGroup} from './objects/richTextObjects'
 import {card, cards} from './objects/cards'
 import {embedSource} from './objects/embedSource'
 import {media} from './objects/media'
+import {responsiveImage} from './objects/responsiveImage'
+import {responsiveVideo} from './objects/responsiveVideo'
 import {quote} from './objects/quote'
 import {sectionSettings} from './objects/sectionSettings'
 import {stat} from './objects/stat'
@@ -49,6 +51,8 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   richText,
   seo,
   imageWithAlt,
+  responsiveImage,
+  responsiveVideo,
   imageDisplay,
   media,
   quote,
