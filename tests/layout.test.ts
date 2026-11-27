@@ -16,10 +16,10 @@ const image: SanityImageData = {
 
 describe('the page’s measurements', () => {
   it('are read from the classes that set them', () => {
-    expect(CONTAINER_WIDTH).toBe(1232) // max-w-308
+    expect(CONTAINER_WIDTH).toBe(1280) // max-w-7xl: Tailwind's named container size
     expect(GUTTER).toEqual({base: 20, md: 40}) // px-5, md:px-10
-    expect(CONTENT_WIDTH).toBe(1152) // the wireframes' content width
-    expect(PROSE_WIDTH).toBe(760) // max-w-190: the wireframes' narrow text
+    expect(CONTENT_WIDTH).toBe(1200)
+    expect(PROSE_WIDTH).toBe(768) // max-w-3xl
   })
 
   it('are written out once: no other file spells the container classes', () => {
@@ -43,23 +43,23 @@ describe('the page’s measurements', () => {
 })
 
 describe('image layouts', () => {
-  it('describe the container exactly: 1152px of content from 1232px, less the gutters below', () => {
+  it('describe the container exactly: 1200px of content from 1280px, less the gutters below', () => {
     expect(IMAGE_LAYOUTS.container).toBe(
-      '(min-width: 1232px) 1152px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
+      '(min-width: 1280px) 1200px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
     )
   })
 
-  it('describe the text column: 760px, once there is room for it', () => {
+  it('describe the text column: 768px, once there is room for it', () => {
     expect(IMAGE_LAYOUTS.prose).toBe(
-      '(min-width: 840px) 760px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
+      '(min-width: 848px) 768px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)',
     )
   })
 
   it('divide the container for columns', () => {
-    expect(IMAGE_LAYOUTS.half).toContain('(min-width: 1232px) 576px')
+    expect(IMAGE_LAYOUTS.half).toContain('(min-width: 1280px) 600px')
     expect(IMAGE_LAYOUTS.half).toContain('calc((100vw - 80px) / 2)')
-    expect(IMAGE_LAYOUTS.third).toContain('(min-width: 1232px) 384px')
-    expect(IMAGE_LAYOUTS.quarter).toContain('(min-width: 1232px) 288px')
+    expect(IMAGE_LAYOUTS.third).toContain('(min-width: 1280px) 400px')
+    expect(IMAGE_LAYOUTS.quarter).toContain('(min-width: 1280px) 300px')
     // Stacked below md, so a column is the whole width there.
     expect(IMAGE_LAYOUTS.half.endsWith('calc(100vw - 40px)')).toBe(true)
   })
@@ -84,13 +84,14 @@ describe('inline images in rich text', () => {
   const sizesOf = (html: string) => /sizes="([^"]*)"/.exec(html)?.[1]
   const sizesAttribute = (layout: keyof typeof IMAGE_LAYOUTS) => resolveSizes(layout).replaceAll('&', '&amp;')
 
-  it('are told the width they are displayed at: the container, not a 760px column', () => {
+  it('are told the width they are displayed at: the container, not a 768px column', () => {
     // An old bug: they filled the container but were told the column's width, so a wide screen
     // downloaded an image half as wide as it needed.
     const html = renderToStaticMarkup(createElement(RichText, {value: withImage}))
     expect(sizesOf(html)).toBe(sizesAttribute('container'))
-    expect(html).toContain('1152px')
-    expect(html).not.toContain('760px')
+    expect(html).toContain('1200px')
+    // 768px is also the md breakpoint, so look for it as the width an image is told it is shown at.
+    expect(html).not.toContain(') 768px')
   })
 
   it('are told the column’s width when the text is a column', () => {

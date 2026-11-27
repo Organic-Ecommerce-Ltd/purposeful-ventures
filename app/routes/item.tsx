@@ -6,6 +6,7 @@ import {Container} from '~/components/Container'
 import {Media} from '~/components/Media'
 import {PageBuilder} from '~/components/PageBuilder'
 import {formatDate} from '~/lib/format'
+import {PROSE_CLASSES} from '~/lib/layout'
 import {notFound} from '~/lib/redirects.server'
 import {useContent} from '~/lib/sanity/content'
 import {loadContent} from '~/lib/sanity/content.server'
@@ -76,7 +77,7 @@ export default function Item({loaderData}: Route.ComponentProps) {
       </Container>
       <header className="pb-12 pt-10 md:pb-16 md:pt-14">
         <Container>
-          <div className="max-w-190">
+          <div className={PROSE_CLASSES}>
             <p className="type-eyebrow">
               {kind.label}
               {item.tags?.length ? (

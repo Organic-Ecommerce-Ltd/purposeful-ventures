@@ -102,8 +102,8 @@ describe('<SanityImage> with a mobile version', () => {
     expect(source).toContain('wide111')
     expect(source).not.toContain('tall222')
     // At its largest for the container layout (layoutMaxWidth), in its own shape.
-    expect(source).toContain('width="2304"')
-    expect(source).toContain('height="1536"')
+    expect(source).toContain('width="2400"')
+    expect(source).toContain('height="1600"')
   })
 
   it('switches the focal point and the blurred placeholder with it', () => {
@@ -256,8 +256,8 @@ describe('where an image’s srcset stops', () => {
     // Stacked below md, a column image is as wide as the screen less the gutters: 727px at most.
     expect(layoutMaxWidth('half')).toBe(1454)
     expect(layoutMaxWidth('quarter')).toBe(1454)
-    expect(layoutMaxWidth('prose')).toBe(1520)
-    expect(layoutMaxWidth('container')).toBe(2304)
+    expect(layoutMaxWidth('prose')).toBe(1536)
+    expect(layoutMaxWidth('container')).toBe(2400)
     expect(layoutMaxWidth('full')).toBe(2560)
   })
 

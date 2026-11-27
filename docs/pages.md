@@ -27,7 +27,7 @@ spacing, anchor). The home page holds one of each (`npm run seed:blocks`).
 | --- | --- | --- |
 | B01 | Hero (`hero`) | variant: text, split or media; media |
 | B02 | Text and media (`textMedia`) | media; media left or right; 50/50 or 60/40; line up top or centre |
-| B03 | Rich text (`textBlock`) | narrow (760px) or wide (1152px) |
+| B03 | Rich text (`textBlock`) | narrow (768px, `max-w-3xl`) or wide (the container) |
 | B04 | Card grid (`cardGrid`) | 2, 3 or 4 columns; cards: a link, optional title, text and media (else the linked page's) |
 | B05 | Content feed (`contentFeed`) | what to show (case studies, announcements, reports, organisations, posts); grid or list; automatic (by tags) or chosen; sort; limit; view all link |
 | B06 | Featured stories (`featuredStories`) | automatic (one per portfolio) or a chosen featured case study and up to three more; view all link |

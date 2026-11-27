@@ -64,9 +64,9 @@ describe('rich text block', () => {
     expect(renderBlock(block, 1)).toMatch(/<h2[^>]*>Title<\/h2>/)
   })
 
-  it('is narrow (760px) unless asked to be wide', () => {
-    expect(renderBlock({_type: 'textBlock', content: richText(['x'])})).toContain('max-w-190')
-    expect(renderBlock({_type: 'textBlock', width: 'wide', content: richText(['x'])})).not.toContain('max-w-190')
+  it('is narrow (768px) unless asked to be wide', () => {
+    expect(renderBlock({_type: 'textBlock', content: richText(['x'])})).toContain('max-w-3xl')
+    expect(renderBlock({_type: 'textBlock', width: 'wide', content: richText(['x'])})).not.toContain('max-w-3xl')
   })
 })
 

@@ -80,9 +80,7 @@ export function VideoEmbed({url, title, aspect, caption, className = ''}: VideoE
                 <path d="M8 5.5v13l11-6.5z" />
               </svg>
             </span>
-            {title ? (
-              <span className="max-w-[40ch] text-balance text-sm font-semibold md:text-base">{title}</span>
-            ) : null}
+            {title ? <span className="max-w-sm text-balance text-sm font-semibold md:text-base">{title}</span> : null}
           </a>
         )}
       </div>
