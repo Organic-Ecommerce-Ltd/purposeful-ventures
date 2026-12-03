@@ -36,6 +36,7 @@ it (published vs draft perspectives, stega in draft mode).
 | `responsiveVideo` | the mobile file for phones and the desktop one for larger screens, one file everywhere when there is one, the overlay image and the video's name, stega cleaned from links |
 | `breadcrumbs` | a page's trail, top first, and the component's markup |
 | `migrations` | `responsive-media` moves media and images to the responsive types and reports what it drops, and changes nothing the second time |
+| `codeStyle` | comments are at most two lines; production code has no test hooks and its comments don't mention tests |
 
 To test a new query, add a document or two to a dataset and call `createContentLoader(memorySource(documents))`. The
 type-level check in [tests/queryTypes.ts](../tests/queryTypes.ts) runs with `npm run typecheck`, over every query in

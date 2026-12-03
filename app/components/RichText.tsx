@@ -79,9 +79,8 @@ function buildComponents({headingLevel, ids, imageLayout}: BuildOptions): Portab
     <SmartLink link={value}>{children}</SmartLink>
   )
 
-  // Each table below is typed by the rich text vocabulary (sanity/richTextOptions.ts): it must have an
-  // entry for every value the Studio offers, so adding one there is a compile error until it is rendered
-  // here. What the library renders itself is excluded.
+  // Typed by the rich text vocabulary (sanity/richTextOptions.ts), so a new choice there won't compile until
+  // it is rendered here.
   const block = {
     h1: heading('h1'),
     h2: heading('h2'),
@@ -122,10 +121,8 @@ type RichTextProps = WrapperProps & {
   value: RichTextValue | null | undefined
 
   /**
-   * The lowest heading level this text may use, i.e. where it sits in the page outline. Editors choose
-   * how a heading LOOKS (Heading 1 to 4); this decides which element it is, so the outline stays valid
-   * wherever the text is used. Page title text: `1`. A section: `2` (default). Inside a card that
-   * has its own `<h2>`: `3`. A style never renders shallower than this level.
+   * Where the text sits in the page outline. Editors choose how a heading looks; this picks its element, so the
+   * outline stays valid. Page title `1`, a section `2` (default), a card with its own `<h2>` `3`.
    */
   headingLevel?: HeadingLevel
 
@@ -138,9 +135,8 @@ type RichTextProps = WrapperProps & {
   anchorPrefix?: string
 
   /**
-   * How wide inline images are displayed, which sets their `sizes`. Defaults to `container`: an image
-   * between paragraphs fills the text's width, which is the page container in a text block. Say `prose`
-   * for text kept to a column, or give a layout for text inside something narrower.
+   * How wide inline images are shown, which sets their `sizes`: `container` (default), `prose` for text kept
+   * to a column, or a layout for anything narrower.
    */
   imageLayout?: ImageLayout
 
@@ -155,23 +151,8 @@ type RichTextProps = WrapperProps & {
 }
 
 /**
- * THE text editor's output: Portable Text styled with Tailwind Typography (`prose`) on the tokens in app/app.css.
- * Supports everything the `richText` schema offers:
- *
- *  - styles: lead paragraph, small print, eyebrow, heading 1 to 4 (each carries its type style, so it looks the
- *    same whatever heading level it is)
- *  - lists: bullets, numbers
- *  - marks: bold, italic, underline; links to pages, posts, addresses, email, phone numbers and files
- *  - components: media, quote, stat, buttons, embed, card grid (the same components blocks use)
- *
- * Built to be used inside other components:
- *  - it follows its section's colours: inside `data-tone="dark"` it turns light
- *  - `headingLevel` keeps the page outline valid wherever it sits; `size` matches the slot (`sm` in cards)
- *  - extra props (`className`, `data-sanity`, `id`, ...) go to the wrapper
- *  - `components` extends or overrides the rendering without forking it
- *
- * Stega (click-to-edit markers) stays in the text, which is what makes spans clickable, but is
- * removed from everything Portable Text switches on (see `cleanRichText`).
+ * THE text editor's output: Portable Text on Tailwind Typography (see docs/components.md). Stega stays in
+ * the text, so spans are clickable, but is stripped from what rendering switches on (`cleanRichText`).
  */
 export function RichText({
   value,
@@ -188,9 +169,8 @@ export function RichText({
   const cleaned = useMemo(() => (value ? cleanRichText(value) : []), [value])
   const ids = useMemo(() => (anchors ? headingIds(cleaned, anchorPrefix) : null), [anchors, anchorPrefix, cleaned])
 
-  // The renderers are components, so they must keep their identity between renders: new ones would make
-  // React remount every heading, link, image and video each time the text re-renders (on every keystroke
-  // in draft mode). Pass `components` as a stable object (defined outside your component) for the same reason.
+  // Fresh renderers on each render would remount every heading, link and video (each keystroke in draft mode), so
+  // they are memoised, and `components` must be a stable object too.
   const layoutKey = typeof imageLayout === 'string' ? imageLayout : `${imageLayout.width}px`
   const merged = useMemo(() => {
     const defaults = buildComponents({headingLevel, ids, imageLayout})

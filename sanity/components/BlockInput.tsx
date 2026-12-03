@@ -27,12 +27,8 @@ export function lastEditedNote(editedAt: string | undefined, today = new Date())
 }
 
 /**
- * A block's form. Every change made in it stamps the time in the block's hidden `editedAt`, and a
- * time-sensitive block says at the top when that was, so an editor can tell whether it is still current.
- *
- * Fields inside the block send their changes through the form's callbacks (not this input's `onChange`), so
- * this wraps those: here they are relative to the block. The on/off switch in the list of blocks goes round it,
- * and choosing a lifespan isn't counted (`withEditStamp`). Plain elements only: see GlobalBlockInput.tsx.
+ * Stamps `editedAt` on every edit so a time-sensitive block can say how current it is. Fields report through the
+ * form's callbacks, not `onChange`, so those are what it wraps. Plain elements only: see GlobalBlockInput.tsx.
  */
 export function BlockInput(props: ObjectInputProps) {
   const callbacks = useFormCallbacks()

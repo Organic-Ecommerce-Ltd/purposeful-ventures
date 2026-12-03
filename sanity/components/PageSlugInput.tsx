@@ -4,9 +4,8 @@ import {MAX_PAGE_DEPTH, PAGE_PARTS_GROQ, isHomePage, joinPath} from '../pagePath
 import {API_VERSION} from '../siteConfig'
 
 /**
- * The default slug input, plus the page's full URL underneath, updating as you change the
- * slug or the parent. Plain elements only (no @sanity/ui): this file is bundled into the
- * Studio, which loads its own copy of the UI library from Sanity's CDN.
+ * The default slug input with the page's full URL underneath. Plain elements only (no @sanity/ui): the
+ * Studio loads its own copy of the UI library from Sanity's CDN.
  */
 export function PageSlugInput(props: SlugInputProps) {
   const client = useClient({apiVersion: API_VERSION}).withConfig({perspective: 'drafts'})

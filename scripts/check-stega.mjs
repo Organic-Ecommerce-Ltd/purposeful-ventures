@@ -1,15 +1,6 @@
 /**
- * Checks a running site for stega: the invisible characters Sanity adds to strings in draft mode so
- * text can be clicked to edit. They must never appear on the public site.
- *
- *   npm run check:stega                         # http://localhost:5173
- *   npm run check:stega -- https://example.com  # a deployed site
- *
- * It requests pages the way a visitor would (no draft-mode cookie), starting at / and /blog and
- * following same-site links, and fails (exit code 1) if any stega is found anywhere in the HTML:
- * text, attributes, <head>, or inline scripts such as the hydration data.
- *
- * Set MAX_PAGES to crawl more or fewer pages (default 150).
+ * Crawls a running site as a visitor and fails if stega appears anywhere in its HTML.
+ * npm run check:stega [-- https://example.com]; MAX_PAGES sets how many pages (default 150).
  */
 
 import {PRIVATE_PATHS, SITE_DEV_ORIGIN} from '../sanity/siteConfig.ts'

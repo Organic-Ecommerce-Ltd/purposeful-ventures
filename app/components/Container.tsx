@@ -7,9 +7,8 @@ type ContainerProps = ComponentProps<'div'> & {
 }
 
 /**
- * The page container: content centred, 1152px wide at most, with a gutter either side. Everything on a
- * page lines up with it (the header, the footer, every section). Its measurements are stated once, in
- * app/lib/layout.ts, which is also where image `sizes` come from, so images know how wide they are.
+ * The page container every section lines up with. Its measurements live in app/lib/layout.ts, which image
+ * `sizes` are derived from too.
  */
 export function Container({as: Tag = 'div', className = '', ...props}: ContainerProps) {
   return <Tag {...props} className={`${CONTAINER_CLASSES} ${className}`.trim()} />

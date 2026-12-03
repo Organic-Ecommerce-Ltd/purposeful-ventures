@@ -4,9 +4,8 @@ import {fakeDocumentStore, locate, locationParams, watchLocations} from './suppo
 import {page, pages} from './support/pageDataset'
 
 /**
- * Where Presentation says a document is shown on the site: the banner above the document in the Studio,
- * whose links open each place in Presentation (sanity/presentation/resolve.ts). Global blocks have their
- * own tests in globalBlocks.test.ts.
+ * Where Presentation says a document is shown (sanity/presentation/resolve.ts); global blocks are in
+ * globalBlocks.test.ts.
  */
 
 describe('where Presentation says a document is shown', () => {

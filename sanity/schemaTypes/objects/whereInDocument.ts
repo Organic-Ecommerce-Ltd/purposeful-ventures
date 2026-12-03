@@ -1,7 +1,6 @@
 /**
- * Where a field sits, for Studio rules that depend on it: whether it is inside the half of a `media` its kind hides,
- * or inside a block of some type. Studio passes `hidden` callbacks and validation rules the field's `path` and the
- * whole `document`; these read the document along the path.
+ * Where a field sits (in a `media`'s hidden half, or in a block of some type), for `hidden` callbacks and
+ * validation rules, read from the `path` and `document` the Studio passes them.
  */
 
 type Segment = string | number | {_key: string} | [number, number]

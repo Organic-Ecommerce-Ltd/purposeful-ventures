@@ -12,10 +12,8 @@ export const pageBuilder = defineType({
   type: 'array',
   of: [
     ...blockMembers,
-    // A global block (documents/globalBlock.ts), placed by reference. It is edited under Global blocks,
-    // never on the page, so every page that uses it shows the same thing. Left unnamed on purpose: it is
-    // stored as `_type: "reference"`, which is what TypeGen expects and the page query matches. (A named
-    // reference is stored under its name, but TypeGen still types it as "reference".)
+    // Unnamed on purpose: stored as `_type: "reference"`, which TypeGen and the page query expect (a named one is
+    // stored under its name but still typed "reference").
     defineArrayMember({
       title: 'Global block',
       type: 'reference',

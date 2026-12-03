@@ -4,12 +4,8 @@ import {PAGE_BY_PATH_FILTER, parsePagePath} from './pagePaths'
 import {checkFrom, redirectDocument, type FromCheck, type RedirectOrigin} from './redirects'
 
 /**
- * The other addresses that lead to a page or post: short or vanity addresses an editor adds (/give), and the
- * old addresses redirected when it moved. They are ordinary redirect documents (schemaTypes/documents/redirect.ts)
- * that point at the document, so the site serves them as it serves any redirect; this only lets editors see and
- * manage them from the page itself (components/AddressesView.tsx).
- *
- * Plain functions over a client, so they are tested without a Studio.
+ * The other addresses (ordinary redirects) that lead to a page or post, so editors can manage them from the page
+ * itself (components/AddressesView.tsx). Plain functions over a client, so they run without a Studio.
  */
 
 /** Every redirect pointing at the document `$id`, drafts included (versions in releases are not). */
@@ -68,9 +64,8 @@ export function toAddresses(rows: readonly AddressRow[] | null): Address[] {
 }
 
 /**
- * Whether `value` can become a new address for a document: the same rules as any redirect (checkFrom), and
- * nothing else already at that address, a redirect (published or draft) or a page or post, since a page there
- * would always win and the address would never lead here.
+ * Whether `value` can become a new address: checkFrom's rules, and nothing already there (a redirect, published or
+ * draft, or a page or post, which would always win).
  */
 export async function checkNewAddress(client: SanityClient, value: string): Promise<FromCheck> {
   const checked = checkFrom(value)

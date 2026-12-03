@@ -3,16 +3,8 @@ import {evaluate, parse} from 'groq-js'
 import type {ContentSource, ContentSourceOptions} from '~/lib/sanity/content'
 
 /**
- * A content source made of a dataset held in memory, evaluated with groq-js (the same GROQ engine
- * Sanity's own tooling uses). It is the second adapter at the content seam, next to Sanity's, which
- * is what lets the site's real queries run in tests with no network and no token.
- *
- * It behaves like Sanity where the site depends on it:
- *  - `published` returns published documents only; any other perspective lets a draft (`drafts.<id>`)
- *    replace its published version, and reports the document under its published id.
- *  - In draft mode it adds stega to the text, as Sanity does, so tests can see what editors get.
- *    `stega: 'always'` encodes even published results and even IDs and types: a source that misbehaves,
- *    to prove the content module doesn't trust its source to leave visitors' content clean.
+ * A dataset in memory behind the content seam, queried with groq-js; it mimics Sanity's perspectives and stega.
+ * `stega: 'always'` misbehaves on purpose, to prove the content module cleans visitors' content itself.
  */
 
 export type Document = {_id: string; _type: string; [field: string]: unknown}

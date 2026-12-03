@@ -3,12 +3,8 @@ import {frameAncestors} from '../../sanity/siteConfig'
 import {EMBED_ORIGINS, PLAYER_ORIGINS} from '../../sanity/video'
 
 /**
- * Security headers, for every response, in one place. Netlify's [[headers]] in netlify.toml only reach
- * static files, never a server function's response, so server-rendered pages get theirs here.
- *
- * The content security policy says what a page may load and run. Inline scripts (React Router's hydration
- * data) carry a nonce made fresh for each request; nothing else inline may run. When you add a third
- * party (analytics, a form, a map), add its origins to the directive it needs below.
+ * Security headers for every response: netlify.toml's [[headers]] only reach static files, not server responses.
+ * Adding a third party (analytics, a form, a map)? Add its origins to the directive it needs below.
  */
 
 /** Where images come from: Sanity's image CDN. */

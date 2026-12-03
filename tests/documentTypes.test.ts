@@ -8,9 +8,7 @@ import {groq} from './support/groq'
 import {locate} from './support/locations'
 
 /**
- * A document type with a slug is a document with a page of its own, so it has to be wired in everywhere
- * a URL is needed. Forgetting one place fails silently (a link that renders as plain text, a page missing
- * from the sitemap), so this checks every such type in the schema, including ones added later.
+ * Every document type with a slug must be wired in wherever a URL is needed, since a missed place fails silently.
  * docs/pages.md ("Adding a document type with its own URL") lists the places.
  */
 

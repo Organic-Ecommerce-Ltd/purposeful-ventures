@@ -15,11 +15,8 @@ import {
 } from '../shortAddresses'
 
 /**
- * The "Addresses" tab on pages and posts: the other addresses that lead here (short ones editors add, old
- * ones from when it moved), and a form to add one. Each is a redirect document (../shortAddresses.ts), so
- * they also appear under Redirects. Plain elements only (no @sanity/ui): this file is bundled into the
- * Studio, which loads its own copy of the UI library from Sanity's CDN. Colours come from the Studio's
- * theme variables, so it reads in light and dark.
+ * The "Addresses" tab on pages and posts: the redirects that lead here, and a form to add one. Plain elements and
+ * theme variables, not @sanity/ui: the Studio loads its own UI library from Sanity's CDN.
  */
 export const AddressesView: UserViewComponent = ({documentId, document, schemaType}) => {
   const id = getPublishedId(documentId)

@@ -3,9 +3,8 @@ import {DIALOG_RESULT_LIMIT, parseSearchParams} from '~/lib/search/params'
 import {platformWaitUntil, searchService} from '~/lib/search/service.server'
 
 /**
- * /api/search?q=maths&type=post: what the search dialog asks as you type (see docs/search.md). Published
- * content only, whoever asks, so a reply can be cached briefly by the CDN. When there has never been an
- * index to search (Sanity unreachable on a cold server), it says so with a 503 the dialog explains.
+ * What the search dialog asks as you type (see docs/search.md). Published content only, whoever asks, so the
+ * CDN can cache replies briefly; 503 when there has never been an index.
  */
 export async function loader({request, context}: Route.LoaderArgs) {
   const {query, type} = parseSearchParams(new URL(request.url).searchParams)

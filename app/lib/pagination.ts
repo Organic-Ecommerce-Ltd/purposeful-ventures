@@ -1,7 +1,6 @@
 /**
- * Paginated lists, such as the blog index. Page 1 is the list's own URL (/blog); later pages add ?page=2,
- * ?page=3. Each page has exactly one URL, so ?page=1 redirects to the list, and anything that isn't a
- * page number is not found.
+ * Paginated lists: page 1 is the list's own URL, later pages add ?page=N. One URL per page, so ?page=1 redirects
+ * and anything that isn't a page number is not found.
  */
 
 export type ListPage = {kind: 'page'; number: number} | {kind: 'redirect'; to: string} | {kind: 'not-found'}

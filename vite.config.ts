@@ -33,10 +33,8 @@ export default defineConfig(() => {
     ],
     resolve: {tsconfigPaths: true},
     server: {
-      // In development the Studio runs as its own `sanity dev` server (scripts/dev.mjs starts
-      // it, on the port in sanity.cli.ts) and is proxied here, so it is reachable at
-      // http://localhost:5173/studio, the same origin as the site. In production `sanity build`
-      // serves it from /studio instead.
+      // In development the Studio is its own `sanity dev` server, proxied here so it shares the site's
+      // origin at /studio, as it does in production.
       proxy: {
         [STUDIO_BASE_PATH]: {
           target: `http://localhost:${STUDIO_DEV_PORT}`,

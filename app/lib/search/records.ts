@@ -2,12 +2,8 @@ import type {PageBuilder, RichText, SEARCH_QUERY_RESULT} from '../../../sanity.t
 import {isSearchType, type SearchRecord} from './types'
 
 /**
- * Turns what SEARCH_QUERY returns into search records: every page and post as plain text. All the digging
- * through page builders happens here, once per index build, never on a search.
- *
- * Content Lake doesn't enforce the schema (scripts, imports and migrations write to it too), so nothing here
- * trusts a field's shape: a field of the wrong kind reads as empty, and a document that still can't be read
- * is left out, and logged, rather than taking search down for everyone.
+ * SEARCH_QUERY results as plain-text records, once per index build. Content Lake doesn't enforce the schema, so a
+ * wrong-shaped field reads as empty and an unreadable document is logged and left out.
  */
 
 type Item = {[field: string]: unknown}
@@ -54,9 +50,8 @@ const spanText = (block: Item) =>
     .join('')
 
 /**
- * The visible text of each rich text item, by type. Every type in the schema needs an entry (TypeScript says
- * so when one is added), so a new rich text object can't quietly ship unsearchable. Alt text isn't visible,
- * so it isn't searched.
+ * Each rich text item's visible text (not alt text), by type. TypeScript wants an entry for every schema type, so a
+ * new one can't quietly ship unsearchable.
  */
 const RICH_TEXT_TEXT = {
   block: (item, text) => add(text, spanText(item), HEADING_STYLES.has(asString(item.style)) ? 'headings' : 'body'),
@@ -86,10 +81,6 @@ export function richTextToText(value: unknown): Text {
   return text
 }
 
-/**
- * Each page builder block's text, by block type. A new block type needs an entry here (TypeScript says so, and
- * a test checks every block has one), or its words can't be searched.
- */
 /** A block's text, then the same fields of each of its items (and its items' own rich text). */
 function withItems(block: Item, fields: string[]): Text {
   const text = richTextToText(block.content)
@@ -111,6 +102,7 @@ function withField(block: Item, field: string): Text {
 /** Feeds list documents that are found as themselves: only their own heading counts. */
 const ownText = (block: Item) => richTextToText(block.content)
 
+/** Each block type's text. TypeScript wants an entry for every block type, or its words can't be searched. */
 export const BLOCK_TEXT = {
   hero: ownText,
   textMedia: ownText,

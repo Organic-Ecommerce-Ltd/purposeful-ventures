@@ -4,17 +4,8 @@ import {LINK_HELP, LINK_TYPES, validateAnchor, validateLink, validatePhone, type
 import {LINKABLE_TYPES} from '../../pagePaths'
 
 /**
- * THE LINK: where something goes, and nothing about how it looks. Menus, buttons, calls to action,
- * redirects and links in rich text all use it, and dress it up themselves: a button adds a label and a
- * button style, a link in text is a link on words (`linkAnnotation` below), a menu item adds a label.
- *
- * Editors choose what it points to (LINK_TYPES in ../../linkRule.ts):
- *  - a page or post, by reference, so it follows the page when it moves, optionally to a section of it
- *  - a web address, a path on this site, or #a-section of this page
- *  - an email address (with an optional subject) or a phone number, written as people write them
- *  - a file to download
- * The site resolves it with `linkFragment` (app/lib/sanity/fragments.ts) and renders it with
- * <SmartLink link={...}> (app/components/SmartLink.tsx).
+ * The one link type: where something goes, never how it looks, so menus, buttons and rich text dress it up
+ * themselves. See docs/components.md ("Links and buttons").
  */
 
 /** A link as stored. */

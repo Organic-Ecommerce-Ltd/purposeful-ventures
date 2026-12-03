@@ -13,10 +13,8 @@ import {breadcrumbJsonLd, buildMeta, canonicalUrl, pageSeo, siteInfo, siteJsonLd
 import {SITE_NAME} from '../../sanity/siteConfig'
 
 /**
- * One route module for every page: it serves `/` (the top-level page with slug `home`) and, as
- * the splat, any nested path such as /one/two/three. The path is matched against the page's
- * whole ancestor chain, so /two/three never matches a top-level `three`. What a path means (the
- * homepage, a redirect, nothing) is decided by `parsePagePath` in sanity/pagePaths.ts.
+ * Every page: `/` (slug `home`) and, as the splat, any nested path, matched against its whole ancestor chain.
+ * `parsePagePath` (sanity/pagePaths.ts) decides what a path means.
  */
 export async function loader({context, params, url}: Route.LoaderArgs) {
   const route = parsePagePath(('*' in params ? params['*'] : '') ?? '')

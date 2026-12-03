@@ -20,9 +20,8 @@ export const isSearchType = (value: unknown): value is SearchType =>
   typeof value === 'string' && Object.hasOwn(SEARCH_TYPE_LABELS, value)
 
 /**
- * One document as search sees it: plain text, in the fields ranking weighs differently (title, then
- * headings, then summary, then body; parts of a field are joined with new lines), and as one passage in
- * reading order for showing where the words were found.
+ * One document as search sees it: plain text in the fields ranking weighs (parts joined with new lines), plus one
+ * passage in reading order for showing where the words were found.
  */
 export interface SearchRecord {
   id: string

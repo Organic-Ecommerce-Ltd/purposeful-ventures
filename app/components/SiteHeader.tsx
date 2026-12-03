@@ -33,10 +33,8 @@ interface DropdownProps {
 }
 
 /**
- * A dropdown of links, built on <details>, so it opens and closes before the page's JavaScript has loaded
- * (and without it). Once it has, it also opens on mouse hover and ArrowDown, and closes on Escape, an
- * outside click, and when focus leaves. `name` makes the dropdowns an exclusive group: opening one closes
- * the others.
+ * A dropdown on <details>, so it works before JavaScript loads (and without it); hydration adds hover,
+ * ArrowDown, Escape and click-outside. `name` makes the dropdowns an exclusive group.
  */
 function NavDropdown({item, open, setOpen, dataSanity}: DropdownProps) {
   const summaryRef = useRef<HTMLElement>(null)
@@ -123,9 +121,8 @@ export function SiteHeader({site}: {site: Site | null}) {
   const items = site?.headerNav ?? []
   const settingsAttr = (path: string) => dataAttribute({id: SITE_SETTINGS_ID, type: SITE_SETTINGS_TYPE, path})
 
-  // Close everything when the visitor sets off for another page: as the navigation starts, not when it lands.
-  // Closing on arrival would also shut a search opened while the page was still loading (a slow connection, a
-  // cold server), losing what had been typed. Back and Forward count too.
+  // Close everything as navigation starts, not when it lands: closing on arrival would also shut a search
+  // opened while the page was loading, losing what had been typed.
   const leavingFor = navigation.state === 'idle' ? null : navigation.location.key
   useEffect(() => {
     if (!leavingFor) return

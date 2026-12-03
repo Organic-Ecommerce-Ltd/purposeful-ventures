@@ -9,10 +9,8 @@ import {DOCUMENT_HREF_GROQ, LINKABLE_TYPES} from '../pagePaths'
 const PRESENTATION = 'presentation'
 
 /**
- * "Open in Presentation", beside a document's title in the Structure view: opens Presentation at the page's
- * address, with this document's form beside it. For pages, posts, case studies and announcements (anything with
- * an address). Shown in the document header through `document.unstable_languageFilter` (sanity.config.ts), the
- * Studio's one slot there. Not shown inside Presentation itself. Plain elements only: see GlobalBlockInput.tsx.
+ * "Open in Presentation" beside a linkable document's title. Mounted via `document.unstable_languageFilter`, the
+ * Studio's only slot in the document header. Plain elements only: see GlobalBlockInput.tsx.
  */
 export function OpenInPresentation() {
   const {documentId, documentType} = useDocumentPane()

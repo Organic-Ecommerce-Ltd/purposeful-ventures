@@ -16,14 +16,8 @@ import {
 import {ancestorRef} from '../schemaTypes/pageHierarchy'
 
 /**
- * Redirects for pages and posts that move. A page's address is its slug and its parents' (sanity/pagePaths.ts),
- * so a new slug or a new parent changes it, and every page below it, and the old addresses would 404. When an
- * editor publishes such a change, this works out which addresses stop working, offers to redirect each to the
- * same page, and writes the redirects before publishing. Each redirect points at the page itself, not at its
- * new address, so if the page moves again the old redirects follow it: there are no chains.
- *
- * Plain functions that take what they need (the client, what to ask, how to publish), so the flow is tested
- * without a Studio. The Studio's action is ./publishWithRedirects.tsx.
+ * Offers redirects when a publish moves a page (and those below it) or a post; see docs/pages.md#redirects. Plain
+ * functions over what they need, so the flow runs without a Studio; the action is ./publishWithRedirects.tsx.
  */
 
 /** A page or post as the Studio holds it: any fields, of which this looks at the slug and the parent. */
@@ -126,9 +120,7 @@ export async function createRedirects(client: SanityClient, plan: PublishPlan): 
   await transaction.commit()
 }
 
-// ---------------------------------------------------------------------------------------------
-// Telling the editor
-// ---------------------------------------------------------------------------------------------
+// --- Telling the editor ---
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
@@ -166,9 +158,7 @@ export function describePlan(plan: PublishPlan) {
   return {headline, changes, note, left}
 }
 
-// ---------------------------------------------------------------------------------------------
-// The flow
-// ---------------------------------------------------------------------------------------------
+// --- The flow ---
 
 export type ConfirmRequest = {kind: 'redirects'; plan: PublishPlan} | {kind: 'failed'; message: string}
 
@@ -183,10 +173,8 @@ export interface PublishTarget {
 }
 
 /**
- * Publishes, offering redirects first when the publish changes addresses. `confirm` asks the editor (true to
- * go on), `publish` does the publish the Studio would have done. The redirects are written before it, so
- * they can't be lost if the editor navigates away mid-publish; the worst that can happen is a redirect from
- * an address that still works, which is never used.
+ * Redirects are written before `publish` so leaving mid-publish can't lose them; at worst a redirect starts from
+ * an address that still works, so it is never used.
  */
 export async function publishWithRedirects({
   client,

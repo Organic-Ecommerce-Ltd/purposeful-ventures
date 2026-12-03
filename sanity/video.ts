@@ -1,8 +1,6 @@
 /**
- * Video links: which are allowed, and how they embed. Shared by the Studio (validation) and the app
- * (rendering), so a URL the Studio accepts is always one the site can embed. Only YouTube and Vimeo are
- * allowed, and only ever through their privacy-friendly embed addresses, so an editor can't put an
- * arbitrary page inside an iframe. No imports: it must work in Node, the browser and the Studio.
+ * Video links, shared by the Studio and the app so any URL the Studio accepts embeds. Only YouTube and Vimeo, via
+ * their privacy-friendly embeds, so no arbitrary page gets framed. No imports: it loads in Node, browser and Studio.
  */
 
 export interface ParsedVideo {
@@ -71,9 +69,8 @@ export function parseVideo(input: string | null | undefined): ParsedVideo | null
 }
 
 /**
- * Pages the embed block may show in a frame, besides YouTube and Vimeo players: Teamtailor jobs lists. The
- * content security policy allows exactly these (app/lib/security.server.ts). To embed another service, add its
- * origin here.
+ * Other origins the embed block may frame (Teamtailor jobs lists); the CSP allows exactly these
+ * (app/lib/security.server.ts). To embed another service, add its origin here.
  */
 export const EMBED_ORIGINS = ['https://*.teamtailor.com'] as const
 

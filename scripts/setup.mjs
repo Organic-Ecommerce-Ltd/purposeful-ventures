@@ -1,16 +1,6 @@
 /**
- * `npm run setup`: the Sanity account steps, scripted. Log in first with `npx sanity login`.
- *
- *   npm run setup                                  create the Sanity project (or reuse the one in .env)
- *   npm run setup -- --project-id abc123           use a project you already have
- *   npm run setup -- --organization my-org         create the project in an organization
- *   npm run setup -- --site https://x.netlify.app  also allow the live site to read drafts (CORS)
- *   npm run setup -- --dry-run                     show what it would do, and change nothing
- *
- * It creates (or reuses) the project and its `production` dataset, creates a Viewer token, allows the
- * site's origins to read drafts (CORS, with credentials), and writes SANITY_PROJECT_ID, SANITY_DATASET and
- * SANITY_API_READ_TOKEN into .env. Values already in .env are kept, so it is safe to run again. The token is
- * written to .env and never printed.
+ * npm run setup [-- --project-id <id> | --organization <org> | --site <url> | --dry-run], after `npx sanity login`.
+ * Safe to run again: values already in .env are kept, and the token is never printed.
  */
 import {spawnSync} from 'node:child_process'
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'

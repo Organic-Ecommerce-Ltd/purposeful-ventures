@@ -7,10 +7,8 @@ import {SmartLink} from './SmartLink'
 import {VideoEmbed} from './VideoEmbed'
 
 /**
- * A third-party embed: a YouTube or Vimeo video, a Teamtailor jobs list, or another page in a frame. Only the
- * origins in EMBED_ORIGINS (sanity/video.ts) are framed; anything else shows its fallback link instead.
- *
- * Embeds will wait for cookie consent once there is a cookie banner; until then they load straight away.
+ * A third-party embed. Only origins in EMBED_ORIGINS (sanity/video.ts) are framed; anything else shows its
+ * fallback link.
  */
 export function Embed({embed, className = ''}: {embed: EmbedValue | null | undefined; className?: string}) {
   if (!embed?.url) return null

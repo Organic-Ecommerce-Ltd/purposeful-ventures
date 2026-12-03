@@ -1,16 +1,7 @@
 import {at, defineMigration, set, unset} from 'sanity/migrate'
 import {migrateDocument} from './transform'
 
-/**
- * Media and images to the responsive types: see ./transform.ts for what changes. A dry run shows the changes and
- * what is dropped, and writes nothing:
- *
- *   npx sanity migrations run responsive-media
- *
- * then, to write them:
- *
- *   npx sanity migrations run responsive-media --no-dry-run
- */
+/** `npx sanity migrations run responsive-media` is a dry run that writes nothing; add `--no-dry-run` to write. */
 export default defineMigration({
   title: 'Responsive media: one image type and one video type',
   documentTypes: ['page', 'post', 'globalBlock', 'caseStudy', 'announcement', 'person', 'organisation'],

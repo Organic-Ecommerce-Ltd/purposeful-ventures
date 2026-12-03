@@ -3,9 +3,8 @@ import {defineField, defineType} from 'sanity'
 import {EMBED_PROVIDERS, studioList} from '../../richTextOptions'
 
 /**
- * What an embed shows, shared by the embed block and the embed component in rich text: a Teamtailor jobs list,
- * a YouTube or Vimeo video, or another page in a frame. The fallback link and consent note are for when
- * embeds wait for cookie consent (not built yet).
+ * What an embed shows, for the embed block and rich text. The fallback link and consent note are for when embeds
+ * wait for cookie consent (not built yet).
  */
 export const embedFields = [
   defineField({

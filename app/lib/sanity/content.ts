@@ -5,25 +5,8 @@ import {createContext, createElement, useContext, type ComponentType} from 'reac
 import type {DataAttributeProps} from './dataAttribute'
 
 /**
- * Content: how a route gets its data, from the query to the component. One interface for both ends:
- *
- *     // loader (server)
- *     return {page: await loadContent(context, PAGE_QUERY, params)}
- *     // component
- *     const page = useContent(loaderData.page)
- *
- * What it owns, so no route has to:
- *  - WHICH CONTENT. Published for visitors, drafts for editors in draft mode (see draftMode.server.ts).
- *  - STEGA. Stega is the invisible markers that make draft text click-to-edit. Only draft mode gets it.
- *    A visitor's content is cleaned of stega here, whatever the source returned (belt and braces: it
- *    isn't even asked for).
- *  - LIVE EDITING. In draft mode `useContent` follows edits made in Presentation without a refresh. The
- *    code that does it (Sanity's client and loader, about 50 KB gzipped) is only ever downloaded by editors:
- *    see `LiveMode` below.
- *  - TYPES. The result type comes from the query itself (TypeGen), so there are no generics to repeat.
- *
- * The source of the data is a seam. The site uses Sanity (content.server.ts); tests use a dataset in
- * memory (tests/support/memorySource.ts), so they run real queries with no network and no token.
+ * How a route gets content: `loadContent` in the loader, `useContent` in the component. It owns published vs
+ * drafts, stega (cleaned for visitors whatever the source returns), live editing and result types.
  */
 
 /** Whether this request is an editor viewing drafts, and which perspective Presentation asked for. */
@@ -39,7 +22,7 @@ export interface ContentSourceOptions {
   readonly draft: boolean
 }
 
-/** Where content comes from: Sanity in production, a dataset in memory in tests. */
+/** Where content comes from: a seam, so any source can stand in for Sanity (content.server.ts). */
 export interface ContentSource {
   query<Result>(
     query: string,
@@ -96,9 +79,8 @@ export function createContentLoader(source: ContentSource) {
 }
 
 /**
- * What draft mode adds in the browser: live content and the click-to-edit overlay. It lives in live.tsx,
- * which only editors' browsers download: app/entry.client.tsx loads it before hydrating a draft-mode
- * page and provides it here. Visitors' pages, and every server render, have none.
+ * What draft mode adds in the browser: live content and the overlay. It lives in live.tsx, which only editors
+ * download (entry.client.tsx provides it), so visitors and server renders have none.
  */
 export interface LiveMode {
   useContent<Result>(content: LoadedContent<Result>): Result

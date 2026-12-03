@@ -1,13 +1,6 @@
 /**
- * How much JavaScript each page sends a visitor, and a guard on the biggest saving: Sanity's client and
- * live-preview loader (about 50 KB gzipped) belong to editors in draft mode only, so they must never be in
- * the files a visitor downloads. Run it after a build:
- *
- *   npm run build && npm run check:bundle
- *
- * It reads React Router's build manifest, adds up the files each page loads before it can hydrate (the
- * entry, and every route module and import from the root down), and fails (exit code 1) if any of them
- * contains Sanity's client. Code that only editors need is loaded on demand, so it isn't counted.
+ * The JavaScript each page loads before hydrating; fails if Sanity's client (editors only, ~50 KB gzipped) is in it.
+ * Run after a build: npm run build && npm run check:bundle
  */
 import {readFileSync, readdirSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'

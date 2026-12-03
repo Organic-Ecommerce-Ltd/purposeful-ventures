@@ -10,9 +10,8 @@ type MediaValue = {
 const kindOf = (parent: unknown) => (parent as MediaValue | undefined)?.kind ?? 'image'
 
 /**
- * THE image and video component: every image or video slot in every block, and media between paragraphs in
- * rich text. An image (`responsiveImage`) or a video (`responsiveVideo`), each with its own version for phones.
- * Rendered by app/components/Media.tsx; query it with `mediaFragment`.
+ * The one image-or-video slot, for every block and rich text. Rendered by app/components/Media.tsx; query it with
+ * `mediaFragment`.
  */
 export const media = defineType({
   name: 'media',

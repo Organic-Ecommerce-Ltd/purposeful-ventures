@@ -11,9 +11,8 @@ const hasHeading = (content: RichTextValue | null | undefined) =>
   Boolean(content?.some((node) => isBlock(node) && ['h1', 'h2', 'h3', 'h4'].includes(stegaClean(node.style ?? ''))))
 
 /**
- * B01 Hero: the top of every page. Text only; split, with media beside the text (under it below md); or media,
- * with the text in a panel over full-width media (under it below md, the media cropped 4:3). Without a heading of
- * its own, it shows the page title. Its media always fills its shape (`fit="cover"`).
+ * B01 Hero: text only, split (media beside the text) or media (text in a panel over full-width media).
+ * Without a heading of its own, it shows the page title.
  */
 export function Hero({block, index, pageTitle, dataSanity}: BlockProps<'hero'>) {
   const variant = pickOption(HERO_VARIANTS, block.variant ? stegaClean(block.variant) : block.variant, 'text')

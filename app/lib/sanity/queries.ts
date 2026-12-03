@@ -97,9 +97,8 @@ export const POST_QUERY = defineQuery(/* groq */ `
 `)
 
 /**
- * Every page and post for sitemap.xml: its URL, last change, and the images on it, including those in
- * the global blocks placed on a page (references in its page builder). One an editor has hidden from search
- * engines (`seo.noIndex`) is marked `hidden`, and `sitemapEntries` (app/lib/sitemap.ts) leaves it out.
+ * Every page and post for sitemap.xml: URL, last change and images, global blocks' included. Hidden ones
+ * (`seo.noIndex`) are marked `hidden` for `sitemapEntries` to leave out.
  */
 export const SITEMAP_QUERY = defineQuery(/* groq */ `
   *[_type in ["page", "post", "caseStudy", "announcement"] && defined(slug.current)]{
@@ -125,9 +124,8 @@ export const REDIRECT_QUERY = defineQuery(/* groq */ `
 `)
 
 /**
- * Rich text as search reads it: each item's type, and only its fields that hold visible text. Alt text is left out:
- * visitors don't see it. app/lib/search/records.ts turns these into plain text, and a type check there fails when
- * a rich text object is added without saying what its text is.
+ * Rich text as search reads it: only fields holding visible text (not alt text). A type check in search/records.ts
+ * fails when a rich text object is added without saying what its text is.
  */
 const searchRichTextFragment = /* groq */ `{
   _type,
@@ -154,11 +152,8 @@ const searchBlockFragment = /* groq */ `{
 }`
 
 /**
- * Everything site search can find: every published page and post, as text only (about half the bytes of the
- * raw content). A page's blocks come in page order, with each global block resolved where it is placed and
- * marked `global`. app/lib/search/records.ts turns them into plain text. Search leaves out anything filtered
- * here: a page or post an editor has hidden from search engines and site search (`seo.noIndex`), such as a
- * proposal landing page.
+ * Everything site search can find, as text only: blocks in page order, global blocks resolved in place (`global`).
+ * Filtering here is what keeps something out of search, such as hidden pages (`seo.noIndex`).
  */
 export const SEARCH_QUERY = defineQuery(/* groq */ `
   *[_type in ["page", "post", "caseStudy", "announcement"] && defined(slug.current) && seo.noIndex != true]{
@@ -178,10 +173,8 @@ export const SEARCH_QUERY = defineQuery(/* groq */ `
 `)
 
 /**
- * Whether anything search can find has changed: how many pages, posts and global blocks there are, and when the
- * newest change was. A few bytes, so search can check it every minute and reload everything only when it
- * differs. Covers deletions (the count drops) as well as edits. Keep its types in step with SEARCH_QUERY's, plus
- * global blocks (a test checks).
+ * A few bytes that change when anything search finds does (the count catches deletions), so search can poll it.
+ * Keep its types in step with SEARCH_QUERY's, plus global blocks.
  */
 export const SEARCH_STAMP_QUERY = defineQuery(/* groq */ `{
   "count": count(*[_type in ["page", "post", "caseStudy", "announcement", "globalBlock"]]),

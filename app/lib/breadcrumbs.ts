@@ -7,12 +7,8 @@ export interface Crumb {
 }
 
 /**
- * Where a page sits: the homepage, the pages above it, then the page itself. The page shows it
- * (`<Breadcrumbs>`) and search engines read it (`breadcrumbJsonLd`), from the same trail.
- *
- * `ancestors` come from PAGE_QUERY in no particular order; each one's path is the next one's parent, so
- * fewer segments means higher up. One that can't be linked to is left out. Names keep any stega, so in
- * draft mode they stay click-to-edit (structured data is cleaned on its way out).
+ * Where a page sits: home, its ancestors, then the page. `ancestors` arrive unordered, so they're sorted by path
+ * depth; names keep any stega so draft-mode crumbs stay click-to-edit.
  */
 export function pageTrail(
   page: {title: string; ancestors: ReadonlyArray<{title: string | null; href: string | null}>},

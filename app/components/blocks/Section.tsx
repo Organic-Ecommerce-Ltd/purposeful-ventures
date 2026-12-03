@@ -29,9 +29,8 @@ type SectionProps = Omit<ComponentProps<'section'>, 'id'> & {
 }
 
 /**
- * A block's outer box: its background, the space above and below, and its anchor. Every block renders inside one,
- * with `dataSanity()` on it (pass it as `data-sanity`). A dark background sets `data-tone="dark"`, which rich
- * text and buttons follow.
+ * A block's outer box: background, spacing and anchor; every block renders in one with `dataSanity()` on it.
+ * A dark background sets `data-tone="dark"`, which rich text and buttons follow.
  */
 export function Section({settings, defaultBackground = 'white', className = '', children, ...props}: SectionProps) {
   const background = pickOption(BACKGROUNDS, clean(settings?.background), defaultBackground)

@@ -24,6 +24,9 @@ Studio project or deploy, and nothing to upgrade by hand.
   auto-updates) to control when updates are picked up.
 - **Prefer a pinned, bundled Studio?** Embed `<Studio />` in a React Router route instead. You then upgrade `sanity`
   yourself, and it no longer auto-updates.
+- **Custom Studio components** ([sanity/components/](../sanity/components/)) use plain elements and the Studio's theme
+  variables, not `@sanity/ui`: they are bundled into the Studio, which loads its own copy of the UI library from
+  Sanity's CDN.
 
 ## Deploying to Netlify
 

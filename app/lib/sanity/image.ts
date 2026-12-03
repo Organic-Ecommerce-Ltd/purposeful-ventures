@@ -34,22 +34,16 @@ export interface SanityImageData {
   lazyLoad?: boolean | null
 }
 
-// ---------------------------------------------------------------------------------------------
-// Layout: how wide an image is displayed, so `sizes` is right without thinking about it
-// ---------------------------------------------------------------------------------------------
+// --- Layout: how wide an image is displayed, so `sizes` is right without thinking about it ---
 
 /**
- * The browser picks a file from `srcset` using `sizes`: how wide the image will be on screen. Get it
- * wrong and it downloads a file far bigger than needed (or a blurry one). These presets describe this
- * site's layout, so components can say what the image IS ("half the container") instead of writing
- * media queries. Every number comes from app/lib/layout.ts, where the container and the text column
- * are defined, so a preset can't disagree with the page it describes.
+ * `sizes` presets, so components say what an image is ("half") instead of writing media queries. Every number comes
+ * from layout.ts, so a preset can't disagree with the page.
  */
 
 /**
- * `sizes` for an image that is at most `width` px wide, `columns` across from `md` up (stacked, one per
- * row, below it). It is `width` once the page is wide enough for the container to stop growing; before
- * that it is a share of the viewport less the gutters.
+ * `sizes` for an image at most `width` px wide, `columns` across from `md` up (stacked below): `width` once the
+ * container stops growing, before that a share of the viewport less the gutters.
  */
 function sizesFor({width, columns = 1}: {width: number; columns?: number}) {
   const widest = Math.ceil(width) // a pixel generous, never short
@@ -91,9 +85,8 @@ export const LARGEST_IMAGE = 2560
 const SHARP_UP_TO_DENSITY = 2
 
 /**
- * Where a layout's srcset stops: twice the widest it is ever shown (in CSS px), for sharp screens. Column
- * layouts are widest either in their column on the widest page, or stacked full width just below `md`.
- * A block that knows better (an image in a narrower box than its layout says) passes `maxWidth` instead.
+ * Where a layout's srcset stops: twice its widest on screen (columns are widest either on the widest page or
+ * stacked just below `md`). A block that knows better passes `maxWidth` instead.
  */
 export function layoutMaxWidth(layout: ImageLayout): number {
   const stackedWidest = BREAKPOINTS.md - 1 - 2 * GUTTER.base
@@ -111,9 +104,7 @@ export function layoutMaxWidth(layout: ImageLayout): number {
   return Math.min(LARGEST_IMAGE, Math.ceil(widest * SHARP_UP_TO_DENSITY))
 }
 
-// ---------------------------------------------------------------------------------------------
-// Art direction: which image, cropped to what shape, at each screen size
-// ---------------------------------------------------------------------------------------------
+// --- Art direction: which image, cropped to what shape, at each screen size ---
 
 /**
  * Below this breakpoint an image's mobile image, when the editor set one, is shown instead: phones
@@ -149,10 +140,8 @@ export interface ImageFrame {
 }
 
 /**
- * How an image is shown at each screen size, smallest first, one frame per change: a single frame
- * means it is shown the same everywhere. The editor's mobile image is shown below MOBILE_IMAGE_UNTIL.
- * `aspectRatio` crops whichever image is showing, around its own hotspot; without it, each keeps the
- * shape the editor cropped it to. Empty when there is nothing to show.
+ * How an image is shown at each screen size, smallest first, one frame per change (the mobile image below
+ * MOBILE_IMAGE_UNTIL; `aspectRatio` crops around the hotspot). Empty when there's nothing to show.
  */
 export function imageFrames(image: SanityImageData, aspectRatio?: AspectRatio): ImageFrame[] {
   const mainSize = croppedSize(image)
@@ -191,9 +180,7 @@ export function frameMedia(frames: ImageFrame[], index: number): string | undefi
   return conditions.length ? conditions.join(' and ') : undefined
 }
 
-// ---------------------------------------------------------------------------------------------
-// Sizes
-// ---------------------------------------------------------------------------------------------
+// --- Sizes ---
 
 /** Size of the image after the editor's crop, in pixels. Null when metadata wasn't queried. */
 export function croppedSize(image: SanityImageData): {width: number; height: number} | null {
@@ -218,9 +205,8 @@ export interface ImageSources {
 }
 
 /**
- * Adds a descriptive filename to a Sanity image URL, which Sanity supports as a trailing
- * `/name.jpg` (it only names the file if someone saves it; the image is unchanged). Search engines
- * read the filename, and `science-lab-pupils.jpg` says more than `a1b2c3-2400x1600.jpg`.
+ * Adds a descriptive filename (`/name.jpg`, which Sanity allows) to an image URL, because search engines read
+ * filenames. The image is unchanged.
  */
 export function withFilename(url: string, filename: string | undefined): string {
   if (!filename) return url
@@ -242,9 +228,8 @@ interface BuildOptions {
 }
 
 /**
- * Builds `src` + `srcset` on Sanity's image CDN. It never offers a width larger than the
- * original (no upscaling) and always sets `auto=format`, so the CDN serves AVIF or WebP to
- * the browsers that accept them.
+ * Builds `src` + `srcset` on Sanity's image CDN: never wider than the original, and `auto=format` so browsers that
+ * accept AVIF or WebP get them.
  */
 export function buildSources(image: SanityImageData, options: BuildOptions = {}): ImageSources | null {
   const natural = croppedSize(image)

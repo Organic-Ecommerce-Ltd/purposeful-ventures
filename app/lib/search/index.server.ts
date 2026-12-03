@@ -6,20 +6,8 @@ import {SEARCH_TYPE_LABELS, type SearchRecord, type SearchResult, type SearchTyp
 import {normalizeWord, searchForm, STOP_WORDS, tokenize} from './words'
 
 /**
- * The search index: every record, held in memory, and the one place ranking is decided. Server only (the
- * `.server` name keeps it, and MiniSearch, out of visitors' JavaScript; `npm run check:bundle` checks).
- *
- * Matching (how words are read is in words.ts):
- * - every word searched for must match, except words like "what" and "the" when there are others;
- * - singular and plural are the same word ("charities" finds "charity");
- * - words match from their start as they are typed ("math" finds "Maths"), one-letter words only when last;
- * - typos are forgiven only when nothing matches as typed: one or two letters off in words of six letters or
- *   more, or two neighbouring letters swapped ("shcool"), but never into another common word ("form" isn't
- *   "from").
- *
- * Ranking: a result whose title is the search comes first, then results with the words side by side in that
- * order, then the rest by score, where a match in the title counts most, then headings, then the summary, then
- * the body. Ties go by id, so the order never changes for no reason.
+ * The search index, in memory, and the one place matching and ranking are decided (rules in docs/search.md).
+ * `.server` keeps it and MiniSearch out of visitors' JavaScript.
  */
 
 export interface SearchIndex {
@@ -87,10 +75,8 @@ export function createSearchIndex(records: SearchRecord[]): SearchIndex {
 }
 
 /**
- * Saved indexes (see service.server.ts): an index as compressed JSON, and back. Restoring one is several times
- * faster than building it. A record's headings and body are only needed to build the index, so they aren't saved
- * (its passage is). Change `SNAPSHOT_FORMAT` when what is saved changes; a change to how words are read needs
- * nothing, because saved indexes belong to a deploy.
+ * Saved indexes as compressed JSON, without headings and body (only needed to build). Bump `SNAPSHOT_FORMAT` when
+ * what's saved changes; word-reading changes need nothing, as saved indexes belong to a deploy.
  */
 const SNAPSHOT_FORMAT = 1
 
@@ -198,9 +184,8 @@ export function searchIndex(
 }
 
 /**
- * Where the result's passage of text comes from: the page's text in reading order when the words were found in
- * its headings or body, else the summary when they were found there, else the opening of the page. MiniSearch
- * says which fields each word matched in, so no text that can't match is scanned.
+ * Where a result's passage comes from: the text in reading order if words matched headings or body, else the
+ * summary, else the opening. MiniSearch's matched fields mean no text that can't match is scanned.
  */
 function resultSnippet(record: SearchRecord, result: MiniSearchResult) {
   const sources = termSources(result.terms, result.queryTerms)

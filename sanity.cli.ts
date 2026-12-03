@@ -30,9 +30,8 @@ export default defineCliConfig({
       define: {__SANITY_PUBLIC_ENV__: JSON.stringify(pickPublicEnv(process.env))},
     }),
 
-  // `sanity dev` (part of `npm run dev`) and `sanity build` keep schema.json and sanity.types.ts up to date
-  // by themselves: the schema is re-extracted when a schema file changes, and types are regenerated when the
-  // schema or a query changes. `npm run typegen` still does both on demand.
+  // `sanity dev` and `sanity build` keep schema.json and sanity.types.ts up to date by themselves;
+  // `npm run typegen` does both on demand.
   schemaExtraction: {
     enabled: true,
     enforceRequiredFields: true,

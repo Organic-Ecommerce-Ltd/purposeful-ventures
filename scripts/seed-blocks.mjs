@@ -1,14 +1,6 @@
 /**
- * The block library: the home page with one of every page builder block (and each variant), filled with the
- * wireframes' placeholder copy, plus the tags, case studies, announcements, reports, organisations, people and
- * testimonials the feeds, logo wall and people grid fill themselves from. Apart from the home page, everything it
- * makes has an id starting `demo-`, and running it again replaces only those documents and the home page.
- *
- *   npm run seed:blocks            build .seed/blocks.ndjson (and placeholder images) and import it
- *   npm run seed:blocks -- --dry   only build them
- *
- * IT REPLACES THE HOME PAGE (`page-home`) WHOLE. Importing uses `sanity datasets import` with your CLI login
- * (`npx sanity login`); documents are published immediately.
+ * The home page with one of every block, plus `demo-` documents for the feeds. IT REPLACES THE HOME PAGE WHOLE.
+ * npm run seed:blocks [-- --dry]  (--dry only builds .seed/blocks.ndjson and the placeholder images)
  */
 import {spawnSync} from 'node:child_process'
 import {mkdirSync, writeFileSync} from 'node:fs'
@@ -23,9 +15,7 @@ const IMAGE_DIR = `${SEED_DIR}/placeholders`
 let counter = 0
 const key = (prefix = 'k') => `${prefix}${(++counter).toString(36).padStart(4, '0')}`
 
-// ---------------------------------------------------------------------------------------
-// Rich text
-// ---------------------------------------------------------------------------------------
+// ---- Rich text ----
 
 const block = (style, text, extra = {}) => ({
   _type: 'block',
@@ -50,9 +40,7 @@ const linkWithLabel = (label, href) => ({_type: 'linkWithLabel', label, link: ur
 const LOREM =
   'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
 
-// ---------------------------------------------------------------------------------------
-// Placeholder images: plain grey PNGs, written once and uploaded by the import
-// ---------------------------------------------------------------------------------------
+// ---- Placeholder images: plain grey PNGs, written once and uploaded by the import ----
 
 const CRC_TABLE = Array.from({length: 256}, (_, n) => {
   let c = n
@@ -120,9 +108,7 @@ const image = (shape, alt, extra = {}) => ({
 /** A `media` image; `extra` (such as a caption) goes on the image. */
 const media = (shape, alt, extra = {}) => ({_type: 'media', kind: 'image', image: image(shape, alt, extra)})
 
-// ---------------------------------------------------------------------------------------
-// Content documents
-// ---------------------------------------------------------------------------------------
+// ---- Content documents ----
 
 const ref = (id) => ({_type: 'reference', _ref: id, _key: key('r')})
 const tagId = (slug) => `demo-tag-${slug}`
@@ -218,9 +204,7 @@ const TESTIMONIALS = [1, 2, 3].map((n) => ({
   organisation: 'Organisation',
 }))
 
-// ---------------------------------------------------------------------------------------
-// The page
-// ---------------------------------------------------------------------------------------
+// ---- The page ----
 
 const section = (type, fields) => ({_type: type, _key: key('x'), ...fields})
 const header = (eyebrowText, heading, standfirst) => [

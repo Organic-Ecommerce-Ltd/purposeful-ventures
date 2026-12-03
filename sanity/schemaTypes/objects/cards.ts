@@ -4,9 +4,8 @@ import {GRID_COLUMNS, studioList} from '../../richTextOptions'
 import {requireLink} from './link'
 
 /**
- * One card: where it goes, and optionally its own title, text and media. Without them it shows the linked
- * page's (or case study's ...) title and summary. Plain text on purpose, so a card grid can sit inside rich text
- * without rich text nesting inside rich text.
+ * One card: a link, and optionally its own title, text and media (else the linked document's). Plain text so a card
+ * grid can sit in rich text without nesting rich text.
  */
 export const card = defineType({
   name: 'card',

@@ -1,9 +1,8 @@
 import {isHomePage, joinPath} from '../pagePaths'
 
 /**
- * Turns the flat list of pages into the order and shape of the Studio's "Page tree":
- * every page, parents before their children, with a depth for indentation and its full URL.
- * Pure on purpose (no Studio imports), so it can be tested on its own.
+ * The flat list of pages as the Studio's "Page tree": parents before children, each with a depth and its URL.
+ * No Studio imports, so it runs anywhere.
  */
 
 /** GROQ for the tree: the fields below, for drafts and published documents alike. */

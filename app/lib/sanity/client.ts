@@ -5,11 +5,8 @@ import {STUDIO_BASE_PATH} from '../../../sanity/siteConfig'
 const {projectId, dataset, apiVersion} = getPublicEnv()
 
 /**
- * Browser-safe client: public values only, no token. The server adds the read
- * token in `content.server.ts`. Stega is off here; draft mode switches it on per
- * query (server) or via `useLiveMode` (browser, see `draftClient`).
- *
- * `studioUrl` is where stega's "open in Studio" links and `data-sanity` attributes point.
+ * Browser-safe client: public values, no token (content.server.ts adds it). Stega is off; draft mode turns it on.
+ * `studioUrl` is where click-to-edit links and `data-sanity` attributes point.
  */
 export const client = createClient({
   projectId,

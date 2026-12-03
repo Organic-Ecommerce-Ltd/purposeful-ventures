@@ -15,9 +15,8 @@ const GRID_CLASSES: Record<GridColumns, string> = {
 const IMAGE_LAYOUT: Record<GridColumns, ImageLayout> = {'2': 'half', '3': 'third', '4': 'quarter'}
 
 /**
- * A grid of cards (the card grid block, and the card grid in rich text). A card shows its own title and text, or
- * the linked page's; with media it is a card, without it a tile. Cards whose link goes nowhere and that have
- * nothing of their own to show are left out.
+ * A grid of cards, each showing its own title and text or the linked page's (a tile without media).
+ * Cards that link nowhere and have nothing of their own are left out.
  */
 export function Cards({
   cards,

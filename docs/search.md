@@ -48,12 +48,12 @@ minute, so a published change is searchable within about two minutes on a busy s
 **Failures.**
 - A failed rebuild keeps the old index. The next try waits 10 seconds, doubling with each failure in a row up to 2
   minutes, so an outage costs Sanity a few requests, not one per search. Each failure is logged once, with how many
-  in a row.
+  in a row. Only one rebuild runs at a time.
 - Server requests to Sanity give up after 10 seconds (Sanity's own default is 5 minutes, and a stalled request would
   otherwise hold up every retry).
 - With no index at all, a search waits at most 8 seconds for one; the load carries on, and its index is kept when it
-  lands. The box says search isn't available right now, `/api/search` answers 503, and the results page shows a
-  message.
+  lands (in the pause after a failure, it fails at once). The box says search isn't available right now,
+  `/api/search` answers 503, and the results page shows a message.
 
 **Saved indexes (cold starts).** A new server instance (after a deploy, when traffic grows, or after a quiet spell)
 has no index yet, and building one takes time: about 0.1 s at launch, 0.8 s at 1,000 documents, 4 s at 3,000. So a
@@ -78,7 +78,9 @@ it doesn't look as if nothing happened. A quick answer never shows it.
 **As you type.** The box asks one question at a time: words typed while a request is out go as soon as it answers,
 so results keep coming while someone types and a cold server isn't sent a burst of requests. The last results stay
 on screen while newer ones load. Replies are remembered for a minute (backspacing answers at once). A request gives
-up after 10 seconds, and after "isn't available" the same words can be tried again.
+up after 10 seconds (a reply that can't be read counts as a failure), and after "isn't available" the same words can
+be tried again. At most 30 replies are remembered, shared by every open of the box. Replies can't arrive out of order:
+only the newest words ever end as the results shown.
 
 **Published only.** Search always reads published content without stega, whoever is searching, editors in draft mode
 included.

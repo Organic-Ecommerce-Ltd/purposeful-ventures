@@ -13,11 +13,8 @@ export const page = (id: string, slug: string, parent?: string, extra: Record<st
 })
 
 /**
- * A small site that is awkward on purpose:
- *  - a chain five levels deep (the most there can be): /a/b/c/d/e
- *  - the same slug at different places: /b, /a/b and /x/c, /a/b/c
- *  - the homepage, and a page under it (/home/team)
- *  - an orphan whose parent was deleted
+ * Awkward on purpose: the deepest chain allowed (/a/b/c/d/e), repeated slugs (/b, /a/b; /x/c, /a/b/c),
+ * a page under the homepage (/home/team) and an orphan whose parent was deleted.
  */
 export const pages: Document[] = [
   page('home', 'home'),

@@ -1,28 +1,6 @@
 /**
- * `npm run redirects:import -- redirects.csv`: add many redirects at once, from a spreadsheet.
- *
- *   npm run redirects:import -- redirects.csv                  show what it would do, and change nothing
- *   npm run redirects:import -- redirects.csv --apply          do it
- *   npm run redirects:import -- redirects.csv --apply --update  also point existing redirects at the new destination
- *   npm run redirects:import -- redirects.csv --apply --skip-invalid   import the good rows, report the rest
- *   npm run redirects:import -- redirects.csv --site https://www.example.com   read that address as this site
- *
- * The file is a CSV (or tab or semicolon separated, as spreadsheets export them) with one redirect per row:
- *
- *   from,to,permanent
- *   /old-about,/about,yes
- *   /old/news.html,/blog,
- *   /summer-fair,https://example.org/fair,no
- *
- * `from` is the old address on this site (a full address is fine: only its path is used). `to` is where it
- * goes: a path on this site (a page or post found there is linked BY REFERENCE, so the redirect follows it if
- * it moves, and `/about#team` keeps the section) or any web address. `permanent` is optional: yes (the
- * default) or no, as 301 or 302. A first row naming the columns is optional too.
- *
- * It checks every row by the same rules as the Studio's Redirects (sanity/redirects.ts), shows the problems,
- * and reads your dataset (with your CLI login: `npx sanity login`) so it can tell what already exists. A
- * redirect that already exists is never changed unless you say `--update`. Writing uses `sanity datasets
- * import`, like `npm run seed`, so no write token is needed. Importing the same file again changes nothing.
+ * Adds redirects from a spreadsheet; see docs/pages.md (Redirects) for the file and the flags.
+ * npm run redirects:import -- redirects.csv [--apply] [--update] [--skip-invalid] [--site <url>]
  */
 import {spawnSync} from 'node:child_process'
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
@@ -32,9 +10,7 @@ import {parseLink, redirectPath, validateAnchor} from '../sanity/linkRule.ts'
 import {DOCUMENT_HREF_GROQ, LINKABLE_TYPES} from '../sanity/pagePaths.ts'
 import {checkFrom, planWrites, redirectDocument} from '../sanity/redirects.ts'
 
-// ---------------------------------------------------------------------------------------------
-// Reading the file
-// ---------------------------------------------------------------------------------------------
+// ---- Reading the file ----
 
 /**
  * The rows of a CSV, each a list of trimmed cells. Handles quoted cells (with commas, quotes and line breaks
@@ -90,9 +66,8 @@ const TO_NAMES = ['to', 'new', 'target', 'destination', 'new url', 'new address'
 const PERMANENT_NAMES = ['permanent', 'type', 'status', 'code', 'redirect type']
 
 /**
- * The records in a CSV's rows: `{row, from, to, permanent}`, `row` being the row number in the spreadsheet.
- * A first row that doesn't look like addresses is a header naming the columns; without one they are
- * from, to, permanent in that order.
+ * `{row, from, to, permanent}` per row, `row` being the spreadsheet's row number. A first row that doesn't look
+ * like addresses names the columns; without one they are from, to, permanent.
  */
 export function readRecords(rows) {
   if (!rows.length) throw new Error('The file has no rows.')
@@ -115,9 +90,7 @@ export function readRecords(rows) {
   }))
 }
 
-// ---------------------------------------------------------------------------------------------
-// Checking a row
-// ---------------------------------------------------------------------------------------------
+// ---- Checking a row ----
 
 const PERMANENT = new Set(['', 'yes', 'y', 'true', '1', '301', 'permanent'])
 const TEMPORARY = new Set(['no', 'n', 'false', '0', '302', 'temporary'])
@@ -188,16 +161,11 @@ function readPermanent(raw) {
   return {problem: `“${raw}” isn’t yes or no (a permanent 301 or a temporary 302).`}
 }
 
-// ---------------------------------------------------------------------------------------------
-// Planning the import
-// ---------------------------------------------------------------------------------------------
+// ---- Planning the import ----
 
 /**
- * What an import would do. `records` come from `readRecords`; `pages` are the published pages and posts
- * (`{_id, href}`), `existing` the redirects already in the dataset (as `ExistingRedirect`).
- *
- * Returns the documents to `create` and (with `update`) to `replace`, and what is left out and why:
- * `invalid` rows, redirects that already exist (`same`), and ones that exist differently (`blocked`).
+ * What an import would do: documents to `create` and (with `update`) `replace`, and what is left out: `invalid`
+ * rows, redirects that already exist (`same`), and ones that exist differently (`blocked`).
  */
 export function planImport({records, pages, existing, update = false, site}) {
   const origin = site?.replace(/\/+$/, '').toLowerCase()
@@ -321,9 +289,7 @@ export function describeImport(plan, {apply, update}) {
   return lines
 }
 
-// ---------------------------------------------------------------------------------------------
-// The command
-// ---------------------------------------------------------------------------------------------
+// ---- The command ----
 
 /** Pages, posts and redirects from the dataset, read with the CLI login. */
 function readDataset(dataset) {

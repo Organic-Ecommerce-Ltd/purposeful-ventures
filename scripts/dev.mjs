@@ -1,11 +1,4 @@
-/**
- * `npm run dev`: starts the site (React Router, port 5173) and the Studio (`sanity dev`) together.
- * The site proxies /studio to the Studio (see vite.config.ts), so you only ever open
- * http://localhost:5173 and http://localhost:5173/studio. The Studio's port is set in
- * sanity.cli.ts (STUDIO_DEV_PORT in sanity/siteConfig.ts), which `sanity dev` reads.
- *
- * Use `npm run dev:site` or `npm run dev:studio` to run either one alone.
- */
+/** `npm run dev`: the site and the Studio together (`npm run dev:site` or `dev:studio` for one alone). */
 import {spawn} from 'node:child_process'
 import {createRequire} from 'node:module'
 
@@ -28,9 +21,8 @@ const processes = [
     args: ['dev', ...process.argv.slice(2)],
     stdin: 'inherit',
   },
-  // The Studio gets none. Given a terminal, `sanity dev` can stop to ask a question (such as whether to
-  // upgrade to the version auto-updates serve), which never shows behind the prefixer below, so the
-  // Studio would wait for an answer forever. Without a terminal it prints its notice and starts.
+  // The Studio gets none: given a terminal, `sanity dev` can stop to ask a question that never shows
+  // behind the prefixer, and would wait forever.
   {name: 'studio', file: bin('sanity', 'sanity'), args: ['dev'], stdin: 'ignore'},
 ]
 

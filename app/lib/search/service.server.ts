@@ -9,27 +9,8 @@ import {toSearchRecords} from './records'
 import type {SearchRecord, SearchResponse, SearchType} from './types'
 
 /**
- * Site search, as the routes use it: an index of every published page and post, kept in this server's
- * memory, so a search never has to dig through Sanity.
- *
- * Freshness:
- * - Once the index is a minute old, the next search starts a rebuild and answers from the old index meanwhile.
- *   A rebuild first checks a tiny "has anything changed" stamp, and reloads everything only when it has.
- * - An index more than 5 minutes old (a quiet server) is too old to answer from without trying: the search waits
- *   up to 1.5 s for the rebuild, then falls back to the old index.
- * - Only one rebuild runs at a time, and on Netlify it is allowed to finish after the response (`waitUntil`).
- *
- * Saved indexes: a new server instance would otherwise load everything and build an index before its first
- * search can answer (well under a second at launch, several seconds at thousands of documents). So a built index is
- * saved, compressed, to Netlify Blobs in the background, under the change stamp it was built from, and a server
- * that needs an index for that same stamp restores it instead: several times faster, and nothing to load from
- * Sanity but the stamp. Saved indexes belong to a deploy, so a deploy that changes how search reads words never
- * reuses an old one. If Blobs is unavailable (in development, or an outage), search builds as before.
- *
- * Failures: a failed load keeps the old index, and the next load waits 10 s, doubling with each failure in a row
- * up to 2 minutes, so an outage costs Sanity a few requests, not one per search. With no index at all, a search
- * waits at most 8 s for one (the load carries on, and its index is kept when it lands), and during a pause after
- * a failure it fails at once.
+ * Site search for the routes: an index of every published page and post in this server's memory, so a search never
+ * digs through Sanity. Freshness, saved indexes and failures are in docs/search.md.
  */
 
 /** Where built indexes are saved for other server instances: Netlify Blobs in production. */
@@ -193,7 +174,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
 }
 
 /**
- * Netlify's `waitUntil` for this request, when there is one (not in development or tests). Pass it to
+ * Netlify's `waitUntil` for this request, when there is one (not in development). Pass it to
  * `search`, so a background rebuild can finish after the response.
  */
 export function platformWaitUntil(context: Readonly<RouterContextProvider>) {
@@ -207,7 +188,7 @@ export function platformWaitUntil(context: Readonly<RouterContextProvider>) {
 
 /**
  * Saved indexes in Netlify Blobs, in a store that belongs to the current deploy (and goes with it). Undefined where
- * there is no Blobs environment: in development and tests, search simply builds.
+ * there is no Blobs environment (in development), so search simply builds.
  */
 export function netlifySnapshots(): SnapshotStore | undefined {
   const KEY = 'index'

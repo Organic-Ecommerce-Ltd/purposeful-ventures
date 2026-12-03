@@ -26,9 +26,8 @@ interface MediaProps {
 }
 
 /**
- * THE media component: an image or a video, from the `media` type, each with its own version for phones. Every
- * block's image slot and media between paragraphs render through it. Anything else (an unknown kind, or media
- * from before the responsive types that hasn't been migrated) renders nothing.
+ * THE media component (an image or a video, each with a phone version), used by every block and rich text.
+ * Anything else (an unknown kind, unmigrated old media) renders nothing.
  */
 export function Media({
   media,

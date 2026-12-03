@@ -24,9 +24,8 @@ type NativeImgProps = Omit<
 >
 
 /**
- * Say how wide the image is displayed: `layout` for this site's common cases (it fills in `sizes`),
- * or `sizes` for anything else. One of the two is required: without it the browser assumes the image
- * is full width and downloads a larger file than it needs.
+ * `layout` (which fills in `sizes`) or `sizes` is required: without it the browser assumes full width and
+ * downloads a larger file than it needs.
  */
 type SizeProps =
   | {
@@ -46,32 +45,25 @@ type SanityImageProps = NativeImgProps &
     image: SanityImageData | null | undefined
 
     /**
-     * Crop to a width / height ratio around the editor's hotspot. A single number, or one per
-     * breakpoint for different crops on different screens ("art direction"):
-     * `{base: 1, md: 16 / 9}` is square on mobile and widescreen from `md` up.
-     * Defaults to the image's own shape, as the editor cropped it. Below `md`, an image with a mobile
-     * version shows that instead (cropped to the ratio too, around its own hotspot, if one is given).
+     * Crop to this width / height around the hotspot, or one per breakpoint (`{base: 1, md: 16 / 9}`). Defaults
+     * to the editor's crop. A mobile version is cropped to it around its own hotspot.
      */
     aspectRatio?: AspectRatio
 
     /**
-     * How the image fills its shape (`aspectRatio`, or the parent with `fill`). `cover` fills it, cropped
-     * around the hotspot. `contain` shows the whole image inside it, uncropped: for logos, products and
-     * diagrams. Pass it only where the block fixes one; otherwise the editor's Fit Image decides (on: cover).
+     * `cover` fills the shape, cropped around the hotspot; `contain` shows it whole (logos, diagrams). Pass it
+     * only where the block fixes one; otherwise the editor's Fit Image decides.
      */
     fit?: ImageFit
 
     /**
-     * Fill the parent instead of sizing itself: the parent must be `relative` and have a size (an
-     * aspect ratio, or a height). For cards, covers and backgrounds. The image is cropped with CSS
-     * and kept on the subject using the hotspot.
+     * Fill the parent (which must be `relative` and sized), cropped with CSS and kept on the hotspot. For cards
+     * and covers.
      */
     fill?: boolean
 
     /**
-     * Use for the one image that is the Largest Contentful Paint element (usually the hero).
-     * Loads eagerly, at high priority, and is preloaded in <head> (each crop for the screens that
-     * show it). Leave off for everything else.
+     * For the one LCP image (usually the hero): eager, high priority, and preloaded in <head> per crop.
      */
     priority?: boolean
 
@@ -91,9 +83,8 @@ type SanityImageProps = NativeImgProps &
     figureClassName?: string
 
     /**
-     * Where the srcset stops: the widest file to offer, in px. Defaults to what `layout` needs
-     * (`layoutMaxWidth`: twice its widest on screen). Pass it when the image sits in a narrower box than
-     * its layout says, or to cap a very large one. Never more than the image itself.
+     * The widest file in the srcset, in px, never more than the image. Defaults to twice the layout's widest;
+     * pass it when the image sits in a narrower box than its layout says.
      */
     maxWidth?: number
 
@@ -101,9 +92,8 @@ type SanityImageProps = NativeImgProps &
     quality?: number
 
     /**
-     * The descriptive filename in the image URL, which search engines read. Defaults to the alt text
-     * ("pupils in a science lab" -> pupils-in-a-science-lab.jpg). Pass your own, or `false` to keep
-     * the plain Sanity URL (e.g. to keep URLs stable when alt text is edited).
+     * The filename in the URL, which search engines read. Defaults to the alt text; `false` keeps the plain
+     * Sanity URL, so it stays stable when alt text is edited.
      */
     filename?: string | false
 
@@ -129,24 +119,8 @@ const MOBILE_VERSION_CLASSES =
   'object-(--focus-mobile) md:object-(--focus) bg-(image:--lqip-mobile) md:bg-(image:--lqip)'
 
 /**
- * An image that is fast, search-friendly and composable:
- *
- *  - responsive `srcset` + `sizes` on Sanity's image CDN, never upscaled, AVIF/WebP via `auto=format`
- *  - real `width`/`height` and `aspect-ratio`, so the page doesn't shift while it loads (CLS)
- *  - lazy below the fold; `priority` for the LCP image (eager, high priority, preloaded)
- *  - `layout` presets, so `sizes` is right without hand-writing media queries
- *  - hotspot-aware cropping, and different crops per breakpoint (`<picture>`) with no layout shift
- *  - the editor's mobile image, with its own crop and hotspot, on phones (only that file is downloaded)
- *  - `fill` mode for cards and backgrounds, with the hotspot as the focal point
- *  - `fit="contain"` to show the whole image inside its shape (logos, products), uncropped
- *  - captions as a proper `<figure>`
- *  - a blurred LQIP placeholder
- *  - a descriptive filename in the URL (from the alt text), which search engines read
- *  - alt text from the schema: clean for visitors, and click-to-edit in draft mode (Presentation finds
- *    images by the stega in their alt text)
- *
- * It renders just the image (or the figure), so it composes: put it inside a card, a hero, a
- * rich-text column, anywhere. Extra props (className, `data-sanity`, ...) go to the `<img>`.
+ * A fast, search-friendly image (see docs/components.md). It renders just the image or its figure, so it
+ * composes anywhere; extra props go to the `<img>`.
  */
 export function SanityImage({
   image,

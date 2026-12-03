@@ -2,11 +2,8 @@
 @plugin '@tailwindcss/typography';
 
 /*
- * Plain Tailwind: its system font stack, spacing, breakpoints, named sizes, neutral palette, type scale and
- * Typography plugin, as they come. The only additions are NAMES for the choices components share, each set to a
- * Tailwind default, so the brand can come later as a change here alone: colour tokens (`bg-background`,
- * `text-foreground`, `bg-surface`, `border-line`, `text-muted`) and type styles (`type-h1` ... `type-eyebrow`),
- * which rich text and any other text share.
+ * Plain Tailwind. The only additions are names for shared choices (colour tokens, type styles), each set to
+ * a Tailwind default, so the brand can later be a change here alone.
  */
 @theme {
   --color-foreground: var(--color-neutral-950);
@@ -70,9 +67,7 @@
 }
 
 /*
- * Rich text is Tailwind Typography as it comes (`prose prose-neutral`, and `prose-invert` on a dark section), with
- * one override: a text style carries its type style as a class (app/components/RichText.tsx), which wins over
- * prose's sizes for that element, so an editor's "Heading 1" looks the same whichever heading level it is.
+ * A text style's type class beats prose's sizes, so an editor's "Heading 1" looks the same at any heading level.
  */
 @layer utilities {
   .prose :is(.type-h1) {

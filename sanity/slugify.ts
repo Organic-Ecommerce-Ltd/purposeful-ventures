@@ -1,6 +1,5 @@
 /**
- * Text -> a URL-safe slug: "What we do & Why: Café 24/7!" -> "what-we-do-and-why-cafe-24-7".
- * The one slug rule: page slugs in the Studio, heading anchors and descriptive image filenames all use it.
+ * The one slug rule, for page slugs, heading anchors and image filenames: "Café & Co" -> "cafe-and-co".
  * Free of imports so it loads in Node, the browser and the Studio.
  */
 /** Letters that have no accent to strip, spelled out the way people expect: "Straße" -> "strasse". */

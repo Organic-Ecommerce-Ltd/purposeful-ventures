@@ -4,12 +4,7 @@ import {TEXT_WIDTHS, studioList} from '../../richTextOptions'
 import {contentField, firstText, settingsField} from './shared'
 
 /**
- * B03 Rich text: the workhorse block. The text editor, narrow or wide; any component can sit in the text.
- *
- * ADDING A NEW BLOCK: a schema object like this one, listed in ./index.ts (which registers it and offers it in
- * pages and global blocks); a projection in app/lib/sanity/fragments.ts; a component registered in
- * app/components/blocks/index.ts; its words in BLOCK_TEXT (app/lib/search/records.ts). docs/pages.md
- * ("Adding a block") walks through an example.
+ * B03 Rich text: the text editor, narrow or wide. To add a block like it, see docs/pages.md ("Adding a block").
  */
 export const textBlock = defineType({
   name: 'textBlock',

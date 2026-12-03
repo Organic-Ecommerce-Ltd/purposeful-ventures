@@ -4,9 +4,8 @@ import {draftClient} from '~/lib/sanity/client'
 import {ExitDraftMode} from './ExitDraftMode'
 
 /**
- * Inline scripts that carry the page's data (React Router's hydration state) legitimately contain
- * stega in draft mode: it is the same data the page was rendered from. Anything else in a script,
- * such as JSON-LD, is a real problem, so only the hydration state is ignored.
+ * The hydration state legitimately carries stega in draft mode (it is the page's own data); stega in any
+ * other script, such as JSON-LD, is a real problem.
  */
 const isHydrationState = (report: SuspiciousStegaReport) =>
   report.kind === 'script' && report.element?.getAttribute('type') !== 'application/ld+json'

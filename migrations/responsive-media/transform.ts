@@ -1,15 +1,6 @@
 /**
- * Moves media and images to the responsive types (docs/superpowers/specs/2026-11-27-responsive-media-design.md):
- *
- *  - every `imageWithAlt` (post images, photos, logos, share images, images in media) becomes a `responsiveImage`:
- *    the image and its alt text to `desktopImage`, its phone version to `mobileImage`, its caption kept
- *  - a `media` image takes the media's caption, and its shape's fit as Fit Image (contain is off); the shape goes
- *  - a looping video becomes a video: its file plays on desktop, its image is the overlay; its caption and title go
- *  - a YouTube or Vimeo video in rich text becomes an embed, which rich text has too; anywhere else there is
- *    nowhere for it, so it goes. An image left on it is never shown: the Studio hid it, so nobody chose it.
- *
- * Everything dropped is listed in the notes, which the migration prints. Pure, so it is tested on its own
- * (tests/migrations.test.ts), and running it twice changes nothing.
+ * Moves media and images to the responsive types (docs/superpowers/specs/2026-11-27-responsive-media-design.md).
+ * Everything dropped is listed in the notes the migration prints; running it twice changes nothing.
  */
 
 // Content Lake data: loosely shaped, so it is read defensively.

@@ -21,13 +21,8 @@ interface Match {
 }
 
 /**
- * The passage of `text` that best shows why it matched, about `maxLength` characters long, cut at word
- * boundaries and marked "…" where it was cut.
- *
- * `terms` are the words the index matched (each with the word searched for that it came from; a plain list
- * means each came from itself). The passage opens a little before the place where the most of the words
- * searched for appear together, longer words counting more, and exactly the matched words are highlighted, a
- * plural for its singular included. With no match, it is the opening of the text.
+ * The passage of `text` (about `maxLength` long) that best shows why it matched, or its opening. `terms` maps each
+ * matched word to the word searched for; a plain list means each came from itself.
  */
 export function snippet(
   text: string,

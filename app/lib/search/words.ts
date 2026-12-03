@@ -20,9 +20,8 @@ export const STOP_WORDS = new Set(
 const PLURAL_EXCEPTIONS = new Set(['news', 'series', 'species'])
 
 /**
- * A plural as its singular, by Harman's light "S-stemmer", for words of four letters or more: "charities" is
- * "charity", "classes" is "class", "days" is "day". It only removes plural endings, so it never merges words
- * that merely look alike, and applying it twice changes nothing.
+ * A plural as its singular (Harman's light S-stemmer, words of four letters or more). It only strips plural
+ * endings, so look-alike words never merge, and applying it twice changes nothing.
  */
 export function singular(word: string) {
   if (word.length < 4 || PLURAL_EXCEPTIONS.has(word) || !/\p{L}$/u.test(word)) return word
@@ -40,13 +39,8 @@ export function searchForm(word: string): string | null {
 }
 
 /**
- * The words of `text`, as people write them:
- * - a possessive is the word ("St Mary's" is St Mary);
- * - short "X&Y" names are one word ("R&D" is rd, "Q&A" is qa);
- * - punctuation and symbols separate words ("£5m" is 5m, "and/or" is two words).
- * At index time (`forIndex`), a document's words also include its hyphenated compounds whole ("multi-year" as
- * "multiyear"), thousands without commas ("150,000" as "150000") and the parts of CamelCase names ("EdTech" as
- * "ed" and "tech"), so a search finds them however they are typed.
+ * The words of `text` as people write them ("St Mary's" is St Mary, "R&D" is rd, "£5m" is 5m). `forIndex` adds
+ * hyphenated compounds whole, plain thousands and CamelCase parts, so they're found however they're typed.
  */
 export function tokenize(text: string, forIndex = false): string[] {
   const prepared = text

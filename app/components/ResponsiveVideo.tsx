@@ -45,10 +45,8 @@ const ratioNumber = (ratio: AspectRatio | undefined) =>
   typeof ratio === 'number' ? ratio : (ratio?.[MOBILE_IMAGE_UNTIL] ?? ratio?.base ?? undefined)
 
 /**
- * A video that plays like a moving image: muted, looping and inline, starting once it can unless the visitor
- * prefers less motion, with a Play/Pause control (WCAG 2.2.2). Phones get the mobile video and larger screens the
- * desktop one, and only that file downloads; with one video, it plays everywhere. The overlay image shows until
- * the video plays, and stays for anyone who prefers less motion.
+ * A muted, looping inline video with a Play/Pause control (WCAG 2.2.2), paused for reduced motion. Phones
+ * download only the mobile file; the overlay image shows until it plays.
  */
 export function ResponsiveVideo({
   video,

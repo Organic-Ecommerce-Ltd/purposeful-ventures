@@ -27,9 +27,7 @@ type SmartLinkProps = Omit<ComponentProps<'a'>, 'href' | 'children' | 'target' |
   }
 
 /**
- * THE link component. It renders where a link goes, and nothing about how it looks: pass a className
- * (or wrap it, as <Buttons> does). Paths on this site use client-side routing; everything else is a
- * plain, safe `<a>`: new tabs get `rel="noopener noreferrer"`, files download. A link that goes nowhere
+ * THE link component: where a link goes, never how it looks (pass a className). A link that goes nowhere
  * usable keeps its text and loses the link.
  */
 export function SmartLink({link, href, blank, nav, children, ...props}: SmartLinkProps) {

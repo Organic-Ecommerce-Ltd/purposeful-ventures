@@ -7,10 +7,8 @@ import {getDraftMode} from './draftMode.server'
 import {serverEnv} from './env.server'
 
 /**
- * The client server-side content is loaded with. The token lives here only: it is never sent to the browser.
- * Requests give up after 10 seconds: Sanity's default is 5 minutes, and the loader shares a request in flight
- * with every later identical one, so one stalled request would hold up every retry (search, and pages) for that
- * long.
+ * The server's client; the token lives here only. It gives up after 10 s, not Sanity's 5 minutes, because the
+ * loader shares an in-flight request with identical ones, so one stall would hold up every retry.
  */
 export const serverClient = client.withConfig({token: serverEnv.readToken, timeout: 10_000})
 setServerClient(serverClient)
@@ -21,7 +19,7 @@ const sanitySource: ContentSource = {
     loadQuery(query, params, {
       perspective,
       // Stega for editors only. Which API is used needs no option: draft perspectives always use the live
-      // API, and published queries use the client's own config (useCdn: true in client.ts, tested).
+      // API, and published queries use the client's own config (useCdn: true in client.ts).
       stega: draft,
     }),
 }

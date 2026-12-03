@@ -1,9 +1,8 @@
 import {BLOG_PATH, PRIVATE_PATHS} from '../../sanity/siteConfig'
 
 /**
- * sitemap.xml and robots.txt, built as plain strings so they're easy to test. The sitemap lists every
- * page and post with its last-modified date and its images (the image extension is how Google finds
- * images that only appear in page content). The routes are app/routes/sitemap.tsx and robots.tsx.
+ * sitemap.xml and robots.txt as plain strings. The sitemap lists images too: the image extension is how Google
+ * finds images that only appear in page content.
  */
 
 export interface SitemapEntry {

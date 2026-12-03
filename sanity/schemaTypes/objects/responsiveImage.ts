@@ -30,10 +30,8 @@ const blockDecidesFit = (where: Where) =>
   isInsideType(where.path, where.document, 'hero')
 
 /**
- * THE image type: every image on the site, on its own (post images, photos, logos, share images) or inside
- * `media`. A desktop image with its alt text, an optional image for phones, a caption, and two switches. The
- * site reads it with `responsiveImageFragment` (app/lib/sanity/fragments.ts) and draws it with <SanityImage>,
- * which applies Fit and Lazy load.
+ * The one image type, alone or inside `media`. Query it with `responsiveImageFragment` and draw it with
+ * <SanityImage>, which applies Fit and Lazy load.
  */
 export const responsiveImage = defineType({
   name: 'responsiveImage',

@@ -5,14 +5,12 @@
 
 import {DOCUMENT_HREF_GROQ} from '../../../sanity/pagePaths'
 
-// A page's or post's path (`/`, `/portfolio/case-studies`, `/blog/my-post`) is computed on read, by
-// the rule in sanity/pagePaths.ts: PAGE_HREF_GROQ for a page, DOCUMENT_HREF_GROQ for either. Use
-// them as `page->{ "href": ${PAGE_HREF_GROQ} }.href` to resolve a reference.
+// Paths are computed on read (sanity/pagePaths.ts). Resolve a reference as
+// `page->{ "href": ${PAGE_HREF_GROQ} }.href`, or DOCUMENT_HREF_GROQ for a page or post.
 
 /**
- * A `link` (sanity/schemaTypes/objects/link.ts), ready for <SmartLink link={...}>: a page or post resolved
- * to its current path, a file to its URL, everything else as the editor wrote it. `linkTarget`
- * (app/lib/sanity/links.ts) finishes it off: the section, `mailto:`, `tel:`, the download.
+ * A `link` for <SmartLink>: pages and posts resolved to their current path, files to their URL, the rest as written.
+ * `linkTarget` (links.ts) adds the section, `mailto:`, `tel:` and download.
  */
 export const linkFragment = /* groq */ `
   linkType,
@@ -40,9 +38,8 @@ export const linkWithLabelFragment = /* groq */ `
 const ALT_GROQ = /* groq */ `coalesce(select(desktopImage.alt != "" => desktopImage.alt), desktopImage.asset->altText)`
 
 /**
- * A `responsiveImage`, in the shape <SanityImage> reads (`SanityImageData`): the desktop image's intrinsic
- * dimensions (so the browser can reserve space and there is no layout shift), blur-up placeholder, alt text,
- * hotspot and crop; the mobile image as `mobile`; the caption; and the editor's Fit and Lazy load.
+ * A `responsiveImage` as <SanityImage> reads it: dimensions (no layout shift), placeholder, alt, hotspot and crop,
+ * plus the mobile image, caption, and the editor's Fit and Lazy load.
  */
 export const responsiveImageFragment = /* groq */ `
   "asset": desktopImage.asset->{
@@ -131,9 +128,8 @@ export const mediaFragment = /* groq */ `
 `
 
 /**
- * What a card shows of a document it links to: its title, address, summary and media. Pages have no summary
- * field, so their first paragraphs (`intro`) stand in, and their hero's media. Use it as
- * `link.internal->{ ${documentCardFragment} }`.
+ * What a card shows of a document it links to. Pages have no summary, so their first paragraphs (`intro`) and
+ * hero media stand in. Use as `link.internal->{ ${documentCardFragment} }`.
  */
 export const documentCardFragment = /* groq */ `
   _id,
@@ -171,9 +167,8 @@ export const embedFragment = /* groq */ `
 `
 
 /**
- * Projection for a Portable Text array: everything as stored, with what the frontend needs resolved:
- * links, media (images' dimensions, video files' addresses), buttons, embeds' fallback links and the documents
- * cards link to. Use it as `content[] ${richTextFragment}`.
+ * A Portable Text array as stored, with links, media, buttons, embeds' fallbacks and cards' documents resolved.
+ * Use as `content[] ${richTextFragment}`.
  */
 export const richTextFragment = /* groq */ `{
   ...,
@@ -185,12 +180,8 @@ export const richTextFragment = /* groq */ `{
 }`
 
 /**
- * Page builder blocks. ONE PROJECTION PER BLOCK TYPE: to add a block, add its projection here and list it
- * in `blockFragment` (comma-separated), then register a component in app/components/blocks/index.ts.
- * Every block's `content` (its rich text) is projected once, in `blockFragment`, not in each block's own:
- * rich text is the largest fragment, and copied into every block type the page query outgrew Sanity's 300 KB
- * limit (tests/querySize.test.ts).
- * docs/pages.md ("Adding a block") says which fragment to use for each kind of field.
+ * Page builder blocks, one projection each, listed in `blockFragment` (docs/pages.md, "Adding a block"). `content`
+ * is projected once there, not per block, or the page query outgrows Sanity's 300 KB limit.
  */
 /** Every block's `settings` (app/components/blocks/Section.tsx). */
 export const sectionSettingsFragment = /* groq */ `settings{ background, spacing, anchorId }`
@@ -252,9 +243,8 @@ export const cardGridFragment = /* groq */ `
 `
 
 /**
- * A content feed: its chosen items, or the newest of its type for the page to filter by its tags (`pageTags`, the
- * page's own; `^` is the page here, or the global block it sits in). Filtering, sorting and the limit happen in
- * app/lib/feeds.ts: GROQ can't take a slice's length from a field.
+ * A content feed: chosen items, or the newest of its type plus `pageTags` (`^` is the page or its global block).
+ * app/lib/feeds.ts filters, sorts and limits, as GROQ can't take a slice's length from a field.
  */
 export const contentFeedFragment = /* groq */ `
   _type == "contentFeed" => {
@@ -392,11 +382,8 @@ export const blockFragment = /* groq */ `
 `
 
 /**
- * A global block placed on a page: the page stores a reference (`_type == "reference"`, the only reference
- * the page builder offers), and gets the global block's own block, read exactly like a block on the page.
- * `globalBlock` is null when there is nothing to show: none chosen yet (`chosen` is false), or one that
- * isn't published (for visitors) or no longer exists, and `block` is null when its block is switched off. Its
- * name is left out: visitors never see it.
+ * A global block on a page (the page builder's only `reference`), read exactly like an on-page block. `globalBlock`
+ * is null when there's nothing to show (`chosen` says why); `block` is null when it's switched off.
  */
 export const globalBlockReferenceFragment = /* groq */ `
   _type == "reference" => {

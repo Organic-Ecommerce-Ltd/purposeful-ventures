@@ -1,9 +1,6 @@
 /**
- * What stega looks like: the invisible characters Sanity adds to strings in draft mode so text can be
- * clicked to edit. Shared by `npm run check:stega` and the tests, so both mean the same thing by it.
- *
- * These are the characters @vercel/stega emits. Its own detector looks for runs of four or more, so single
- * characters (a legitimate zero-width joiner in an emoji, say) are not flagged.
+ * The invisible characters @vercel/stega emits. Like its own detector, only runs of four or more count, so a
+ * lone one (a zero-width joiner in an emoji, say) is not flagged.
  */
 const CHARACTERS = '\\u200B-\\u200D\\u2060-\\u2063\\uFEFF\\u{1D173}-\\u{1D17A}'
 

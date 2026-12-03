@@ -15,6 +15,10 @@
   the Studio warns when one doesn't. The first block on a page holds its `<h1>`: a hero with no heading of its own
   shows the page's title.
 - A block can also be made once and placed on many pages: a [global block](#global-blocks).
+- **Every block has a lifespan and an on/off switch**, beside it in the Studio's list of blocks
+  ([shared.ts](../sanity/schemaTypes/blocks/shared.ts)). Evergreen or time-sensitive is for editors only: a
+  time-sensitive block's form says when it was last edited. A block switched off stays in the Studio but not on the
+  site: queries read blocks as `[enabled != false]`, so blocks from before the switch count as on.
 
 ## The blocks
 
@@ -270,12 +274,13 @@ it with the Studio and offers it everywhere blocks go: a page's page builder, an
 
 In [app/lib/sanity/fragments.ts](../app/lib/sanity/fragments.ts), one projection per block, listed in
 `blockFragment`, which reads a block on a page and inside a global block alike. **Projections in that list are
-separated by commas**: a missing one is a GROQ syntax error.
+separated by commas**: a missing one is a GROQ syntax error. Every block's `content` is already projected once, in
+`blockFragment`: don't repeat it in the block's own (rich text is the largest fragment, and copied into every block the
+page query outgrew Sanity's 300 KB limit).
 
 ```ts
 export const featureListFragment = /* groq */ `
   _type == "featureList" => {
-    content[] ${richTextFragment},
     items[]{ _key, title, text },
     ${sectionSettingsFragment}
   }

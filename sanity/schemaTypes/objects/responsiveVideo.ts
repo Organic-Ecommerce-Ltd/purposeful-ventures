@@ -52,9 +52,8 @@ type VideoValue = {
 }
 
 /**
- * A video for desktop and, optionally, one for phones: each a Vimeo file link or an MP4/M4V upload. It plays like
- * a moving image (muted, looping, with a pause control), the overlay image showing until it plays. Inside
- * `media`, which requires the desktop source; the site plays it with <ResponsiveVideo>.
+ * A video for desktop and optionally phones (Vimeo file link or MP4/M4V upload), played muted and looping like a
+ * moving image. Only inside `media`, which requires the desktop source.
  */
 export const responsiveVideo = defineType({
   icon: PlayIcon,

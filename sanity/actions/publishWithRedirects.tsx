@@ -38,9 +38,8 @@ export function RedirectsMessage({request}: {request: ConfirmRequest}) {
 }
 
 /**
- * The Studio's Publish, extended: when publishing changes a page's or post's address, it first offers to
- * redirect the old addresses to it (see ./redirectsOnPublish.ts). Anything else publishes exactly as it
- * always did, with the same label, permissions, validation and sync state: only the click is wrapped.
+ * Publish, but offering redirects first when it changes an address (./redirectsOnPublish.ts). Only the click is
+ * wrapped, so label, permissions, validation and sync state stay the Studio's own.
  */
 export function createPublishWithRedirects(
   original: DocumentActionComponent,

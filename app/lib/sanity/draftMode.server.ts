@@ -9,16 +9,8 @@ import type {DraftMode} from './content'
 import {serverEnv} from './env.server'
 
 /**
- * Draft mode: an editor viewing the site with unpublished content and click-to-edit. THIS MODULE
- * OWNS IT. Nothing else reads the cookie, and nothing else decides what draft mode means.
- *
- *  - Decided once per request, in `draftModeMiddleware` (root.tsx). Loaders ask `getDraftMode(context)`.
- *    If it ever isn't set (a route outside the middleware), the answer is "not in draft mode":
- *    published content, no stega. It fails closed.
- *  - The same middleware sets the response's cache headers, so cache rules can't drift from the decision:
- *    every response depends on the cookie (`Vary: Cookie`), and draft responses, which carry unpublished
- *    content and stega, are never stored or shared (`private, no-store`).
- *  - `enableDraftMode` / `disableDraftMode` are the only writers: the Presentation handshake routes.
+ * The only owner of draft mode: decided once per request in `draftModeMiddleware`, which also sets cache headers so
+ * they can't drift. Unset means not in draft mode (fails closed).
  */
 
 const PUBLISHED: DraftMode = {enabled: false, perspective: 'published'}
@@ -33,9 +25,8 @@ export function getDraftMode(context: Readonly<RouterContextProvider>): DraftMod
 const isProduction = !import.meta.env.DEV
 
 /**
- * The cookie. In production Studio may embed the site from another origin (for example
- * <name>.sanity.studio), so it must be `SameSite=None; Secure`. `Partitioned` keeps it working where
- * third-party cookies are blocked. Locally (plain http, same site) `Lax` is all that's needed.
+ * In production the Studio may embed the site cross-origin, so `SameSite=None; Secure; Partitioned` (works where
+ * third-party cookies are blocked). Locally `Lax` is enough.
  */
 const {getSession, commitSession, destroySession} = createCookieSessionStorage({
   cookie: {

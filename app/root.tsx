@@ -40,9 +40,7 @@ export const middleware: Route.MiddlewareFunction[] = [securityMiddleware, draft
 export async function loader({context, url}: Route.LoaderArgs) {
   const settings = await loadContent(context, SITE_SETTINGS_QUERY)
 
-  // What every route's <head> needs. In draft mode the title carries stega, which must never reach
-  // <head>, so it is cleaned here, once. `origin` is where the site is served from: canonical URLs
-  // are built on it.
+  // Stega must never reach <head>, so the title is cleaned here, once. Canonical URLs are built on `origin`.
   const site: SiteInfo = {
     siteTitle: stegaClean(settings.initial.data?.title) ?? undefined,
     origin: url.origin,
@@ -56,9 +54,8 @@ export async function loader({context, url}: Route.LoaderArgs) {
 }
 
 /**
- * Site settings are the same on every page, so a client-side navigation doesn't fetch them again: only
- * the new page's loader runs. They are refetched when the current URL is revalidated (Presentation's
- * refresh button does that) or after a form submission. In draft mode they update live anyway.
+ * Site settings are the same on every page, so navigating doesn't refetch them: only revalidating the current
+ * URL (Presentation's refresh) or a form submission does.
  */
 export const shouldRevalidate: ShouldRevalidateFunction = ({
   currentUrl,

@@ -4,10 +4,7 @@ import {slugify} from '../../sanity/slugify'
 import type {SanityImageData} from './sanity/image'
 import type {ButtonValue, LinkValue} from './sanity/links'
 
-/**
- * Types and helpers for Portable Text, kept free of React so any component (or test) can use them.
- * The component is app/components/RichText.tsx.
- */
+/** Types and helpers for Portable Text, kept free of React (the component is app/components/RichText.tsx). */
 
 /** A link, colour, ... attached to a run of text. Loose on purpose: the fields depend on `_type`. */
 export type MarkDef = {_key: string; _type: string; [key: string]: unknown}
@@ -156,9 +153,8 @@ export function cleanMedia<T extends MediaValue>(media: T): T {
 }
 
 /**
- * Stega is fine in text (it makes spans click-to-edit) but breaks anything Portable Text SWITCHES on:
- * a stega-encoded "h2" no longer equals "h2". Clean the structural strings (styles, list types, marks,
- * link targets, option values) and leave the text, titles and captions alone.
+ * Stega breaks anything Portable Text switches on (a stega-encoded "h2" isn't "h2"), so clean the structural
+ * strings (styles, list types, marks, links, options) and leave visible text click-to-edit.
  */
 export function cleanRichText(value: RichTextValue): RichTextValue {
   return value.map((node): RichTextNode => {
@@ -191,20 +187,13 @@ export function cleanRichText(value: RichTextValue): RichTextValue {
   })
 }
 
-// ---------------------------------------------------------------------------------------------
-// Headings
-// ---------------------------------------------------------------------------------------------
+// --- Headings ---
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 /**
- * Which heading element (h1 to h6) a text style renders as. Editors pick a *style* (how it looks);
- * the *level* (where it sits in the page outline) depends on where the text is used, so it is decided
- * here, never stored in the content. The result is never shallower than `base`:
- *
- *   base 1 (page title text):   h1 -> <h1>, h2 -> <h2>, h3 -> <h3>, h4 -> <h4>
- *   base 2 (a section):         h1 -> <h2>, h2 -> <h2>, h3 -> <h3>, h4 -> <h4>
- *   base 3 (inside a card with its own h2):  everything is at least <h3>
+ * The heading element a style renders as, never shallower than `base` (base 2: h1 -> <h2>). Editors pick how it
+ * looks; its outline level depends on where the text is used, so it's decided here, not stored.
  */
 export function headingLevelFor(style: 'h1' | 'h2' | 'h3' | 'h4', base: HeadingLevel): HeadingLevel {
   const own = Number(style.slice(1))
@@ -235,9 +224,7 @@ export function headingIds(value: RichTextValue, prefix = ''): Map<string, strin
   return ids
 }
 
-// ---------------------------------------------------------------------------------------------
-// Plain text
-// ---------------------------------------------------------------------------------------------
+// --- Plain text ---
 
 /** The text of Portable Text, without formatting or stega. Images are skipped. */
 export function plainText(value: RichTextValue | null | undefined): string {

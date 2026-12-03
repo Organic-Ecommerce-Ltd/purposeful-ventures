@@ -4,9 +4,8 @@ import type {LiveMode} from './content'
 import {buildDataAttribute} from './dataAttribute'
 
 /**
- * Draft mode's browser half: content that follows Presentation as editors type, the click-to-edit
- * overlay, and the `data-sanity` attributes that point it at fields. Only editors download this module (app/entry.client.tsx imports it for draft-mode pages
- * only), so Sanity's client and loader never reach visitors.
+ * Draft mode's browser half: live content, the overlay and `data-sanity` attributes. Only editors download it
+ * (entry.client.tsx imports it for draft-mode pages), so Sanity's client and loader never reach visitors.
  */
 export const liveMode: LiveMode = {
   // In draft mode every loader includes `live` (see content.ts), so for a given component this always

@@ -7,10 +7,8 @@ type Page = {_id: string; title: string | null}
 const NAMED_PAGES = 3
 
 /**
- * The global block's whole form, under a warning that stays in view while it is edited. Editors mostly
- * arrive here by clicking a global block on a page in Presentation, where it looks like any other block,
- * so the form says loudly that this is not that page's content. Plain elements only (no @sanity/ui): this
- * file is bundled into the Studio, which loads its own copy of the UI library from Sanity's CDN.
+ * Warns that this isn't the page's own content: in Presentation a global block looks like any other. Plain elements
+ * only (no @sanity/ui): the Studio loads its own copy of the UI library from Sanity's CDN.
  */
 export function GlobalBlockInput(props: ObjectInputProps) {
   const pages = usePagesUsing(props.value?._id as string | undefined)

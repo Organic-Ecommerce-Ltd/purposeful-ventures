@@ -10,9 +10,8 @@ import {headingLevelAt, Section} from './Section'
 import type {BlockProps} from './types'
 
 /**
- * B05 Content feed: case studies, announcements, reports, organisations or posts, as a grid of cards (3 across,
- * 2 below lg, 1 below sm, and only 3 on phones) or a list. Automatic feeds show what shares the page's tags. It
- * hides itself when there is nothing to show (editors see why).
+ * B05 Content feed: a grid or list of cards, chosen or automatic (sharing the page's tags). It hides
+ * itself when there is nothing to show (editors see why).
  */
 export function ContentFeed({block, index, dataSanity}: BlockProps<'contentFeed'>) {
   const draftMode = useDraftMode()

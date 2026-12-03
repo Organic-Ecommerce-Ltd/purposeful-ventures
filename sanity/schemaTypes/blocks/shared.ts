@@ -1,10 +1,6 @@
 import {defineField} from 'sanity'
 
-/**
- * Fields every block shares. A block is a layout with slots: its text is `content` (the one text editor, so the
- * section header, eyebrow, heading, standfirst and buttons, is written there), and how it sits on the page is
- * `settings`.
- */
+/** Fields every block shares: its text (`content`, section header included) and its layout (`settings`). */
 
 /** The block's text: the one text editor (sanity/schemaTypes/richText.ts). */
 export const contentField = (description?: string) =>
@@ -18,20 +14,15 @@ export const contentField = (description?: string) =>
 /** Background, spacing and anchor (sanity/schemaTypes/objects/sectionSettings.ts). */
 export const settingsField = defineField({name: 'settings', title: 'Section settings', type: 'sectionSettings'})
 
-/**
- * How long a block's content stays true: evergreen (right until someone changes it) or time-sensitive (an
- * event, a deadline, a campaign: check it or switch it off when it has passed). Shown beside the block in the
- * Studio's list of blocks (sanity/components/BlockItem.tsx). Studio-only: the site doesn't read it.
- */
+/** How long a block's content stays true, shown in the Studio's list of blocks (BlockItem.tsx); the site ignores it. */
 export const LIFESPANS = [
   {title: 'Evergreen', value: 'evergreen', description: 'stays true until someone changes it.'},
   {title: 'Time-sensitive', value: 'timeSensitive', description: 'has a date or a moment; check it when that passes.'},
 ] as const
 
 /**
- * Fields every block gets, added by ./index.ts after the block's own: its lifespan, whether it is on the site,
- * and when it was last edited. A block that's switched off stays on the page in the Studio but the site leaves it
- * out (every query reads blocks as `[enabled != false]`, so blocks from before this field count as on).
+ * Lifespan, on/off and last edit, added by ./index.ts. Queries read blocks as `[enabled != false]`, so blocks from
+ * before the switch count as on.
  */
 export const blockStatusFields = [
   defineField({

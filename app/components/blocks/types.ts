@@ -4,9 +4,8 @@ type QueriedItem = NonNullable<NonNullable<PAGE_QUERY_RESULT>['pageBuilder']>[nu
 type QueriedGlobalBlockItem = Extract<QueriedItem, {_type: 'reference'}>
 
 /**
- * A global block placed on a page (stored as a reference), with the global block it shows. `globalBlock` is
- * null when there is nothing to show. TypeGen can't know that a reference may not resolve (none chosen yet,
- * or a draft that visitors can't see), so this says it.
+ * A global block placed on a page. `globalBlock` is null when the reference doesn't resolve (none chosen, or
+ * a draft visitors can't see), which TypeGen can't know.
  */
 export type GlobalBlockItem = Omit<QueriedGlobalBlockItem, 'globalBlock'> & {
   globalBlock: QueriedGlobalBlockItem['globalBlock'] | null
@@ -28,11 +27,8 @@ export interface BlockProps<T extends PageBlock['_type']> {
   /** The page's title: a hero with no heading of its own shows it as the `<h1>`. */
   pageTitle?: string | null
   /**
-   * Builds a `data-sanity` attribute (undefined outside draft mode).
-   *  - `dataSanity()`: the whole block. Put it on the block's root element: it is what makes the
-   *    block draggable (reorder / insert) in Presentation.
-   *  - `dataSanity('content')`: one of the block's fields. Put it on the element that renders it.
-   *    In a global block, fields belong to the global block, so this points there.
+   * Builds a `data-sanity` attribute (undefined outside draft mode): `dataSanity()` on the block's root makes
+   * it draggable in Presentation, `dataSanity('field')` goes on the element rendering that field.
    */
   dataSanity: (field?: string) => string | undefined
 }

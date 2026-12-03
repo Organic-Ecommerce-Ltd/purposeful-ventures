@@ -2,9 +2,8 @@ import {stegaClean} from '@sanity/client/stega'
 import {mailtoHref, parseLink, telHref, withAnchor, type ParsedLink} from '../../../sanity/linkRule'
 
 /**
- * A Sanity string used as a link, ready to render: cleaned of stega (invisible, but it breaks URLs)
- * and checked against the one link rule the Studio validates with too (sanity/linkRule.ts).
- * Null for empty values and anything that isn't a link, such as a `javascript:` address.
+ * A Sanity string as a link: stega cleaned (it breaks URLs) and checked by the rule the Studio uses too
+ * (sanity/linkRule.ts). Null for empty values and non-links such as `javascript:`.
  */
 export function resolveLink(href: string | null | undefined): ParsedLink | null {
   return href ? parseLink(stegaClean(href)) : null

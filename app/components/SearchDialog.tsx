@@ -11,10 +11,8 @@ export const isNewTabClick = (event: MouseEvent) =>
   event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0
 
 /**
- * Site search over the page, opened from the header: results as you type (from /api/search, see
- * app/lib/search/requests.ts), the arrow keys and Enter to choose one, and Enter alone for every result on
- * /search. A native <dialog>, so focus stays inside it, Escape closes it, and focus goes back to the button
- * that opened it.
+ * Site search over the page, with results as you type from /api/search. A native <dialog>, so focus stays
+ * inside, Escape closes it and focus returns to the button that opened it.
  */
 export function SearchDialog({open, onClose}: {open: boolean; onClose: () => void}) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -97,10 +95,8 @@ export function SearchDialog({open, onClose}: {open: boolean; onClose: () => voi
     <dialog
       ref={dialogRef}
       aria-label="Search the site"
-      // Whether it is open is the header's state, never the browser's: Escape asks the header to close it
-      // (`cancel` comes before the browser closes it). A `close` event arrives a moment after the dialog
-      // closes, so it only counts if the dialog is still closed and still meant to be open (the browser
-      // closed it itself), never once it has been opened again.
+      // Open is the header's state, never the browser's: Escape asks the header to close it. A late `close`
+      // counts only if the browser closed it while still meant to be open, not once it has reopened.
       onCancel={(event) => {
         event.preventDefault()
         onClose()

@@ -2,9 +2,8 @@ import {describe, expect, it} from 'vitest'
 import * as queries from '../app/lib/sanity/queries'
 
 /**
- * Sanity refuses a query whose request body is over 300 KB, and every page using it fails. The page builder's
- * fragments multiply (every block, every global block), so a small change to a shared fragment can grow a query
- * by tens of kilobytes. Keep well under the limit.
+ * Sanity refuses a query body over 300 KB, and the page builder's fragments multiply, so a small change to a
+ * shared fragment can grow a query by tens of kilobytes. Keep well under the limit.
  */
 const LIMIT = 300 * 1024
 const MARGIN = 0.6

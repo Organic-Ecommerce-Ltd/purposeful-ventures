@@ -6,10 +6,8 @@ import {API_VERSION} from '../../siteConfig'
 import {describeLink, isLinkComplete, linkPreviewSelection, type LinkValue} from '../objects/link'
 
 /**
- * A redirect: an old address on this site that now sends visitors (and search engines) somewhere else.
- * Use one when a page moves or is renamed, or for the old site's addresses after a migration. The site
- * looks redirects up only when a request would otherwise be a 404 (app/lib/redirects.server.ts), so they
- * cost nothing on normal page views.
+ * An old address on this site that sends visitors elsewhere. Looked up only on would-be 404s
+ * (app/lib/redirects.server.ts), so normal page views pay nothing.
  */
 export const redirect = defineType({
   name: 'redirect',

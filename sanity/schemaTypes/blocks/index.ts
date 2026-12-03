@@ -6,11 +6,7 @@ import {accordion, cardGrid, ctaBanner, embed, hero, notice, quotes, stats, text
 import {blockStatusFields} from './shared'
 import {textBlock} from './textBlock'
 
-/**
- * What every block has besides its own fields: a lifespan, an on/off switch and when it was last edited
- * (./shared.ts). The list of blocks shows the first two (BlockItem); a time-sensitive block's form, the last
- * (BlockInput).
- */
+/** Adds every block's lifespan, on/off switch and edit stamp (./shared.ts), with the Studio parts that show them. */
 const withStatus = <T extends ObjectDefinition>(block: T): T => ({
   ...block,
   fields: [...block.fields, ...blockStatusFields],
@@ -18,9 +14,8 @@ const withStatus = <T extends ObjectDefinition>(block: T): T => ({
 })
 
 /**
- * Every block: what pages are built from, and what a global block can hold, in the order the Studio offers
- * them (the wireframes' B01 to B15). A block listed here is registered with the Studio and offered in both.
- * docs/pages.md ("Adding a block") walks through one.
+ * Every block, for pages and global blocks alike, in the order the Studio offers them (B01 to B15).
+ * To add one, see docs/pages.md ("Adding a block").
  */
 export const blockTypes = [
   hero,

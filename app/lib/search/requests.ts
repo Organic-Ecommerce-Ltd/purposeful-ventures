@@ -2,17 +2,8 @@ import {MAX_QUERY_LENGTH, MIN_QUERY_LENGTH} from './params'
 import type {SearchResponse} from './types'
 
 /**
- * What the search dialog shows as you type, and the requests behind it, kept apart from React so it can be
- * tested on its own.
- *
- * - **One request at a time.** It asks `/api/search` once typing pauses. Words typed while a request is out wait
- *   for its reply, then go straight away, so results keep coming while someone types, and a cold server isn't
- *   sent a burst of requests. Replies can't arrive out of order, and only the newest words ever end as "done".
- * - **The last results stay on screen** while newer ones load, so the list doesn't blink.
- * - **Recent replies are remembered** for a minute (30 at most, shared by every open of the dialog), so going back
- *   to words already searched (backspacing, searching again) answers at once.
- * - **Failures:** a request gives up after 10 seconds, a reply that can't be read counts as a failure, and after
- *   "unavailable" the same words can be asked again.
+ * What the search dialog shows as you type, and the requests behind it, kept apart from React. One request at a
+ * time so a cold server isn't flooded; the rest of how it behaves is in docs/search.md, "As you type".
  */
 
 export type SearchState =

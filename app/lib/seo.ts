@@ -4,9 +4,8 @@ import {richTextExcerpt} from './richtext'
 import {socialImage} from './sanity/image'
 
 /**
- * Everything a page needs in <head> for search engines and social sharing, from Sanity fields.
- * In draft mode these strings carry stega (invisible click-to-edit markers), which must never reach
- * <head> or structured data, so everything is cleaned here.
+ * Everything a page needs in <head> for search engines and sharing. Draft-mode strings carry stega, which must
+ * never reach <head> or structured data, so everything is cleaned here.
  */
 
 /**
@@ -37,9 +36,8 @@ export function pageSeo(page: PAGE_QUERY_RESULT | undefined) {
 }
 
 /**
- * The same for a post (POST_QUERY): its SEO fields, or failing those, its excerpt or a summary of its first
- * paragraph, and its main image when no share image is set. `shareImage` is the image it chose, for the post's
- * structured data.
+ * The same for a post: its SEO fields, else its excerpt or first paragraph, and its main image when no share image
+ * is set. `shareImage` is the one chosen, for the structured data.
  */
 export function postSeo(post: POST_QUERY_RESULT | undefined) {
   // The editor's share image wins; otherwise the post's main image.
@@ -160,9 +158,8 @@ interface BlogPostingInput {
 }
 
 /**
- * The @ids that make the site's structured data one connected thing: the homepage describes the website and
- * the organisation under these, and every post points back at them, so search engines read the publisher of
- * each post as that same organisation rather than a new one with the same name.
+ * The @ids the homepage's website and organisation use and every post points back at, so search engines read each
+ * post's publisher as that one organisation, not a namesake.
  */
 const websiteId = (siteUrl: string) => `${siteUrl}#website`
 const organizationId = (siteUrl: string) => `${siteUrl}#organization`

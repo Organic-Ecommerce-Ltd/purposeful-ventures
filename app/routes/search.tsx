@@ -10,9 +10,8 @@ import {SEARCH_TYPE_LABELS, type SearchResponse, type SearchType} from '~/lib/se
 import {buildMeta, siteInfo} from '~/lib/seo'
 
 /**
- * /search?q=maths&type=post&page=2: every result for a search, a page at a time, with a filter by content
- * type. The address can be shared, and the form works without JavaScript. Search engines are asked not to
- * index it. The same search as the dialog in the header (see docs/search.md).
+ * /search?q=maths&type=post&page=2: every result, paged and filterable, shareable and working without
+ * JavaScript. Not indexed. The same search as the header's dialog (see docs/search.md).
  */
 export async function loader({request, context}: Route.LoaderArgs) {
   const {query, type, page} = parseSearchParams(new URL(request.url).searchParams)

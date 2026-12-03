@@ -28,9 +28,8 @@ function loadServerEnv(): ServerEnv {
 
   if (problems.length > 0 || !publicEnv || !readToken) throw new EnvError(problems)
 
-  // The cookie only holds "draft mode on" and a perspective, but it is still signed. Deriving the
-  // secret from the token keeps it stable across serverless cold starts and instances without
-  // adding another variable. Set SESSION_SECRET to override.
+  // Derived from the token so it's stable across cold starts and instances with no extra variable.
+  // SESSION_SECRET overrides it.
   const sessionSecret =
     process.env.SESSION_SECRET || createHmac('sha256', readToken).update('sanity-draft-mode-cookie').digest('hex')
 

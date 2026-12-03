@@ -5,9 +5,8 @@ import {LiveModeContext, type LiveMode} from './lib/sanity/content'
 import {DataAttributeProvider} from './lib/sanity/draftMode'
 
 /**
- * React Router's default client entry, plus one thing: on a draft-mode page (the root layout marks
- * <html data-draft-mode>), the live-preview code is loaded before hydrating and provided to the app.
- * Visitors never download it.
+ * React Router's default client entry, except that a draft-mode page (`<html data-draft-mode>`) loads the
+ * live-preview code before hydrating, so visitors never download it.
  */
 async function hydrate() {
   const live: LiveMode | null = document.documentElement.hasAttribute('data-draft-mode')

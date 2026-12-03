@@ -7,9 +7,7 @@ import {blockTypes} from '../sanity/schemaTypes/blocks'
 import {memorySource, type Document} from './support/memorySource'
 import {seed, seededPagePaths} from './support/seed'
 
-// ---------------------------------------------------------------------------------------------
-// Content, shaped the way the Studio stores it
-// ---------------------------------------------------------------------------------------------
+// ---- Content, shaped the way the Studio stores it ----
 
 const span = (key: string, text: string) => ({_type: 'span', _key: `${key}-s`, text, marks: []})
 const block = (key: string, text: string, style = 'normal') => ({

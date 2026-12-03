@@ -14,21 +14,16 @@ export function useDraftMode(): boolean {
 }
 
 /**
- * How to build a `data-sanity` attribute (see dataAttribute.ts). Provided on the server by
- * app/entry.server.tsx and, for editors, by app/entry.client.tsx from the draft-only code, so the builder
- * never reaches visitors' browsers.
+ * How to build a `data-sanity` attribute: provided by entry.server.tsx and, for editors only, entry.client.tsx,
+ * so the builder never reaches visitors' browsers.
  */
 const DataAttributeContext = createContext<((props: DataAttributeProps) => string) | null>(null)
 
 export const DataAttributeProvider = DataAttributeContext.Provider
 
 /**
- * Returns a function that builds `data-sanity` attributes, which is what makes an
- * element click-to-edit in Presentation. Outside draft mode it returns undefined,
- * so production HTML carries no editing metadata.
- *
- * Text rendered straight from a query result is also made clickable by stega; use
- * this for whole regions (page builder blocks, nav items) and non-text fields.
+ * Builds `data-sanity` attributes in draft mode, else undefined, so production HTML has no editing metadata.
+ * Stega already covers rendered text: use this for whole regions and non-text fields.
  */
 export function useDataAttribute() {
   const draftMode = useDraftMode()

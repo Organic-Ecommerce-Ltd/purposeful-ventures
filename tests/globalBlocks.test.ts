@@ -17,9 +17,7 @@ import {seed, seededPagePaths} from './support/seed'
 const VISITOR: DraftMode = {enabled: false, perspective: 'published'}
 const EDITOR: DraftMode = {enabled: true, perspective: 'drafts'}
 
-// ---------------------------------------------------------------------------------------------
-// Content, shaped the way the Studio stores it
-// ---------------------------------------------------------------------------------------------
+// ---- Content, shaped the way the Studio stores it ----
 
 const paragraph = (key: string, text: string, link?: string) => ({
   _type: 'block',

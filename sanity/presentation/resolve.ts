@@ -64,9 +64,8 @@ type Locations = DocumentLocationsState | null
 type Page = {_id: string; title: string | null; href: string | null}
 
 /**
- * Follows a query about the document: its answer now, and a new one whenever a document its `listen`
- * filter matches changes. It runs in the perspective and variant Presentation is showing, unless told
- * otherwise.
+ * A query's answer now and whenever a document its `listen` filter matches changes, in Presentation's
+ * perspective and variant unless told otherwise.
  */
 function follow<Result>(
   documentStore: DocumentStore,
@@ -164,9 +163,8 @@ const locationsByType: Record<
     locations: [{title: 'Home page', href: '/'}],
   }),
 
-  // Every page a global block is placed on: editing it changes all of them, so the banner says so. That is
-  // the pages as Presentation shows them (drafts too), and the live ones: a page whose draft has taken the
-  // global block off still shows it to visitors until that draft is published.
+  // Every page a global block is on, drafts and live: a draft that drops the block still shows it to visitors
+  // until it is published.
   globalBlock: (params, documentStore) => {
     const query = {
       fetch: `*[_type == "page" && references($id)]{ _id, title, "href": ${PAGE_HREF_GROQ} }`,

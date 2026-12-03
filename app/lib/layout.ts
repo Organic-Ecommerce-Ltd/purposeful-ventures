@@ -1,15 +1,6 @@
 /**
- * The page's measurements, stated once. The container and the text column are set with Tailwind
- * classes, which are the truth; everything that needs to know how wide something is (an image's
- * `sizes`, so the browser downloads the right file) is DERIVED from those classes here, so the two
- * can't drift apart. They used to: inline images were told they were a 736px text column while
- * they filled the whole 1456px container, so desktop browsers fetched an image half the width needed.
- *
- *  - <Container> (app/components/Container.tsx) wraps page content in CONTAINER_CLASSES.
- *  - RichText gives an image PROSE_CLASSES when it is asked for the `prose` layout.
- *  - app/lib/sanity/image.ts builds `sizes` from the numbers below.
- *
- * The class strings must stay written out in full, here, for Tailwind to find them.
+ * Page widths, stated once as Tailwind classes; widths (image `sizes`) are derived from them so the two can't drift.
+ * Keep the class strings written out in full, so Tailwind finds them.
  */
 
 /** Tailwind's default breakpoints, which this site uses. */

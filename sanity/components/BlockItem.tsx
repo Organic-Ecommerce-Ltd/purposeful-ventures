@@ -11,9 +11,8 @@ const LOOKS: Record<string, {background: string; color: string; icon: () => Reac
 }
 
 /**
- * A block in a list of blocks (a page's content, or a global block's one block): the usual row, then its
- * lifespan (evergreen or time-sensitive) and a switch that takes it off the site without deleting it. A block
- * that's switched off is greyed out. Plain elements only (no @sanity/ui): see GlobalBlockInput.tsx.
+ * A block's row in a list, plus its lifespan and an on/off switch that hides it without deleting it.
+ * Plain elements only (no @sanity/ui): see GlobalBlockInput.tsx.
  */
 export function BlockItem(props: ObjectItemProps) {
   const value = props.value as BlockValue | undefined

@@ -1,7 +1,6 @@
 [build]
-  # Typecheck and tests first, so a broken commit never deploys; then react-router build (the site +
-  # SSR function) and sanity build into build/client/studio (the Studio at /studio); then the bundle
-  # check, which fails the deploy if Sanity's client ever reaches visitors' JavaScript.
+  # Tests first, so a broken commit never deploys; the bundle check last, so Sanity's client never
+  # reaches visitors' JavaScript.
   command = "npm run check && npm run build && npm run check:bundle"
   publish = "build/client"
 
@@ -13,9 +12,8 @@
   command = "npm run dev"
   targetPort = 5173
 
-# Studio deep links (/studio/presentation/...) have no file behind them: serve the Studio's
-# single-page-app shell. The server function is told to leave the Studio's paths alone (excludedPaths in
-# vite.config.ts), so these rules apply and the Studio is served straight from the CDN.
+# Studio deep links have no file behind them: serve its app shell. These only apply because the server
+# function skips the Studio's paths (excludedPaths in vite.config.ts).
 [[redirects]]
   from = "/studio"
   to = "/studio/index.html"
@@ -38,9 +36,8 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# Static files only (Netlify never applies these to the server function's responses, which get theirs from
-# app/lib/security.server.ts). Presentation embeds the site in an iframe, so it must allow Studio as a frame
-# ancestor; a test checks this matches the app.
+# Static files only: server responses get theirs from app/lib/security.server.ts, which this must match.
+# frame-ancestors lets Presentation embed the site.
 [[headers]]
   for = "/*"
   [headers.values]

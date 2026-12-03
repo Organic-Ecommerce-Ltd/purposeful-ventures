@@ -4,9 +4,8 @@ import type {MediaValue} from './richtext'
 import type {SanityImageData} from './sanity/image'
 
 /**
- * Choosing what a content feed, featured stories, logo wall or people grid shows. GROQ fetches the candidates
- * (app/lib/sanity/fragments.ts); the choosing happens here, where it can be tested, because GROQ can't take a
- * slice's length from a field or compare two lists of tags neatly.
+ * Choosing what feeds, featured stories, logo walls and people grids show. GROQ fetches the candidates; the choosing
+ * is here because GROQ can't take a slice's length from a field or compare two tag lists neatly.
  */
 
 /** A document as `feedItemFragment` returns it. Loose: the fields depend on its type. */
@@ -59,9 +58,8 @@ export interface FeedOptions {
 }
 
 /**
- * A content feed's items. Chosen: those, in their order. Automatic: those sharing the page's tags (or the feed's
- * own), sorted, up to the limit; on a page with no tags, simply the newest. Organisations that may not be named
- * never appear.
+ * A feed's items: chosen ones in order, or else those sharing the tags, sorted and limited (just the newest with no
+ * tags). Organisations that may not be named never appear.
  */
 export function feedItems({source, chosen, candidates, filters, pageTags, sort, limit}: FeedOptions): FeedItem[] {
   const named = (items: FeedItem[]) => items.filter((item) => item._type !== 'organisation' || isListed(item))

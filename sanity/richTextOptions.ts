@@ -1,18 +1,6 @@
 /**
- * The rich text vocabulary: every choice an editor can make in rich text, written down ONCE.
- *
- * Three things have to agree about it, and they all import from here:
- *  - the schema (sanity/schemaTypes/richText.ts and objects/richTextObjects.ts) offers exactly these;
- *  - the renderer (app/components/RichText.tsx) has a rendering for exactly these, which TypeScript
- *    enforces: its tables are typed by these lists, so adding a value here is a compile error until
- *    the renderer handles it;
- *  - the stylesheet (app/app.css) styles it through Tailwind Typography (`prose`) and the type tokens.
- * The seed script draws its example content from here too.
- *
- * The values are what is stored in the dataset, so renaming one orphans existing content (the
- * responsive-media migration in migrations/ shows how to move content when a value goes).
- *
- * Free of imports so Node scripts can load it.
+ * Every choice an editor can make, written once for the schema, the renderer and the seed (docs/components.md).
+ * Values are stored in the dataset, so renaming one orphans content. Free of imports so Node scripts can load it.
  */
 
 export type Option<Value extends string = string> = {readonly title: string; readonly value: Value}
@@ -37,9 +25,7 @@ export function pickOption<Value extends string>(
   return findOption(options, value) ?? fallback
 }
 
-// ---------------------------------------------------------------------------------------------
-// Text
-// ---------------------------------------------------------------------------------------------
+// --- Text ---
 
 /** Paragraph styles. `h1` to `h4` say how a heading LOOKS; which heading element it is depends on where the text sits. */
 export const TEXT_STYLES = [
@@ -78,9 +64,7 @@ export type Annotation = (typeof ANNOTATIONS)[number]
 export const BLOCK_TYPES = ['media', 'quote', 'stat', 'buttonGroup', 'embedSource', 'cards'] as const
 export type BlockType = (typeof BLOCK_TYPES)[number]
 
-// ---------------------------------------------------------------------------------------------
-// Styles of blocks and their parts
-// ---------------------------------------------------------------------------------------------
+// --- Styles of blocks and their parts ---
 
 /** How a button looks, in rich text and in any block with buttons. */
 export const BUTTON_STYLES = [
@@ -97,18 +81,14 @@ export const VIDEO_ASPECTS = [
 ] as const satisfies readonly Option[]
 export type VideoAspect = ValueOf<typeof VIDEO_ASPECTS>
 
-// ---------------------------------------------------------------------------------------------
-// Media (the `media` type: the one image and video component)
-// ---------------------------------------------------------------------------------------------
+// --- Media (the `media` type: the one image and video component) ---
 
 export const MEDIA_KINDS = [
   {title: 'Image', value: 'image'},
   {title: 'Video', value: 'video'},
 ] as const satisfies readonly Option[]
 
-// ---------------------------------------------------------------------------------------------
-// Sections (every block's `settings`)
-// ---------------------------------------------------------------------------------------------
+// --- Sections (every block's `settings`) ---
 
 export const BACKGROUNDS = [
   {title: 'White', value: 'white'},
@@ -124,9 +104,7 @@ export const SPACINGS = [
 ] as const satisfies readonly Option[]
 export type Spacing = ValueOf<typeof SPACINGS>
 
-// ---------------------------------------------------------------------------------------------
-// Block options
-// ---------------------------------------------------------------------------------------------
+// --- Block options ---
 
 export const HERO_VARIANTS = [
   {title: 'Text', value: 'text'},
@@ -197,9 +175,7 @@ export const FEED_SORTS = [
   {title: 'A to Z', value: 'title'},
 ] as const satisfies readonly Option[]
 
-// ---------------------------------------------------------------------------------------------
-// Tags and content types
-// ---------------------------------------------------------------------------------------------
+// --- Tags and content types ---
 
 /** What kind of tag a tag is. Filters and feeds work by group. */
 export const TAG_GROUPS = [

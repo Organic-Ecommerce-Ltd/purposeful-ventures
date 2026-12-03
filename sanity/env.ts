@@ -1,13 +1,6 @@
 /**
- * Public (non-secret) environment shared by the app, the Studio and the CLI.
- *
- * Values are resolved in this order:
- *  1. the real environment (`process.env`): server runtime and CLI commands
- *  2. values injected at build time through Vite `define` (see `vite.config.ts`
- *     and `sanity.cli.ts`): browser bundles, where `process` doesn't exist
- *
- * The read token is deliberately NOT part of this file: it is server-only and
- * lives in `app/lib/sanity/env.server.ts`.
+ * Public environment for the app, Studio and CLI: `process.env` first, then values Vite `define`s at build time for
+ * browsers. The read token is server-only, so it lives in app/lib/sanity/env.server.ts instead.
  */
 
 import {API_VERSION, SITE_DEV_ORIGIN} from './siteConfig.ts'

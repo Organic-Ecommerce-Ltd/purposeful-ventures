@@ -4,9 +4,8 @@ import {tagsField} from '../objects/tags'
 import {postSlugField} from '../slug'
 
 /**
- * A case study: a page of its own at /our-work/case-studies/<slug>, and what featured stories, card grids and
- * content feeds show. Its fixed fields come first; its story is a page builder, like any page. The designed
- * templates (standard and funder version) come later.
+ * A case study at /our-work/case-studies/<slug>: fixed fields, then a page builder for its story. The designed
+ * templates (standard and funder) come later.
  */
 export const caseStudy = defineType({
   name: 'caseStudy',

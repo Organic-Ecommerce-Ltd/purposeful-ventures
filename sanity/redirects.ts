@@ -1,25 +1,19 @@
 /**
- * Redirects, in the words the Studio (the redirect document, the publish action that creates redirects when a
- * page or post moves) and `npm run redirects:import` share: what can be redirected FROM, how a redirect
- * document is made, and which redirects to write. The site that serves them is app/lib/redirects.server.ts.
- *
- * Free of imports beyond its siblings, so it loads in Node, the browser and the Studio.
+ * Redirect rules shared by the Studio and `npm run redirects:import` (the site serves them in
+ * app/lib/redirects.server.ts). Imports only its siblings so it loads in Node, the browser and the Studio.
  */
 
 import {BLOG_PATH} from './siteConfig.ts'
 import {redirectPath} from './linkRule.ts'
 import {joinPath, postPath, RESERVED_ROOT_SLUGS} from './pagePaths.ts'
 
-// ---------------------------------------------------------------------------------------------
-// The old address
-// ---------------------------------------------------------------------------------------------
+// --- The old address ---
 
 export type FromCheck = {path: string; problem?: undefined} | {path?: undefined; problem: string}
 
 /**
- * Whether `value` can be the address a redirect starts from, and the form it is stored in: decoded, and
- * without a trailing slash. Requests are matched the same way (redirectPath), so `/About%20us/` and
- * `/About us` are one address. The Studio and the import both ask this one question.
+ * Whether `value` can be a redirect's From, and its stored form: decoded, no trailing slash, the same way
+ * requests are matched (redirectPath).
  */
 export function checkFrom(value: string | null | undefined): FromCheck {
   const text = value?.trim() ?? ''
@@ -37,9 +31,7 @@ export function checkFrom(value: string | null | undefined): FromCheck {
   return {path}
 }
 
-// ---------------------------------------------------------------------------------------------
-// The redirect document
-// ---------------------------------------------------------------------------------------------
+// --- The redirect document ---
 
 /** Where a redirect sends visitors: a page or post (by reference, so it follows it), or an address. */
 export type RedirectTarget = {kind: 'internal'; id: string; anchor?: string} | {kind: 'url'; url: string}
@@ -57,9 +49,8 @@ export interface RedirectDocument {
 }
 
 /**
- * A redirect's id, made from the address it starts from: the same address is always the same document, so
- * making it twice (a retried publish, an import run again) changes nothing. A short hash, because an id
- * can't hold slashes.
+ * Derived from `from`, so writing the same redirect twice (a retried publish, a rerun import) changes nothing.
+ * Hashed because an id can't hold slashes.
  */
 export function redirectId(from: string): string {
   // cyrb53: a small, well-spread hash, 53 bits.
@@ -101,9 +92,7 @@ export function redirectDocument({
   return {_id: redirectId(from), _type: 'redirect', from, to, permanent, ...(origin ? {origin} : {})}
 }
 
-// ---------------------------------------------------------------------------------------------
-// What to write
-// ---------------------------------------------------------------------------------------------
+// --- What to write ---
 
 /** A redirect somebody wants to exist. */
 export interface WantedRedirect {
@@ -160,9 +149,7 @@ export function planWrites<Wanted extends WantedRedirect>(
   return plan
 }
 
-// ---------------------------------------------------------------------------------------------
-// When a page or post moves
-// ---------------------------------------------------------------------------------------------
+// --- When a page or post moves ---
 
 /** A page's slugs from the top-most ancestor down to itself (PAGE_PARTS_GROQ in pagePaths.ts). */
 export interface PageParts {
@@ -181,9 +168,8 @@ export interface MovedAddress {
 export const canRedirectFrom = (from: string) => !checkFrom(from).problem
 
 /**
- * Every address that changes when the page `rootId` takes `newParts` as its place in the tree (a new slug, or
- * a new parent), the page's own first. `pages` are the page and everything below it, as they are published
- * now: each keeps its place relative to the page that moved, so only the start of its address changes.
+ * Every address that changes when page `rootId` moves to `newParts`, its own first. `pages` are it and everything
+ * below it as published now; only the start of each descendant's address changes.
  */
 export function movedPages({
   pages,

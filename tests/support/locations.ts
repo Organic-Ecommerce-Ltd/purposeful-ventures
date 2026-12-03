@@ -18,9 +18,8 @@ export interface ListenQueryCall {
 }
 
 /**
- * The one method of the Studio's document store that location resolvers use, `listenQuery`, over documents
- * in memory: it answers once, then again whenever a document its `listen` filter matches changes (see
- * `change`). `failures` makes the first attempts fail, as a dropped connection does.
+ * The document store's `listenQuery` over documents in memory: it answers again whenever `change` touches a
+ * document its `listen` filter matches. `failures` makes the first attempts fail, like a dropped connection.
  */
 export function fakeDocumentStore(initial: readonly Document[], {failures = 0} = {}) {
   let dataset = [...initial]

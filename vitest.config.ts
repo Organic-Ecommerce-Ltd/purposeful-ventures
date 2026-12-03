@@ -1,9 +1,8 @@
 import {defineConfig} from 'vitest/config'
 
 /**
- * Tests run in plain Node with the site's own code and its own GROQ queries: content comes from a
- * dataset in memory (tests/support/memorySource.ts), so there is no network and no real token. The
- * values below stand in for .env, which tests never read.
+ * Content comes from a dataset in memory (tests/support/memorySource.ts): no network and no real token.
+ * The values below stand in for .env, which tests never read.
  */
 export default defineConfig({
   resolve: {tsconfigPaths: true},

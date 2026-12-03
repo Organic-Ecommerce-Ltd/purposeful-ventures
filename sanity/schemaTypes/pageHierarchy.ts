@@ -2,10 +2,8 @@ import type {SanityClient} from 'sanity'
 import {ANCESTOR_LEVELS, BLOG_SLUG, MAX_PAGE_DEPTH} from '../pagePaths'
 
 /**
- * Studio-side checks for the page tree. Pages nest through `parent` references (see
- * ../pagePaths.ts); these keep the tree valid: no page under itself, nothing deeper than
- * MAX_PAGE_DEPTH. They use fixed-depth GROQ chains, like the path resolution does, built from
- * ANCESTOR_LEVELS so they follow MAX_PAGE_DEPTH.
+ * Studio checks that keep the page tree valid: no page under itself, nothing deeper than MAX_PAGE_DEPTH. Their
+ * GROQ chains are built from ANCESTOR_LEVELS so they follow MAX_PAGE_DEPTH.
  */
 
 /**
@@ -39,9 +37,8 @@ export async function subtreeHeight(client: SanityClient, pageId: string): Promi
 export const IS_BLOG_PAGE = `(slug.current == "${BLOG_SLUG}" && !defined(parent))`
 
 /**
- * GROQ filter for the parent picker: pages this page is allowed to sit under.
- * Excludes the page itself, all of its descendants (they'd form a loop), any page so deep
- * that this page and its own children wouldn't fit below it, and the blog page.
+ * GROQ filter for the parent picker: not the page itself or its descendants (a loop), not the blog, and nothing so
+ * deep that this page and its children wouldn't fit below it.
  */
 export function parentPickerFilter(pageId: string, height: number) {
   // The parent's depth may be at most MAX_PAGE_DEPTH - 1 - height.

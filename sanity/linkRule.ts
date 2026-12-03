@@ -1,19 +1,6 @@
 /**
- * What counts as a usable link: ONE RULE, used by the Studio to validate what editors type and by the
- * site to decide what it will render. They used to disagree: the Studio accepted a bare `contact`
- * (any "relative" URL) and the site quietly dropped it, so the editor saw a link that wasn't there.
- *
- * A link is one of:
- *   - a path on this site: `/contact` (one leading slash, not `//host`)
- *   - an anchor on the page: `#pricing`
- *   - a web address: `https://example.com`
- *   - `mailto:` or `tel:`
- * Anything else (`javascript:`, `contact`, `//evil.example`) is not a link.
- *
- * The same test, `isLocalPath`, guards redirects (the draft-mode routes) so they can only ever stay on
- * this site.
- *
- * Free of imports so it loads in Node, the browser and the Studio.
+ * What counts as a usable link: one rule for the Studio's validation and the site's rendering, so editors never
+ * see a link the site drops. Free of imports so it loads in Node, the browser and the Studio.
  */
 
 export type LinkKind = 'path' | 'anchor' | 'http' | 'mailto' | 'tel'
@@ -81,9 +68,7 @@ export function parseLink(value: string | null | undefined): ParsedLink | null {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// The kinds of link an editor can make (the `link` type: sanity/schemaTypes/objects/link.ts)
-// ---------------------------------------------------------------------------------------------
+// --- The kinds of link an editor can make (the `link` type: sanity/schemaTypes/objects/link.ts) ---
 
 /** What a link points to: the `linkType` stored on every link. Renaming a value orphans existing links. */
 export const LINK_TYPES = [

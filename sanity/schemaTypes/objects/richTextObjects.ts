@@ -27,11 +27,7 @@ export const button = defineType({
   },
 })
 
-/**
- * Buttons side by side (wrapping onto more lines on small screens), each with its own style: a primary
- * and a secondary call to action, say. Rich text offers it between paragraphs; a block that wants
- * buttons gives itself a field of this type.
- */
+/** Buttons side by side, each with its own style: between paragraphs in rich text, or as a block's own field. */
 export const buttonGroup = defineType({
   name: 'buttonGroup',
   title: 'Buttons',

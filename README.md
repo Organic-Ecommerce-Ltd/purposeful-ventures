@@ -20,7 +20,8 @@ What's left to do before and after launch, including caching pages at Netlify's 
 3. **Set up the Sanity project:** `npm run setup`. It creates the project and its `production` dataset, a Viewer token
    for the server, and the CORS origin for `http://localhost:5173` (with credentials), and writes them into `.env`. It
    never prints the token, and keeps anything already in `.env`, so it is safe to run again. Already have a project?
-   `npm run setup -- --project-id <id>`. To see what it would do first: `npm run setup -- --dry-run`.
+   `npm run setup -- --project-id <id>`. In an organization: `--organization <org>`. To see what it would do first:
+   `npm run setup -- --dry-run`.
 4. **Deploy the schema and load the placeholder content:** `npm run schema:deploy`, then `npm run seed`.
 5. **Run it:** `npm run dev`. The site is at <http://localhost:5173> and the Studio at <http://localhost:5173/studio>.
 6. **Try Presentation.** In the Studio open the **Presentation** tool (see
@@ -119,7 +120,7 @@ app/
 scripts/                    setup.mjs (the Sanity account steps), seed.mjs (placeholder content), dev.mjs, check-stega.mjs, check-bundle.mjs
 tests/                      run with `npm test`: real queries on the seeded content, in memory (see docs/testing.md)
 docs/                       the deep dives (see Docs above)
-migrations/                 content migrations, run with `npx sanity migrations run <name>`
+migrations/                 content migrations, run with `npx sanity migrations run <name>` (a dry run; `--no-dry-run` writes)
 .github/workflows/          the checks on every pull request
 sanity.types.ts, schema.json   generated from the schema and queries: commit them
 ```
@@ -173,5 +174,6 @@ Draft mode, live preview and stega are in [Draft mode and visual editing](docs/d
 | `npm run format` | Format the code with Prettier (`npm run format:check` only reports). The style is in `.prettierrc.json`. |
 | `npm run schema:deploy` | `sanity schema deploy`: tell Sanity about the content model. Run it after adding a document type. |
 | `npm run check:stega` | Scan a site's public pages for stega. `-- https://your-site` for a deployed one. |
-| `npm run seed` | Import placeholder content (`-- --dry` only writes `.seed/seed.ndjson`). Uses your CLI login, so no write token. |
+| `npm run seed` | Import placeholder content (`-- --dry` only writes `.seed/seed.ndjson`). Uses your CLI login, so no write token. Documents are published immediately. |
+| `npm run seed:blocks` | Fill the home page with one of every block, plus `demo-` documents for the feeds (`-- --dry` only builds the files). Replaces the home page whole. |
 | `npm run redirects:import` | Add redirects from a spreadsheet: `-- redirects.csv` reports what it would do, `-- redirects.csv --apply` does it. See [Redirects](docs/pages.md#redirects). |

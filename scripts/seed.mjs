@@ -1,13 +1,6 @@
 /**
- * Seeds the dataset with original placeholder content for the site (SITE_NAME in sanity/siteConfig.ts), mirroring the
- * structure of a small organisation's site: site settings, pages (some nested), a global block and posts. It is the
- * fixture the tests run on. Don't import it into a dataset with real content: it replaces documents with the same ids.
- *
- *   npm run seed            build .seed/seed.ndjson and import it (replaces docs with the same ids)
- *   npm run seed -- --dry   only build .seed/seed.ndjson
- *
- * Importing uses `sanity datasets import`, which authenticates with your CLI login
- * (`npx sanity login`), so no write token is needed. Documents are published immediately.
+ * Placeholder content. It replaces documents with the same ids: never import it into a dataset with real content.
+ * npm run seed [-- --dry]  (--dry only builds .seed/seed.ndjson)
  */
 import {spawnSync} from 'node:child_process'
 import {mkdirSync, writeFileSync} from 'node:fs'
@@ -26,18 +19,13 @@ const oneOf = (options, value, what) => {
   return value
 }
 
-// ---------------------------------------------------------------------------------------
-// Tiny Portable Text builder. Keys are deterministic, so re-seeding replaces cleanly.
-// Inline markup in text: **bold**, *italic*, [label](/path)
-// ---------------------------------------------------------------------------------------
+// ---- Portable Text builder: keys are deterministic, so re-seeding replaces cleanly ----
 
 let counter = 0
 const key = (prefix) => `${prefix}${(++counter).toString(36).padStart(4, '0')}`
 
-// Inline markup:  **bold**  *italic*  [label](/url)  and {kind|text} where kind is one of
-//   u                                               underline
-//   page:<path>  page:<path>#<section>              link to a page (or a section of it)
-//   post:<slug>                                     link to a post
+// Inline markup: **bold** *italic* [label](/url), and {kind|text} with kind `u` (underline),
+// `page:<path>` or `page:<path>#<section>` (a link to a page or a section of it), or `post:<slug>`.
 const DECORATOR_ALIASES = {
   u: 'underline',
 }
@@ -127,9 +115,7 @@ const globalBlock = (name, title, block) => ({_id: globalBlockId(name), _type: '
 /** A global block placed on a page: the page builder stores a reference to it. */
 const placeGlobalBlock = (name) => ({_type: 'reference', _key: key('r'), _ref: globalBlockId(name)})
 
-// ---------------------------------------------------------------------------------------
-// Documents
-// ---------------------------------------------------------------------------------------
+// ---- Documents ----
 
 const pageId = (slug) => `page-${slug.replaceAll('/', '-')}`
 const pageRef = (slug) => ({_type: 'reference', _ref: pageId(slug)})
@@ -558,9 +544,7 @@ export function buildDocuments() {
   return [siteSettings, ...globalBlocks, ...pages, ...posts]
 }
 
-// ---------------------------------------------------------------------------------------
-// CLI
-// ---------------------------------------------------------------------------------------
+// ---- CLI ----
 
 function main() {
   loadProjectEnv()

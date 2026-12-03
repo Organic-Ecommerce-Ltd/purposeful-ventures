@@ -23,14 +23,8 @@ interface VideoEmbedProps {
 }
 
 /**
- * A video that costs nothing until someone presses play. It starts as a poster: a link to the video on
- * YouTube or Vimeo, so it works before the page is interactive and without JavaScript. Pressing it swaps in
- * the privacy-friendly player (youtube-nocookie.com, Vimeo with do-not-track), already playing, and moves
- * focus into it. Until then the page makes no request to YouTube or Vimeo: no player code (about half a
- * megabyte for YouTube), no third-party cookies.
- *
- * Only YouTube and Vimeo links are accepted (see sanity/video.ts), so it can't be turned into an arbitrary
- * iframe. Renders just the figure, in a box that reserves its space, so it composes like <SanityImage>.
+ * A video that costs nothing until played: a poster linking to YouTube or Vimeo, swapped on press for the
+ * privacy-friendly player. Only those two hosts are accepted (sanity/video.ts), so it can't frame anything else.
  */
 export function VideoEmbed({url, title, aspect, caption, className = ''}: VideoEmbedProps) {
   const [playing, setPlaying] = useState(false)

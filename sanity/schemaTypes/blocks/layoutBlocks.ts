@@ -23,9 +23,8 @@ import {quoteFields} from '../objects/quote'
 import {contentField, firstText, settingsField} from './shared'
 
 /**
- * The layout blocks from the wireframes (B01, B02, B04, B08 to B12, B14, B15). Each is a layout with slots: its
- * text is `content` (the one text editor), its images `media` (the one media component), and plain fields only
- * for data a layout depends on. Rendered by the components in app/components/blocks/.
+ * The wireframes' layout blocks (B01, B02, B04, B08 to B12, B14, B15): text in `content`, images in `media`, and
+ * plain fields only for data a layout depends on.
  */
 
 const radio = (options: readonly {title: string; value: string}[]) => ({

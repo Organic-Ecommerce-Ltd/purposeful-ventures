@@ -25,10 +25,8 @@ import {PAGE_TREE_QUERY, buildPageTree, type PageRow} from './pageTree'
 const indent = (depth: number) => (depth === 0 ? '' : `${' '.repeat(depth - 1)}↳ `)
 
 /**
- * The whole page hierarchy as one list: parents followed by their children, indented, with a
- * folder icon on pages that have children. It listens to the dataset, so it updates as pages are
- * created, moved or renamed (the pattern from Sanity's "dynamic structure" guide: a list built
- * from a live query).
+ * The page hierarchy as one indented list, built from a live query (Sanity's "dynamic structure" pattern) so it
+ * updates as pages are created, moved or renamed.
  */
 function pageTree(S: StructureBuilder, {documentStore}: StructureResolverContext): ListItemBuilder {
   return S.listItem()
@@ -101,9 +99,8 @@ export const structure: StructureResolver = (S, context) =>
     ])
 
 /**
- * The tabs a document opens with. Pages and posts get "Addresses" beside the form: the short and old
- * addresses that redirect to them (../components/AddressesView.tsx). Applies wherever a document opens,
- * from a list, a reference, a search or Presentation.
+ * Pages and posts get an "Addresses" tab (../components/AddressesView.tsx) wherever they open: a list, a
+ * reference, a search or Presentation.
  */
 export const defaultDocumentNode: DefaultDocumentNodeResolver = (S, {schemaType}) =>
   (LINKABLE_TYPES as readonly string[]).includes(schemaType)

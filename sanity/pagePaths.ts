@@ -1,27 +1,6 @@
 /**
- * Where pages and posts live: the one place that knows how a document becomes a URL path, and how a
- * URL path finds its document. The Studio, the app and Presentation all go through it.
- *
- * Pages nest through a `parent` reference and each page's slug is ONE segment (`case-studies`). A
- * page's path is the slugs of its ancestor chain joined with "/", computed when it is read and never
- * stored: rename a parent's slug and every descendant's path follows, with nothing to keep in sync.
- * A page whose parent has gone is treated as a top-level page, which is also how the Studio's page
- * tree shows it (with a warning).
- *
- * Two homepage rules live here, and only here: the root page with the slug `home` is served at `/`,
- * and `/home` redirects to `/`.
- *
- * DEPTH. Pages can nest MAX_PAGE_DEPTH levels deep, because a path is resolved with a fixed GROQ
- * expression (GROQ has no loops). That expression is PAGE_PARTS_GROQ. It has to be written out as a
- * literal rather than generated, because TypeGen reads query text statically and can't run code. So:
- *
- *     TO ALLOW DEEPER PAGES, ADD ONE LINE TO THE TOP OF PAGE_PARTS_GROQ.
- *
- * MAX_PAGE_DEPTH counts the entries of that expression, and everything else (the parent picker, the
- * Studio's checks, the previews, route matching) derives from it. pagePaths.test.ts checks the lot,
- * including that the GROQ behaves like the JavaScript below.
- *
- * Free of dependencies (apart from siteConfig.ts and slugify.ts) so it loads in Node, the browser and the Studio.
+ * Document <-> URL path, for the Studio, the app and Presentation (see docs/pages.md#nested-pages).
+ * Imports only siteConfig.ts and slugify.ts so it loads in Node, the browser and the Studio.
  */
 
 import {ANNOUNCEMENTS_PATH, BLOG_PATH, CASE_STUDIES_PATH, DRAFT_MODE_PATHS, STUDIO_BASE_PATH} from './siteConfig.ts'
@@ -30,9 +9,7 @@ import {slugify} from './slugify.ts'
 /** The root page with this slug (and no parent) is the homepage, served at `/`. */
 export const HOME_SLUG = 'home'
 
-// ---------------------------------------------------------------------------------------------
-// Slugs
-// ---------------------------------------------------------------------------------------------
+// --- Slugs ---
 
 /** One URL segment: lowercase words joined by single dashes. */
 export const SLUG_SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -48,10 +25,7 @@ const firstSegment = (path: string) => path.split('/')[1]
  */
 export const BLOG_SLUG = firstSegment(BLOG_PATH)
 
-/**
- * Document types with a page of their own, so links can point to them. `DOCUMENT_HREF_GROQ` resolves each
- * one's address; a test checks every document type with a slug is listed.
- */
+/** Document types with a page of their own, so links can point to them (`DOCUMENT_HREF_GROQ` has their paths). */
 export const LINKABLE_TYPES = ['page', 'post', 'caseStudy', 'announcement'] as const
 
 /** First URL segments owned by the app. A top-level page can't use them. */
@@ -64,13 +38,11 @@ export const RESERVED_ROOT_SLUGS: readonly string[] = [
   ]),
 ]
 
-// ---------------------------------------------------------------------------------------------
-// Depth
-// ---------------------------------------------------------------------------------------------
+// --- Depth ---
 
 /**
- * GROQ, evaluated in the context of a page: its slugs from the top-most ancestor down to itself,
- * skipping any that don't exist. THE ONLY TEXT THAT HAS THE DEPTH WRITTEN INTO IT (see DEPTH above).
+ * GROQ, in a page's context: its slugs, top-most ancestor first. The only place the depth is written, so to allow
+ * deeper pages add one line at the top (GROQ has no loops, and TypeGen needs the query as literal text).
  */
 export const PAGE_PARTS_GROQ = /* groq */ `array::compact([
   parent->parent->parent->parent->slug.current,
@@ -86,14 +58,11 @@ export const MAX_PAGE_DEPTH = (PAGE_PARTS_GROQ.match(/slug\.current/g) ?? []).le
 /** Levels above a page: 1 = parent, 2 = grandparent, ... up to MAX_PAGE_DEPTH - 1. */
 export const ANCESTOR_LEVELS: readonly number[] = Array.from({length: MAX_PAGE_DEPTH - 1}, (_, i) => i + 1)
 
-// ---------------------------------------------------------------------------------------------
-// Path -> document
-// ---------------------------------------------------------------------------------------------
+// --- Path -> document ---
 
 /**
- * GROQ filter matching the one page at the path described by `PagePathParams`. The whole chain has
- * to match, so `/two/three` never matches a top-level `three`. `slug.current == $slug` comes first
- * so Sanity can narrow by slug before it follows any references.
+ * GROQ filter for the one page at `PagePathParams`: the whole chain must match, so `/two/three` never matches a
+ * top-level `three`. The slug check comes first so Sanity narrows by slug before following references.
  */
 export const PAGE_BY_PATH_FILTER = /* groq */ `_type == "page"
   && slug.current == $slug
@@ -128,11 +97,7 @@ export type PageRoute =
   /** No page can have this path. */
   | {kind: 'not-found'}
 
-/**
- * What a request path means. `''` and `'/'` are the homepage. Leading and trailing slashes don't
- * matter; a path deeper than any page can be, or with a segment that isn't a slug (`/one//two`,
- * `/favicon.ico`), can't exist.
- */
+/** What a request path means. `''` and `'/'` are the homepage; leading and trailing slashes don't matter. */
 export function parsePagePath(path: string): PageRoute {
   const trimmed = path.replace(/^\/+|\/+$/g, '')
   if (trimmed === '') return {kind: 'page', params: paramsFor([HOME_SLUG]), isHome: true}
@@ -148,9 +113,7 @@ export function parsePagePath(path: string): PageRoute {
   return {kind: 'page', params: paramsFor(segments), isHome: false}
 }
 
-// ---------------------------------------------------------------------------------------------
-// Document -> path
-// ---------------------------------------------------------------------------------------------
+// --- Document -> path ---
 
 /** Slugs, top-most ancestor first -> site path. The root `home` page is `/`. */
 export function joinPath(parts: ReadonlyArray<string | null | undefined>): string {
@@ -173,9 +136,8 @@ export const caseStudyPath = (slug: string) => `${CASE_STUDIES_PATH}/${slug}`
 export const announcementPath = (slug: string) => `${ANNOUNCEMENTS_PATH}/${slug}`
 
 /**
- * GROQ, in the context of a page: its path (`/`, `/portfolio/case-studies`). The query-side twin of
- * `joinPath`; pagePaths.test.ts keeps the two in step. Use it as
- * `page->{ "href": ${PAGE_HREF_GROQ} }.href` to resolve a reference.
+ * GROQ, in a page's context: its path; the query-side twin of `joinPath`. To resolve a reference use
+ * `page->{ "href": ${PAGE_HREF_GROQ} }.href`.
  */
 export const PAGE_HREF_GROQ = /* groq */ `select(
   slug.current == "${HOME_SLUG}" && !defined(parent) => "/",
@@ -183,8 +145,8 @@ export const PAGE_HREF_GROQ = /* groq */ `select(
 )`
 
 /**
- * GROQ: the pages above the page that `PagePathParams` describes, with their titles and paths, found by
- * path (so the depth stays written in PAGE_PARTS_GROQ only). For breadcrumbs; sort them by path length.
+ * GROQ: the breadcrumb pages above `PagePathParams`, found by path so the depth stays in PAGE_PARTS_GROQ only.
+ * Unordered: sort them by path length.
  */
 export const PAGE_ANCESTORS_GROQ = /* groq */ `*[_type == "page"
   && slug.current in $ancestorSlugs
@@ -204,14 +166,11 @@ export const DOCUMENT_HREF_GROQ = /* groq */ `select(
   _type == "announcement" && defined(slug.current) => "${ANNOUNCEMENTS_PATH}/" + slug.current
 )`
 
-// ---------------------------------------------------------------------------------------------
-// Studio: previews
-// ---------------------------------------------------------------------------------------------
+// --- Studio: previews ---
 
 /**
- * The `select` for a Studio preview that needs a page's path: the page's own slug and its ancestors'
- * (`p1` = parent, `p2` = grandparent, ...), following the references. (Presentation's locations query
- * with PAGE_HREF_GROQ instead: see sanity/presentation/resolve.ts.)
+ * A Studio preview `select` for a page's path: its slug and its ancestors' (`p1` = parent, `p2` = grandparent, ...).
+ * Presentation queries PAGE_HREF_GROQ instead (sanity/presentation/resolve.ts).
  */
 export const PAGE_PATH_SELECT: Record<string, string> = {
   slug: 'slug.current',

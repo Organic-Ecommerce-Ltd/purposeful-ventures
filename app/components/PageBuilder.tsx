@@ -14,15 +14,8 @@ interface PageBuilderProps {
 }
 
 /**
- * Renders a page's blocks through the registry in ./blocks, wired for visual editing:
- *  - the container carries the array's path (`pageBuilder`), and each block carries its own keyed
- *    path (`pageBuilder[_key=="..."]`). Together they are what let editors drag blocks to reorder
- *    them, and insert new ones, right in Presentation. Keyed paths stay correct as blocks move.
- *  - blocks add attributes for their own fields on inner elements (see TextBlock).
- *  - a global block renders the block it holds, in its place and its turn in the rhythm. Its root keeps
- *    the page's path, so it drags like any block, but its fields point at the global block, which is
- *    the only place it is edited.
- *  - an empty page is still clickable, which is how an editor gets to "add the first block".
+ * Renders a page's blocks, wired for visual editing: keyed paths on the container and each block let editors
+ * drag and insert blocks in Presentation (see docs/draft-mode.md).
  */
 export function PageBuilder({blocks, pageTitle, startIndex = 0, documentId, documentType}: PageBuilderProps) {
   const dataAttribute = useDataAttribute()
