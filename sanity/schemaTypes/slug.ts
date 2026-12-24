@@ -1,7 +1,7 @@
 import {getPublishedId, type SlugIsUniqueValidator, type SlugValidationContext} from 'sanity'
 import {defineField} from 'sanity'
 import {PageSlugInput} from '../components/PageSlugInput'
-import {RESERVED_ROOT_SLUGS, SLUG_SEGMENT, slugifySegment} from '../pagePaths'
+import {MAX_SLUG_LENGTH, RESERVED_ROOT_SLUGS, SLUG_SEGMENT, slugifySegment} from '../pagePaths'
 import {API_VERSION} from '../siteConfig'
 
 type ParentRef = {_ref?: string} | undefined
@@ -38,7 +38,7 @@ export const pageSlugField = defineField({
     'The last part of this page’s URL, e.g. “case-studies”. To nest a page, choose a parent page above. Use “home” (with no parent) for the homepage.',
   options: {
     source: 'title',
-    maxLength: 96,
+    maxLength: MAX_SLUG_LENGTH,
     slugify: slugifySegment,
     isUnique: isUniqueAmongSiblings,
   },
@@ -58,11 +58,11 @@ export const pageSlugField = defineField({
     }),
 })
 
-/** Post slug: a single URL segment under /blog, made by the same rule as page slugs. */
+/** A post's, case study's or announcement's slug: one URL segment, made by the same rule as page slugs. */
 export const postSlugField = defineField({
   name: 'slug',
   type: 'slug',
-  options: {source: 'title', maxLength: 96, slugify: slugifySegment},
+  options: {source: 'title', maxLength: MAX_SLUG_LENGTH, slugify: slugifySegment},
   validation: (rule) =>
     rule
       .required()

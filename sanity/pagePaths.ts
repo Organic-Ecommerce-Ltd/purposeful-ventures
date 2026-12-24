@@ -14,8 +14,16 @@ export const HOME_SLUG = 'home'
 /** One URL segment: lowercase words joined by single dashes. */
 export const SLUG_SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** A page slug from a title: one URL segment, so "/" becomes a dash too ("Café & Co" -> "cafe-and-co"). */
-export const slugifySegment = (input: string) => slugify(input, 96)
+/** The longest slug the Studio makes from a title. Editors can type a longer one. */
+export const MAX_SLUG_LENGTH = 60
+
+/** A slug from a title: one URL segment ("Café & Co" -> "cafe-and-co"), cut between words when it is too long. */
+export function slugifySegment(input: string): string {
+  const slug = slugify(input, Infinity)
+  if (slug.length <= MAX_SLUG_LENGTH) return slug
+  const lastDash = slug.lastIndexOf('-', MAX_SLUG_LENGTH)
+  return slug.slice(0, lastDash > 0 ? lastDash : MAX_SLUG_LENGTH)
+}
 
 const firstSegment = (path: string) => path.split('/')[1]
 
