@@ -1,6 +1,6 @@
 import {stegaClean} from '@sanity/client/stega'
 import {GRID_COLUMNS, pickOption, type GridColumns} from '../../sanity/richTextOptions'
-import {richTextExcerpt, type CardValue, type CardsValue, type HeadingLevel} from '~/lib/richtext'
+import {hasMedia, richTextExcerpt, type CardValue, type CardsValue, type HeadingLevel} from '~/lib/richtext'
 import type {ImageLayout} from '~/lib/sanity/image'
 import {Media} from './Media'
 import {SmartLink} from './SmartLink'
@@ -47,7 +47,7 @@ const cardTitle = (card: CardValue) => card.title || card.target?.title || undef
 
 function Card({card, headingLevel, layout}: {card: CardValue; headingLevel: HeadingLevel; layout: ImageLayout}) {
   const Heading = `h${Math.min(6, headingLevel)}` as 'h3'
-  const media = card.media ?? card.target?.media
+  const media = [card.media, card.target?.media].find(hasMedia)
   const text = card.text || card.target?.summary || richTextExcerpt(card.target?.intro, 160)
   const hasLink = Boolean(card.link)
 

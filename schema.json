@@ -3208,7 +3208,7 @@
             "type": "inline",
             "name": "media"
           },
-          "optional": false
+          "optional": true
         },
         "mediaPosition": {
           "type": "objectAttribute",
@@ -4034,7 +4034,14 @@
             }
           }
         },
-        "optional": false
+        "optional": true
+      },
+      "externalUrl": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        },
+        "optional": true
       },
       "legacyPaths": {
         "type": "objectAttribute",

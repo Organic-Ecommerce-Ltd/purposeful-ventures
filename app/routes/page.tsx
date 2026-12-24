@@ -20,10 +20,10 @@ export async function loader({context, params, url}: Route.LoaderArgs) {
   const route = parsePagePath(('*' in params ? params['*'] : '') ?? '')
   if (route.kind === 'redirect') throw redirect(route.to, 301)
   // No page here: an old address may have a redirect (sanity/schemaTypes/documents/redirect.ts), else 404.
-  if (route.kind === 'not-found') return notFound(url.pathname)
+  if (route.kind === 'not-found') return notFound(url)
 
   const page = await loadContent(context, PAGE_QUERY, route.params)
-  if (!page.initial.data) return notFound(url.pathname)
+  if (!page.initial.data) return notFound(url)
 
   return {page, isHome: route.isHome}
 }

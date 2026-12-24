@@ -8,6 +8,7 @@ import {PageBuilder} from '~/components/PageBuilder'
 import {formatDate} from '~/lib/format'
 import {PROSE_CLASSES} from '~/lib/layout'
 import {notFound} from '~/lib/redirects.server'
+import {hasMedia} from '~/lib/richtext'
 import {useContent} from '~/lib/sanity/content'
 import {loadContent} from '~/lib/sanity/content.server'
 import {useDataAttribute} from '~/lib/sanity/draftMode'
@@ -30,7 +31,7 @@ const kindAt = (pathname: string) => KINDS.find((kind) => pathname.startsWith(`$
 export async function loader({context, params, url}: Route.LoaderArgs) {
   const kind = kindAt(url.pathname)
   const item = await loadContent(context, ITEM_QUERY, {type: kind.type, slug: params.slug ?? ''})
-  if (!item.initial.data) return notFound(url.pathname)
+  if (!item.initial.data) return notFound(url)
   return {item, kind: kind.type}
 }
 
@@ -94,7 +95,7 @@ export default function Item({loaderData}: Route.ComponentProps) {
             ) : null}
             {item.date ? <p className="mt-5 type-small text-muted">{formatDate(item.date)}</p> : null}
           </div>
-          {item.media ? (
+          {hasMedia(item.media) ? (
             <div data-sanity={field('media')} className="mt-10">
               <Media media={item.media} layout="container" aspectRatio={16 / 9} priority />
             </div>

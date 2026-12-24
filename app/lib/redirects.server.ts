@@ -11,13 +11,14 @@ import {REDIRECT_QUERY} from './sanity/queries'
  */
 
 /**
- * Where a redirect found for `path` sends the visitor, if it can: a page or post, an address, or a file.
+ * Where a redirect found for the `requested` address sends the visitor, if it can: a page or post, an address, or a file.
  * Never to itself, never to an email or phone number, never to a non-link.
  */
-export function redirectTarget(found: REDIRECT_QUERY_RESULT, path: string): {to: string; status: 301 | 302} | null {
+export function redirectTarget(found: REDIRECT_QUERY_RESULT, requested: URL): {to: string; status: 301 | 302} | null {
   const link = linkTarget(found?.to)
   if (!link || link.kind === 'mailto' || link.kind === 'tel') return null
-  if (link.kind === 'path' && redirectPath(link.href.split(/[?#]/)[0]) === path) return null
+  const to = new URL(link.href, requested)
+  if (to.host === requested.host && redirectPath(to.pathname) === redirectPath(requested.pathname)) return null
   return {to: link.href, status: found?.permanent === false ? 302 : 301}
 }
 
@@ -25,10 +26,10 @@ export function redirectTarget(found: REDIRECT_QUERY_RESULT, path: string): {to:
  * Throws the response for a path with no page: the redirect editors set up for it, or a 404. Published
  * redirects only, so a draft never sends visitors anywhere.
  */
-export async function notFound(pathname: string): Promise<never> {
-  const path = redirectPath(pathname)
+export async function notFound(url: URL): Promise<never> {
+  const path = redirectPath(url.pathname)
   if (path) {
-    const target = redirectTarget(await loadPublishedContent(REDIRECT_QUERY, {path}), path)
+    const target = redirectTarget(await loadPublishedContent(REDIRECT_QUERY, {path}), url)
     if (target) throw redirect(target.to, target.status)
   }
   throw data('Page not found', {status: 404})

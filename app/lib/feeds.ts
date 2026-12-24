@@ -25,6 +25,8 @@ export interface FeedItem {
   quote?: string | null
   outcome?: string | null
   website?: string | null
+  /** Where a report without a file is. */
+  externalUrl?: string | null
   visibility?: string | null
   organisationType?: string | null
 }

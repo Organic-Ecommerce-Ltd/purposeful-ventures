@@ -9,6 +9,7 @@ import {loadProjectEnv} from '../sanity/loadProjectEnv.ts'
 import {parseLink, redirectPath, validateAnchor} from '../sanity/linkRule.ts'
 import {DOCUMENT_HREF_GROQ, LINKABLE_TYPES} from '../sanity/pagePaths.ts'
 import {checkFrom, planWrites, redirectDocument} from '../sanity/redirects.ts'
+import {queryDataset} from './queryDataset.mjs'
 
 // ---- Reading the file ----
 
@@ -291,27 +292,13 @@ export function describeImport(plan, {apply, update}) {
 
 // ---- The command ----
 
-/** Pages, posts and redirects from the dataset, read with the CLI login. */
+/** Pages, posts and redirects from the dataset. An unpublished redirect for an address still counts. */
 function readDataset(dataset) {
-  // An old API version, so drafts are included: an unpublished redirect for an address still counts.
   const query = `{
     "pages": *[_type in ${JSON.stringify(LINKABLE_TYPES)} && defined(slug.current) && !(_id in path("drafts.**"))]{ _id, "href": ${DOCUMENT_HREF_GROQ} },
     "redirects": *[_type == "redirect"]{ _id, from, permanent, "ref": to.internal._ref, "anchor": to.anchor, "url": to.url }
   }`
-  const result = spawnSync(
-    'npx',
-    ['--no-install', 'sanity', 'documents', 'query', query, '--dataset', dataset, '--api-version', '2024-01-01'],
-    {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024},
-  )
-  if (result.status !== 0) {
-    console.error(result.stderr || result.stdout)
-    console.error(
-      '\nCould not read the dataset. If it says you are not logged in, run `npx sanity login` and try again.',
-    )
-    process.exit(result.status ?? 1)
-  }
-  const out = result.stdout
-  const data = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1))
+  const data = queryDataset(query, dataset)
   return {pages: data.pages.filter((page) => page.href), existing: data.redirects}
 }
 

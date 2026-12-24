@@ -18,7 +18,7 @@ import {blogPostingJsonLd, breadcrumbJsonLd, buildMeta, canonicalUrl, postSeo, s
 export async function loader({context, params, url}: Route.LoaderArgs) {
   const post = await loadContent(context, POST_QUERY, {slug: params.slug})
   // No post here: an old address may have a redirect, else 404.
-  if (!post.initial.data) return notFound(url.pathname)
+  if (!post.initial.data) return notFound(url)
   return {post}
 }
 

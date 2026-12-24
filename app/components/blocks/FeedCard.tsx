@@ -1,17 +1,18 @@
 import {stegaClean} from '@sanity/client/stega'
 import {fileLabel, ITEM_LABELS, readTime, type FeedItem} from '~/lib/feeds'
 import {formatDate} from '~/lib/format'
-import type {HeadingLevel} from '~/lib/richtext'
+import {hasMedia, type HeadingLevel} from '~/lib/richtext'
 import type {LinkValue} from '~/lib/sanity/links'
 import {Media} from '../Media'
 import {SanityImage} from '../SanityImage'
 import {SmartLink} from '../SmartLink'
 
-/** Where an item goes: its page, or a report's file (which downloads), or an organisation's website. */
+/** Where an item goes: its page, a report's file (which downloads) or web address, or an organisation's website. */
 export function itemLink(item: FeedItem): LinkValue | null {
   if (item.href) return {linkType: 'internal', href: item.href}
   if (item.file?.url) return {linkType: 'file', href: item.file.url}
-  if (item.website) return {linkType: 'url', href: item.website}
+  const address = item.externalUrl || item.website
+  if (address) return {linkType: 'url', href: address}
   return null
 }
 
@@ -71,7 +72,7 @@ export function FeedCard({item, headingLevel}: {item: FeedItem; headingLevel: He
   return (
     <article className="relative flex h-full flex-col">
       <div className="mb-4">
-        {item.media ? (
+        {hasMedia(item.media) ? (
           <Media media={item.media} layout="third" aspectRatio={3 / 2} caption={false} />
         ) : item.image?.asset ? (
           <SanityImage

@@ -115,12 +115,21 @@ export const SITEMAP_QUERY = defineQuery(/* groq */ `
   }
 `)
 
-/** The redirect from an old address, if there is one (see sanity/schemaTypes/documents/redirect.ts). */
+/** The redirect from an old address: one an editor made (redirect.ts), or else the report that used to live there. */
 export const REDIRECT_QUERY = defineQuery(/* groq */ `
-  *[_type == "redirect" && from == $path][0]{
-    permanent,
-    to{ ${linkFragment} }
-  }
+  coalesce(
+    *[_type == "redirect" && from == $path][0]{
+      permanent,
+      to{ ${linkFragment} }
+    },
+    *[_type == "report" && $path in legacyPaths][0]{
+      "permanent": true,
+      "to": {
+        "linkType": select(defined(file.asset) => "file", "url"),
+        "href": coalesce(file.asset->url, externalUrl)
+      }
+    }
+  )
 `)
 
 /**

@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {present} from '~/lib/feeds'
-import type {QuoteValue} from '~/lib/richtext'
+import {hasMedia, type QuoteValue} from '~/lib/richtext'
 import {BUTTON_CLASSES} from '../Buttons'
 import {Container} from '../Container'
 import {Media} from '../Media'
@@ -21,13 +21,14 @@ export function Quotes({block, index, dataSanity}: BlockProps<'quotes'>) {
   if (!quotes.length) return null
   const current = quotes[Math.min(shown, quotes.length - 1)]
   const single = quotes.length === 1
+  const beside = single && hasMedia(block.media)
   const step = (by: number) => setShown((at) => (at + by + quotes.length) % quotes.length)
 
   return (
     <Section settings={block.settings} data-sanity={dataSanity()}>
       <Container>
         <BlockHeader content={block.content} headingLevel={headingLevelAt(index)} dataSanity={dataSanity('content')} />
-        <div className={`grid items-center gap-10 ${single && block.media ? 'md:grid-cols-2' : ''}`}>
+        <div className={`grid items-center gap-10 ${beside ? 'md:grid-cols-2' : ''}`}>
           <div data-sanity={dataSanity('items')} className="max-w-3xl">
             <div aria-live="polite">
               <Quote quote={current} key={current._key} />
@@ -56,7 +57,7 @@ export function Quotes({block, index, dataSanity}: BlockProps<'quotes'>) {
               </div>
             )}
           </div>
-          {single && block.media ? (
+          {beside ? (
             <div data-sanity={dataSanity('media')}>
               <Media media={block.media} layout="half" />
             </div>

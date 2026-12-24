@@ -19,7 +19,13 @@ import {
   slugifySegment,
 } from '../sanity/pagePaths'
 import {chainIds, parentPickerFilter, subtreeHeight} from '../sanity/schemaTypes/pageHierarchy'
-import {BLOG_PATH, DRAFT_MODE_PATHS, STUDIO_BASE_PATH} from '../sanity/siteConfig'
+import {
+  ANNOUNCEMENTS_PATH,
+  BLOG_PATH,
+  CASE_STUDIES_PATH,
+  DRAFT_MODE_PATHS,
+  STUDIO_BASE_PATH,
+} from '../sanity/siteConfig'
 import {buildPageTree} from '../sanity/structure/pageTree'
 import {fakeClient, groq} from './support/groq'
 import {expectedPaths, page, pages} from './support/pageDataset'
@@ -195,6 +201,23 @@ describe('slugs', () => {
     expect(slugifySegment('Straße')).toBe('strasse')
     expect(slugifySegment('Smørrebrød')).toBe('smorrebrod')
     expect(slugifySegment('Æsir & Œuvre')).toBe('aesir-and-oeuvre')
+  })
+
+  it('made from a long title stop between words, at 60 characters or fewer', () => {
+    const title = 'Northfield Learning Partnership joins Purposeful Ventures as a host partner'
+    expect(slugifySegment(title)).toBe('northfield-learning-partnership-joins-purposeful-ventures-as')
+    const sixty = `${'a'.repeat(29)}-${'b'.repeat(30)}`
+    expect(slugifySegment(sixty)).toBe(sixty)
+    expect(slugifySegment(`${sixty} more`)).toBe(sixty)
+    expect(slugifySegment(`${sixty}b`)).toBe('a'.repeat(29))
+    expect(slugifySegment('a'.repeat(80))).toBe('a'.repeat(60))
+  })
+
+  it('leave the pages above case studies and announcements to be made in the Studio', () => {
+    for (const path of [CASE_STUDIES_PATH, ANNOUNCEMENTS_PATH]) {
+      expect(RESERVED_ROOT_SLUGS).not.toContain(path.split('/')[1])
+      expect(parsePagePath(path)).toMatchObject({kind: 'page'})
+    }
   })
 
   it('keep the app’s own first segments for the app', () => {

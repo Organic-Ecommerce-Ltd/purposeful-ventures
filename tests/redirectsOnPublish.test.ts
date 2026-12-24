@@ -406,7 +406,10 @@ describe('the whole loop: rename, then visit the old address', () => {
     ]
     const lookUp = async (live: Document[], pathname: string) => {
       const path = redirectPath(pathname)!
-      return redirectTarget(await createContentLoader(memorySource(live)).loadPublished(REDIRECT_QUERY, {path}), path)
+      return redirectTarget(
+        await createContentLoader(memorySource(live)).loadPublished(REDIRECT_QUERY, {path}),
+        new URL(path, 'https://example.org'),
+      )
     }
 
     const first = renamed('bee')

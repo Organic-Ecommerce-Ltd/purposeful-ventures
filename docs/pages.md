@@ -47,7 +47,8 @@ spacing, anchor). The home page holds one of each (`npm run seed:blocks`).
 
 The blocks that list things pick from **content types**: case studies and announcements (each with a page of its own,
 under `/our-work/case-studies` and `/insights/announcements`), reports, organisations, people and testimonials, all
-tagged from one list of **tags**. The design is in
+tagged from one list of **tags**. A **report** has no page of its own: it is a PDF, or the web address of a report on
+another site (the PDF wins if it has both). The design is in
 [docs/superpowers/specs/2026-11-25-page-builder-blocks-design.md](superpowers/specs/2026-11-25-page-builder-blocks-design.md).
 
 ## Nested pages
@@ -69,6 +70,7 @@ the chain of parents:
 - **Pages → All pages (A to Z)** is the flat list; each entry shows its full URL.
 - **Parent page** is a normal reference picker, but it only offers valid parents: not the page itself, not any of its
   own descendants, and nothing so deep that the page (and its children) wouldn't fit. Validation backs this up.
+- **Generate** makes a slug of at most 60 characters from the title, cut between words; a longer one can be typed.
 - Under the slug field the Studio shows the **full URL** as you type, and slugs only need to be unique among siblings
   (`/portfolio/overview` and `/the-tech/overview` can coexist).
 
@@ -168,6 +170,9 @@ https://old.example.com/services/web/,/the-tech,
   left alone unless you add `--update`, which points it at the row's destination. Imported redirects are marked
   **Imported from a file**.
 - `--site https://www.example.com` reads that address, in either column, as a path on this site.
+
+**5. On a report**: its **Old addresses** send visitors to the report, for good (301). They must be free: not a page's,
+another report's or a redirect's. A redirect made later from the same address wins.
 
 **How the site uses them**
 
@@ -383,7 +388,7 @@ everywhere a URL is used. In order:
    it.
 3. **Its route.** A query in [app/lib/sanity/queries.ts](../app/lib/sanity/queries.ts), a route module in
    `app/routes/`, and the route in [app/routes.ts](../app/routes.ts), before the page splat. When the document isn't
-   found, `return notFound(url.pathname)` so redirects apply.
+   found, `return notFound(url)` so redirects apply.
 4. **Links to it.** Add the type to `LINKABLE_TYPES` in [sanity/pagePaths.ts](../sanity/pagePaths.ts): every link's
    **Page or post** picker offers it from then on (menus, buttons, redirects and rich text alike).
 5. **The sitemap.** Add the type to the filter in `SITEMAP_QUERY`.

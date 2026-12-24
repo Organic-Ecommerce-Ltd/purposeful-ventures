@@ -140,7 +140,11 @@ export const documentCardFragment = /* groq */ `
   "intro": pageBuilder[_type in ["hero", "textBlock"] && enabled != false][0].content[_type == "block" && style in ["normal", "lead"]][0...2]{
     _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }
   },
-  "media": coalesce(media, pageBuilder[_type == "hero" && enabled != false][0].media){ ${mediaFragment} },
+  "media": select(
+    media.kind == "video" && defined(coalesce(media.video.desktopVideo.asset, media.video.desktopVimeo)) => media,
+    media.kind != "video" && defined(media.image.desktopImage.asset) => media,
+    pageBuilder[_type == "hero" && enabled != false][0].media
+  ){ ${mediaFragment} },
   "image": mainImage{ ${responsiveImageFragment} }
 `
 
@@ -213,6 +217,7 @@ export const feedItemFragment = /* groq */ `
   quote,
   outcome,
   website,
+  externalUrl,
   visibility,
   organisationType
 `

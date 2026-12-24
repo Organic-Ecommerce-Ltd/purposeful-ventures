@@ -110,6 +110,11 @@ for one, tested in `tests/migrations.test.ts`.
 `media{ ${mediaFragment} }`). Editors choose **Image** (a `responsiveImage`, drawn by `<SanityImage>`) or **Video** (a
 `responsiveVideo`, drawn by `<ResponsiveVideo>`). Media in any other shape renders nothing.
 
+A new media field is saved with its kind and switches before anyone adds a file, so check for something to show with
+`hasMedia(media)` ([app/lib/richtext.ts](../app/lib/richtext.ts)), never with `media ?`. In the schema such a field
+counts as empty. Where a block needs media, say so on the field, as its rule replaces the type's:
+`rule.custom((value) => validateMedia(value, {required: true}))`.
+
 A **video** ([sanity/schemaTypes/objects/responsiveVideo.ts](../sanity/schemaTypes/objects/responsiveVideo.ts)) has a
 desktop source and an optional one for phones, each a **Vimeo file link** (from the video's settings, under Video
 file links; a vimeo.com page address is refused) or an **MP4/M4V upload** (an upload wins if both are set), and an

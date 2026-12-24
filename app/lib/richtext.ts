@@ -141,6 +141,10 @@ function cleanBlock(block: RichTextBlock): RichTextBlock {
   }
 }
 
+/** Whether media has anything to show: an untouched media field is saved with a kind and switches, but no file. */
+export const hasMedia = (media: MediaValue | null | undefined): boolean =>
+  clean(media?.kind) === 'video' ? Boolean(media?.video?.desktop || media?.video?.mobile) : Boolean(media?.image?.asset)
+
 /** A media value with its structural strings (its kind and video addresses) cleaned: the caption keeps its stega. */
 export function cleanMedia<T extends MediaValue>(media: T): T {
   return {

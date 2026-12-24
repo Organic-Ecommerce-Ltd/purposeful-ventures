@@ -1,8 +1,31 @@
 import {DocumentPdfIcon} from '@sanity/icons/DocumentPdf'
-import {defineArrayMember, defineField, defineType} from 'sanity'
+import {defineArrayMember, defineField, defineType, getPublishedId, type ValidationContext} from 'sanity'
+import {DOCUMENT_HREF_GROQ, LINKABLE_TYPES} from '../../pagePaths'
+import {checkFrom} from '../../redirects'
+import {API_VERSION} from '../../siteConfig'
 import {tagsField} from '../objects/tags'
 
-/** A report: a PDF, listed by content feeds with its file type and size. It has no page of its own. */
+/** An old address must be one the site can redirect (the same rule as a redirect's From), and not in use already. */
+async function validateOldAddress(value: string | undefined, context: ValidationContext): Promise<true | string> {
+  if (!value) return true
+  const {path, problem} = checkFrom(value)
+  if (problem) return problem
+  if (path !== value) return `Write it as ${path} (no trailing slash).`
+
+  const id = getPublishedId(context.document?._id ?? '')
+  const taken = await context.getClient({apiVersion: API_VERSION}).fetch<string | null>(
+    `select(
+      count(*[_type in $linkable]{"href": ${DOCUMENT_HREF_GROQ}}[href == $from]) > 0 => "A page",
+      count(*[_type == "redirect" && from == $from]) > 0 => "A redirect",
+      count(*[_type == "report" && $from in legacyPaths
+        && !(_id in [$id, "drafts." + $id]) && !(_id in path("versions.**"))]) > 0 => "Another report"
+    )`,
+    {from: value, id, linkable: LINKABLE_TYPES},
+  )
+  return taken ? `${taken} already uses this address.` : true
+}
+
+/** A report: a PDF or a link to one elsewhere, listed by content feeds. It has no page of its own. */
 export const report = defineType({
   name: 'report',
   title: 'Report',
@@ -17,14 +40,27 @@ export const report = defineType({
       title: 'PDF',
       type: 'file',
       options: {accept: 'application/pdf'},
-      validation: (rule) => rule.required(),
+      validation: (rule) =>
+        rule.custom((file, {parent}) =>
+          file?.asset || (parent as {externalUrl?: string} | undefined)?.externalUrl
+            ? true
+            : 'Upload a PDF, or give the report’s web address below.',
+        ),
+    }),
+    defineField({
+      name: 'externalUrl',
+      title: 'Web address',
+      type: 'url',
+      description: 'For a report on another site. Used only when there is no PDF above.',
     }),
     defineField({
       name: 'legacyPaths',
       title: 'Old addresses',
       type: 'array',
-      of: [defineArrayMember({type: 'string'})],
-      description: 'Where this report used to live on the old site (F21), so those links keep working.',
+      of: [defineArrayMember({type: 'string', validation: (rule) => rule.custom(validateOldAddress)})],
+      description:
+        'Where this report used to live on this site, such as /downloads/review.pdf. Visitors to these addresses are sent to the report.',
+      validation: (rule) => rule.unique(),
     }),
     tagsField,
   ],

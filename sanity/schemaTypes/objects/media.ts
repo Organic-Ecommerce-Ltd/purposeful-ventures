@@ -4,10 +4,26 @@ import {MEDIA_KINDS, studioList} from '../../richTextOptions'
 
 type MediaValue = {
   kind?: string
-  image?: {desktopImage?: {asset?: unknown}}
+  image?: {desktopImage?: {asset?: unknown}; mobileImage?: {asset?: unknown}; caption?: string}
   video?: {desktopVimeo?: string; desktopVideo?: {asset?: unknown}}
 }
 const kindOf = (parent: unknown) => (parent as MediaValue | undefined)?.kind ?? 'image'
+
+/**
+ * Untouched media counts as empty: the Studio fills in its kind and switches by itself. A field's own validation
+ * replaces the type's, so a block that needs media passes `required`.
+ */
+export function validateMedia(value: unknown, {required = false}: {required?: boolean} = {}): true | string {
+  const media = value as MediaValue | undefined
+  if (kindOf(media) === 'video') {
+    return media?.video?.desktopVimeo || media?.video?.desktopVideo?.asset
+      ? true
+      : 'Add a desktop video: a Vimeo file link or a file.'
+  }
+  const {desktopImage, mobileImage, caption} = media?.image ?? {}
+  if (desktopImage?.asset) return true
+  return required || mobileImage?.asset || caption?.trim() ? 'Choose a desktop image.' : true
+}
 
 /**
  * The one image-or-video slot, for every block and rich text. Rendered by app/components/Media.tsx; query it with
@@ -43,17 +59,7 @@ export const media = defineType({
       hidden: ({parent}) => kindOf(parent) !== 'video',
     }),
   ],
-  validation: (rule) =>
-    rule.custom((value) => {
-      const media = value as MediaValue | undefined
-      if (!media) return true
-      const kind = media.kind ?? 'image'
-      if (kind === 'image' && !media.image?.desktopImage?.asset) return 'Choose an image.'
-      if (kind === 'video' && !media.video?.desktopVimeo && !media.video?.desktopVideo?.asset) {
-        return 'Add a desktop video: a Vimeo file link or a file.'
-      }
-      return true
-    }),
+  validation: (rule) => rule.custom((value) => validateMedia(value)),
   preview: {
     select: {
       kind: 'kind',
