@@ -31,7 +31,7 @@ const kindAt = (pathname: string) => KINDS.find((kind) => pathname.startsWith(`$
 export async function loader({context, params, url}: Route.LoaderArgs) {
   const kind = kindAt(url.pathname)
   const item = await loadContent(context, ITEM_QUERY, {type: kind.type, slug: params.slug ?? ''})
-  if (!item.initial.data) return notFound(url.pathname)
+  if (!item.initial.data) return notFound(url)
   return {item, kind: kind.type}
 }
 

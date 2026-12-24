@@ -26,13 +26,15 @@ const dataset = [
   redirect('/old-site/news.html', {linkType: 'url', url: '/blog'}, false),
   redirect('/elsewhere', {linkType: 'url', url: 'https://example.com/new-home'}),
   redirect('/loop', {linkType: 'url', url: '/loop/'}),
+  redirect('/full-loop', {linkType: 'url', url: 'https://example.org/full-loop/?from=here'}),
   redirect('/bad', {linkType: 'url', url: 'javascript:alert(1)'}),
   {...redirect('/draft-only', {linkType: 'url', url: '/contact'}), _id: 'drafts.redirect-draft-only'},
 ]
 const content = createContentLoader(memorySource(dataset))
 const lookUp = async (pathname: string) => {
   const path = redirectPath(pathname)
-  return path ? redirectTarget(await content.loadPublished(REDIRECT_QUERY, {path}), path) : null
+  if (!path) return null
+  return redirectTarget(await content.loadPublished(REDIRECT_QUERY, {path}), new URL(pathname, 'https://example.org'))
 }
 
 describe('which address a redirect starts from', () => {
@@ -70,6 +72,7 @@ describe('redirects', () => {
 
   it('never send an address to itself, to something that isn’t a link, or to a phone or email', async () => {
     expect(await lookUp('/loop')).toBeNull()
+    expect(await lookUp('/full-loop')).toBeNull()
     expect(await lookUp('/bad')).toBeNull()
     expect(await lookUp('/call-us')).toBeNull()
   })

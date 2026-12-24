@@ -154,7 +154,7 @@ describe('adding and removing an address', () => {
     // What the site does with a request for /give.
     const content = createContentLoader(memorySource(client.dataset))
     const found = await content.loadPublished(REDIRECT_QUERY, {path: '/give'})
-    expect(redirectTarget(found, '/give')).toEqual({to: '/giving', status: 302})
+    expect(redirectTarget(found, new URL('https://example.org/give'))).toEqual({to: '/giving', status: 302})
 
     // A second editor adding the same address meanwhile is refused rather than overwritten.
     await expect(addAddress(client, {path: '/give', id: 'a', permanent: true})).rejects.toThrow()

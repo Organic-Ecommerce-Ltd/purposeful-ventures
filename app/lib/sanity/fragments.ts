@@ -141,7 +141,8 @@ export const documentCardFragment = /* groq */ `
     _type, _key, style, listItem, "children": children[]{ _type, _key, text, marks }
   },
   "media": select(
-    defined(coalesce(media.image.desktopImage.asset, media.video.desktopVideo.asset, media.video.desktopVimeo)) => media,
+    media.kind == "video" && defined(coalesce(media.video.desktopVideo.asset, media.video.desktopVimeo)) => media,
+    media.kind != "video" && defined(media.image.desktopImage.asset) => media,
     pageBuilder[_type == "hero" && enabled != false][0].media
   ){ ${mediaFragment} },
   "image": mainImage{ ${responsiveImageFragment} }

@@ -104,11 +104,14 @@ describe('on the site, an empty media', () => {
     expect(renderBlock({...add(block), ...lists})).toBe(renderBlock(block))
   })
 
-  it('leaves a card to show its document’s hero instead', async () => {
+  it.each([
+    ['', {}],
+    [', even with a video left behind', {video: {desktopVimeo: 'https://player.vimeo.com/x'}}],
+  ])('leaves a card to show its document’s hero instead%s', async (_, leftBehind) => {
     const story = {
       _id: 's',
       _type: 'caseStudy',
-      media: await fresh('media'),
+      media: {...(await fresh('media')), ...leftBehind},
       pageBuilder: [{_type: 'hero', _key: 'h', media: {_type: 'media', kind: 'image', image}}],
     }
     const card = await groq<{media: {image: {asset: {_id: string}}}}>(

@@ -388,7 +388,7 @@ everywhere a URL is used. In order:
    it.
 3. **Its route.** A query in [app/lib/sanity/queries.ts](../app/lib/sanity/queries.ts), a route module in
    `app/routes/`, and the route in [app/routes.ts](../app/routes.ts), before the page splat. When the document isn't
-   found, `return notFound(url.pathname)` so redirects apply.
+   found, `return notFound(url)` so redirects apply.
 4. **Links to it.** Add the type to `LINKABLE_TYPES` in [sanity/pagePaths.ts](../sanity/pagePaths.ts): every link's
    **Page or post** picker offers it from then on (menus, buttons, redirects and rich text alike).
 5. **The sitemap.** Add the type to the filter in `SITEMAP_QUERY`.

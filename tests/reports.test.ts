@@ -70,7 +70,7 @@ describe('a report’s old addresses', () => {
   const lookUp = async (documents: Document[], pathname: string) => {
     const {loadPublished} = createContentLoader(memorySource([asset, ...documents]))
     const path = redirectPath(pathname)!
-    return redirectTarget(await loadPublished(REDIRECT_QUERY, {path}), path)
+    return redirectTarget(await loadPublished(REDIRECT_QUERY, {path}), new URL(pathname, 'https://example.com'))
   }
 
   it('send visitors to the report for good (301)', async () => {
@@ -93,6 +93,16 @@ describe('a report’s old addresses', () => {
     expect(await lookUp([report({file, legacyPaths: [OLD]}), report({file}, 'other')], '/elsewhere')).toBeNull()
   })
 
+  it('never send visitors round in circles, when the web address is the old address in full', async () => {
+    const circular = report({
+      externalUrl: 'https://example.com/old/Review%202023.pdf',
+      legacyPaths: ['/old/Review 2023.pdf'],
+    })
+    expect(await lookUp([circular], '/old/Review%202023.pdf')).toBeNull()
+    const elsewhere = report({externalUrl: 'https://example.org/old/review.pdf', legacyPaths: ['/old/review.pdf']})
+    expect(await lookUp([elsewhere], '/old/review.pdf')).toMatchObject({to: 'https://example.org/old/review.pdf'})
+  })
+
   it('are checked as an editor types them', async () => {
     const errors = (legacyPaths: string[], others: Document[] = []) =>
       publishErrors(report({file, legacyPaths}), [asset, ...others])
@@ -109,8 +119,20 @@ describe('a report’s old addresses', () => {
     expect(await errors({_id: 'r', _type: 'redirect', from: '/old-review'})).toEqual(taken('A redirect'))
     expect(await errors(report({file, legacyPaths: ['/old-review']}, 'other'))).toEqual(taken('Another report'))
     expect(await errors({_id: 'p', _type: 'page', slug: {current: 'old-review'}})).toEqual(taken('A page'))
-    // Its own published version isn't something else.
+    // Its own published version, or one waiting in a release, isn't something else.
     const own = report({file, legacyPaths: ['/old-review']})
-    expect(await publishErrors({...own, _id: 'drafts.report'}, [asset, own])).toEqual([])
+    const waiting = {...own, _id: 'versions.spring.report'}
+    expect(await publishErrors({...own, _id: 'drafts.report'}, [asset, own, waiting])).toEqual([])
+  })
+
+  it.each([
+    ['post', '/blog/live'],
+    ['caseStudy', '/our-work/case-studies/live'],
+    ['announcement', '/insights/announcements/live'],
+  ])('are refused when a %s lives there', async (_type, address) => {
+    const live = {_id: 'live', _type, slug: {current: 'live'}}
+    expect(await publishErrors(report({file, legacyPaths: [address]}), [asset, live])).toEqual([
+      expect.stringContaining('A page already uses this address'),
+    ])
   })
 })

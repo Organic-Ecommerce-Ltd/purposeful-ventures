@@ -1,6 +1,6 @@
 import {DocumentPdfIcon} from '@sanity/icons/DocumentPdf'
 import {defineArrayMember, defineField, defineType, getPublishedId, type ValidationContext} from 'sanity'
-import {PAGE_BY_PATH_FILTER, parsePagePath} from '../../pagePaths'
+import {DOCUMENT_HREF_GROQ, LINKABLE_TYPES} from '../../pagePaths'
 import {checkFrom} from '../../redirects'
 import {API_VERSION} from '../../siteConfig'
 import {tagsField} from '../objects/tags'
@@ -12,16 +12,15 @@ async function validateOldAddress(value: string | undefined, context: Validation
   if (problem) return problem
   if (path !== value) return `Write it as ${path} (no trailing slash).`
 
-  const route = parsePagePath(value)
-  const page = route.kind === 'page' ? route.params : {slug: '', path: ''}
   const id = getPublishedId(context.document?._id ?? '')
   const taken = await context.getClient({apiVersion: API_VERSION}).fetch<string | null>(
     `select(
-      count(*[${PAGE_BY_PATH_FILTER}]) > 0 => "A page",
+      count(*[_type in $linkable]{"href": ${DOCUMENT_HREF_GROQ}}[href == $from]) > 0 => "A page",
       count(*[_type == "redirect" && from == $from]) > 0 => "A redirect",
-      count(*[_type == "report" && $from in legacyPaths && !(_id in [$id, "drafts." + $id])]) > 0 => "Another report"
+      count(*[_type == "report" && $from in legacyPaths
+        && !(_id in [$id, "drafts." + $id]) && !(_id in path("versions.**"))]) > 0 => "Another report"
     )`,
-    {slug: page.slug, path: page.path, from: value, id},
+    {from: value, id, linkable: LINKABLE_TYPES},
   )
   return taken ? `${taken} already uses this address.` : true
 }
