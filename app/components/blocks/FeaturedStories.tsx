@@ -1,4 +1,5 @@
 import {featuredStories, type FeedItem} from '~/lib/feeds'
+import {hasMedia} from '~/lib/richtext'
 import {Container} from '../Container'
 import {Media} from '../Media'
 import {SmartLink} from '../SmartLink'
@@ -41,7 +42,7 @@ export function FeaturedStoriesBlock({block, index, dataSanity}: BlockProps<'fea
                 <li key={item._id}>
                   <article className="relative flex gap-4">
                     <div className="w-24 shrink-0 sm:w-32">
-                      {item.media ? (
+                      {hasMedia(item.media) ? (
                         <Media media={item.media} layout={{width: 128}} aspectRatio={1} caption={false} />
                       ) : (
                         <div className="aspect-square bg-surface" />

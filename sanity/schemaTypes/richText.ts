@@ -1,5 +1,6 @@
 import {defineArrayMember, defineType} from 'sanity'
 import {linkAnnotation} from './objects/link'
+import {validateMedia} from './objects/media'
 import {DECORATORS, LIST_TYPES, TEXT_STYLES, studioList} from '../richTextOptions'
 
 /**
@@ -21,7 +22,10 @@ export const richText = defineType({
       },
     }),
     // Between paragraphs. Rendered in app/components/RichText.tsx.
-    defineArrayMember({type: 'media'}),
+    defineArrayMember({
+      type: 'media',
+      validation: (rule) => rule.custom((value) => validateMedia(value, {required: true})),
+    }),
     defineArrayMember({type: 'quote'}),
     defineArrayMember({type: 'stat'}),
     defineArrayMember({type: 'buttonGroup'}),

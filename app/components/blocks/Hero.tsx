@@ -1,6 +1,6 @@
 import {stegaClean} from '@sanity/client/stega'
 import {HERO_VARIANTS, pickOption} from '../../../sanity/richTextOptions'
-import {isBlock, type RichTextValue} from '~/lib/richtext'
+import {hasMedia, isBlock, type RichTextValue} from '~/lib/richtext'
 import {Container} from '../Container'
 import {Media} from '../Media'
 import {RichText} from '../RichText'
@@ -26,7 +26,7 @@ export function Hero({block, index, pageTitle, dataSanity}: BlockProps<'hero'>) 
     </div>
   )
 
-  if (variant === 'media' && block.media) {
+  if (variant === 'media' && hasMedia(block.media)) {
     return (
       <Section settings={block.settings} className="!py-0" data-sanity={dataSanity()}>
         {/* Below md: the media (4:3), then the panel. From md: the media fills the block, however tall the panel
@@ -44,7 +44,7 @@ export function Hero({block, index, pageTitle, dataSanity}: BlockProps<'hero'>) 
     )
   }
 
-  if (variant === 'split' && block.media) {
+  if (variant === 'split' && hasMedia(block.media)) {
     return (
       <Section settings={block.settings} data-sanity={dataSanity()}>
         <Container className="grid items-center gap-10 md:grid-cols-2 md:gap-16">

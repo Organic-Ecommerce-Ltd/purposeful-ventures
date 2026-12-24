@@ -19,6 +19,7 @@ import {
 } from '../../richTextOptions'
 import {cardsFields} from '../objects/cards'
 import {embedFields} from '../objects/embedSource'
+import {validateMedia} from '../objects/media'
 import {quoteFields} from '../objects/quote'
 import {contentField, firstText, settingsField} from './shared'
 
@@ -61,7 +62,7 @@ export const hero = defineType({
       validation: (rule) =>
         rule.custom((value, context) => {
           const variant = (context.parent as {variant?: string} | undefined)?.variant ?? 'text'
-          return variant !== 'text' && !value ? 'The split and media heroes need media.' : true
+          return variant === 'text' || validateMedia(value, {required: true})
         }),
     }),
     settingsField,
@@ -77,7 +78,11 @@ export const textMedia = defineType({
   icon: ImageIcon,
   fields: [
     contentField(),
-    defineField({name: 'media', type: 'media', validation: (rule) => rule.required()}),
+    defineField({
+      name: 'media',
+      type: 'media',
+      validation: (rule) => rule.custom((value) => validateMedia(value, {required: true})),
+    }),
     defineField({
       name: 'mediaPosition',
       title: 'Media on the',

@@ -1,7 +1,7 @@
 import {stegaClean} from '@sanity/client/stega'
 import {fileLabel, ITEM_LABELS, readTime, type FeedItem} from '~/lib/feeds'
 import {formatDate} from '~/lib/format'
-import type {HeadingLevel} from '~/lib/richtext'
+import {hasMedia, type HeadingLevel} from '~/lib/richtext'
 import type {LinkValue} from '~/lib/sanity/links'
 import {Media} from '../Media'
 import {SanityImage} from '../SanityImage'
@@ -71,7 +71,7 @@ export function FeedCard({item, headingLevel}: {item: FeedItem; headingLevel: He
   return (
     <article className="relative flex h-full flex-col">
       <div className="mb-4">
-        {item.media ? (
+        {hasMedia(item.media) ? (
           <Media media={item.media} layout="third" aspectRatio={3 / 2} caption={false} />
         ) : item.image?.asset ? (
           <SanityImage
