@@ -86,7 +86,7 @@ function placeholderPng(width, height, shade = 0xdd) {
   ])
 }
 
-const IMAGES = {
+export const IMAGES = {
   wide: [1600, 900],
   landscape: [1600, 1200],
   square: [800, 800],
