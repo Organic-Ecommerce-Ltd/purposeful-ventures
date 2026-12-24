@@ -7,11 +7,12 @@ import {Media} from '../Media'
 import {SanityImage} from '../SanityImage'
 import {SmartLink} from '../SmartLink'
 
-/** Where an item goes: its page, or a report's file (which downloads), or an organisation's website. */
+/** Where an item goes: its page, a report's file (which downloads) or web address, or an organisation's website. */
 export function itemLink(item: FeedItem): LinkValue | null {
   if (item.href) return {linkType: 'internal', href: item.href}
   if (item.file?.url) return {linkType: 'file', href: item.file.url}
-  if (item.website) return {linkType: 'url', href: item.website}
+  const address = item.externalUrl || item.website
+  if (address) return {linkType: 'url', href: address}
   return null
 }
 

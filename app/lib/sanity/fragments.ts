@@ -216,6 +216,7 @@ export const feedItemFragment = /* groq */ `
   quote,
   outcome,
   website,
+  externalUrl,
   visibility,
   organisationType
 `

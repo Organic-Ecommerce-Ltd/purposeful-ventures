@@ -4034,7 +4034,14 @@
             }
           }
         },
-        "optional": false
+        "optional": true
+      },
+      "externalUrl": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        },
+        "optional": true
       },
       "legacyPaths": {
         "type": "objectAttribute",
