@@ -33,7 +33,10 @@ it (published vs draft perspectives, stega in draft mode).
 | `links` | every kind of link becomes the right address (sections, `mailto:`, `tel:`, downloads), new tabs are safe, unusable links keep their text, buttons sit side by side |
 | `image` | mobile images, crops per screen size, preloads, the editor's Fit and Lazy load, `contain` |
 | `responsiveMedia` | the responsive image's and video's fields, alt text required, share images' fields, MP4/M4V only, Vimeo file links only |
+| `optionalMedia` | an untouched media field publishes where media is optional and not where a block needs it, by the Studio's own validation; the site draws an empty one as none |
 | `responsiveVideo` | the mobile file for phones and the desktop one for larger screens, one file everywhere when there is one, the overlay image and the video's name, stega cleaned from links |
+| `reports` | a report needs a PDF or a web address; its card goes to the right one; its old addresses redirect, and are refused when in use |
+| `cleanDemo` | which demo documents `npm run demo:clean` would delete, and why the rest are kept |
 | `breadcrumbs` | a page's trail, top first, and the component's markup |
 | `migrations` | `responsive-media` moves media and images to the responsive types and reports what it drops, and changes nothing the second time |
 | `codeStyle` | comments are at most two lines; production code has no test hooks and its comments don't mention tests |

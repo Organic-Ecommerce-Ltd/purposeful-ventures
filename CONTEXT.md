@@ -48,7 +48,7 @@ A block kept on its page in the Studio but left off the site, using the switch b
 _Avoid_: Hidden (that's a page hidden from search engines), disabled, draft
 
 **Media**:
-The one image and video component: a responsive image or a responsive video. Every image slot in every block, and media between paragraphs, is media.
+The one image and video component: a responsive image or a responsive video. Every image slot in every block, and media between paragraphs, is media. Media nobody has added a file to is empty: the site shows nothing for it, and it stops publishing only where a block needs it.
 _Avoid_: Image block, video block, asset (an asset is the uploaded file itself)
 
 **Responsive image**:
@@ -107,7 +107,7 @@ Where something goes, and nothing about how it looks: a page or post (following 
 _Avoid_: Hyperlink, URL field, internal link (it is a link to a page or post)
 
 **Redirect**:
-An old address on this site that sends visitors and search engines to where the content is now, as a permanent (301) or temporary (302) move. Looked up only when an address would otherwise be a 404. Made by an editor, when a page or post moves (the Studio offers it as the change is published), or imported from a spreadsheet.
+An old address on this site that sends visitors and search engines to where the content is now, as a permanent (301) or temporary (302) move. Looked up only when an address would otherwise be a 404. Made by an editor, when a page or post moves (the Studio offers it as the change is published), or imported from a spreadsheet. A report's old addresses do the same without a redirect of their own.
 _Avoid_: Rewrite (that serves one address's content at another without moving the visitor), forward
 
 **Button**:

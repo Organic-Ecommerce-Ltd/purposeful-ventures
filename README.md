@@ -176,4 +176,5 @@ Draft mode, live preview and stega are in [Draft mode and visual editing](docs/d
 | `npm run check:stega` | Scan a site's public pages for stega. `-- https://your-site` for a deployed one. |
 | `npm run seed` | Import placeholder content (`-- --dry` only writes `.seed/seed.ndjson`). Uses your CLI login, so no write token. Documents are published immediately. |
 | `npm run seed:blocks` | Fill the home page with one of every block, plus `demo-` documents for the feeds (`-- --dry` only builds the files). Replaces the home page whole. |
+| `npm run demo:clean` | List the `demo-` documents that nobody has changed and nothing uses, and which are kept and why. `-- --apply` deletes them, after saving a copy to `.seed/`. |
 | `npm run redirects:import` | Add redirects from a spreadsheet: `-- redirects.csv` reports what it would do, `-- redirects.csv --apply` does it. See [Redirects](docs/pages.md#redirects). |
